@@ -2,7 +2,29 @@
 
 This repository contains the HP1 porting changes for [cefege’s shared Rust engine](https://github.com/cefege/harry-potter-2-chamber-of-secrets-pc/tree/1f8aa95d0a8dde62eb58de628815d3a07df80428). The engine reads user-supplied US retail PC data. No game assets, executables, disc images, saved games, upstream history, or generated script catalogs are distributed here.
 
-The Linux reference player boots the original menu and has presented frames on all 41 maps. It uses the interpreter, a 60 Hz simulation timeline, Hor+ projection, and configurable rendering limits. The compiled HP1 script catalog, full native binding, original Windows save compatibility and complete campaign remain open. See [port status](Docs/HP1_PORT_STATUS.md) for test results, failures and hardware limits.
+## Port progress
+
+![60% • 6 of 10 port milestones verified](Docs/progress.svg)
+
+**The Linux reference player boots the original menu and renders all 41 maps.** A full campaign playthrough is still unverified. Each milestone below counts for 10% of the bar, regardless of how much work it takes.
+
+### Verified on Linux x86-64
+
+- [x] **Retail data** — The Rust loader and independent reader agreed on all 242 packages from the US PC release.
+- [x] **Menu and maps** — The original menu opened the tutorial. All 41 maps presented 240 frames each in the [map sweep](Docs/HP1_PORT_STATUS.md#map-and-admission-checks-after-particle-isolation).
+- [x] **Rendering and audio** — The GPU rendered all 30 dual-format textures in both P8 and DXT1. Audio checks covered music, dialogue and ambient effects.
+- [x] **Widescreen and input** — Hor+ projection preserved vertical visibility. Menu alignment, mouse clicks and spell trajectories passed at five aspect ratios through 32:9.
+- [x] **Gameplay timing** — The 60 Hz simulation matched [Quidditch pursuit](Docs/HP1_PORT_STATUS.md#quidditch-verification) across seven render rates from 30 to 240 FPS. [Live movement tests](Docs/HP1_PORT_STATUS.md#live-clock-results) reached 4K on a virtual display.
+- [x] **Save and resume** — The player created a tutorial autosave and resumed it in a fresh process.
+
+### Still open
+
+- [ ] **Native bindings** — Resolve the remaining networking and web functions. The full layout check currently stops at `IpDrv.InternetLink.Validate`.
+- [ ] **Campaign** — Verify start-to-finish progression, the remaining spell lessons, extended broom flight, Quidditch scoring and match outcomes.
+- [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
+- [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
+
+**[60 of 61 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passed across recorded Linux builds. The milestone bar tracks the broader work above. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 

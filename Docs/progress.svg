@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="154" viewBox="0 0 1000 154" role="img" aria-labelledby="title">
+  <title id="title">60% of port milestones verified, 6 of 10</title>
+  <rect width="1000" height="154" rx="16" fill="#151929"/>
+  <g font-family="DejaVu Sans, sans-serif" font-weight="bold">
+    <text x="30" y="65" fill="#ffcf62" font-size="58">60%</text>
+    <text x="968" y="57" fill="#f8f5eb" text-anchor="end" font-size="28">6 / 10 MILESTONES</text>
+    <path d="M30 100H970" stroke="#41495e" stroke-width="32"/>
+    <path d="M30 100H594" stroke="#ffcf62" stroke-width="32"/>
+    <path d="M124 84v32 M218 84v32 M312 84v32 M406 84v32 M500 84v32 M594 84v32 M688 84v32 M782 84v32 M876 84v32" stroke="#151929" stroke-width="6"/>
+    <g font-size="21" fill="#d3d9eb">
+      <text x="30" y="143">0%</text>
+      <text x="500" y="143" text-anchor="middle">50%</text>
+      <text x="970" y="143" text-anchor="end">100%</text>
+    </g>
+  </g>
+</svg>
