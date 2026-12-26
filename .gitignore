@@ -1,0 +1,12 @@
+/engine/
+/out/
+/HarryPotter1/
+/HarryPotter2/
+*.iso
+*.u
+*.utx
+*.unr
+*.umx
+*.uax
+*.usa
+*.exe
