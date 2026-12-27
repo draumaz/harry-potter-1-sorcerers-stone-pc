@@ -4,23 +4,23 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ## Port progress
 
-![60% of port milestones verified. Campaign runs reached 26 of 29 maps, including two in local trials.](Docs/progress.svg)
+![60% of port milestones verified. Campaign runs reached 26 of 29 maps, including one in a local trial.](Docs/progress.svg)
 
 **Harry has reached Devil’s Snare in a local Linux build.** After a manual reload, the flute put all three of Fluffy’s heads to sleep and the game saved in `Lev5_Snare`. Repeating the fight from the title menu is the next blocker.
 
 | How the run started | Furthest point reached |
 | --- | --- |
 | [New Game](Docs/HP1_PORT_STATUS.md#stones-from-new-game) | **18 maps.** The longest verified run reached the fourth dungeon book and recovered from defeat across 51 launches. |
-| [Campaign checkpoints](Docs/HP1_PORT_STATUS.md#fifth-cloak-book) | **6 more maps.** The published tests cover the troll, the second Quidditch win, the [moving bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) and the fifth cloak book after the mirror. |
-| Local development build | **2 more maps.** A title-menu run reached Fluffy’s save book. A separate manual reload reached Devil’s Snare. |
+| [Campaign checkpoints](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit) | **7 more maps.** Replays covered the troll, the second Quidditch win and both stealth maps. The last verified save is in Fluffy’s room. |
+| Local trial | **1 more map.** A title-menu run reached the save book inside Fluffy’s room. A separate manual reload reached Devil’s Snare. |
 
 The lower bar counts each `Lev*.unr` map once when campaign play reaches it. Direct map launches don’t count. Flying Keys, Chess and the final map remain. A complete playthrough from New Game to the ending is still open.
 
-### Latest local tests
+### Latest campaign tests
 
-Three local checks passed on Linux. `hp1_weights` covered all four pressure plates. `hp1_table_collision` verified that a spell can clear the table and break the vase. `hp1_cloak_exit` followed Harry past the distracted cat, through a 25-bean card trade and into Fluffy’s room. The new checkpoint holds 49 beans, three stars, 217 house points and all four ingredients.
+[Three new checks passed on Linux](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit). `hp1_weights` covered all four pressure plates. `hp1_table_collision` verified that a spell can clear the table and break the vase. `hp1_cloak_exit` followed Harry past the distracted cat, through a 25-bean card trade and into Fluffy’s room. The new checkpoint holds 49 beans, three stars, 217 house points and all four ingredients.
 
-The title-menu replay of the fight stayed in Fluffy’s map and recorded 12,828 of 12,830 expected frames. One extended smoke run timed out in `Lev3_Lumos` during a pause. The earlier [41-map sweep](Docs/HP1_PORT_STATUS.md#local-linux-player) passed on a previous build.
+In the title-menu replay, Fluffy’s left head woke up before the middle head fell asleep. The game stayed in the room and recorded 12,828 of 12,830 expected frames. A separate [extended smoke test](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit) timed out during a pause and passed in 99.83 seconds on an uninterrupted run.
 
 <details>
 <summary>Port milestones and test results</summary>
@@ -43,7 +43,7 @@ The upper bar counts ten equally weighted milestones. The campaign earns its mil
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-Across the published test suite, **[110 of 118 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**113 of 121 HP1 checks** have passing evidence across recorded Linux builds. That includes [110 in the test index](Docs/HP1_PORT_STATUS.md#named-hp1-tests) and [the three new checks](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit). Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 </details>
 
@@ -173,7 +173,7 @@ ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 env -u WAYLAND_DISPLAY out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal" -window
 ```
 
-The long campaign tests start from New Game with a private save directory and include the earlier sections. The last four tests use local checkpoints. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.
+The long campaign tests start from New Game with a private save directory and include the earlier sections. The last seven tests use local checkpoints. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.
 
 | CTest | Last checkpoint |
 | --- | --- |
@@ -212,6 +212,9 @@ The long campaign tests start from New Game with a private save directory and in
 | `hp1_bookshelf` | [Moving bookcase regression](Docs/HP1_PORT_STATUS.md#bookcase-collision) from the second cloak book |
 | `hp1_bookshelf_timing` | [The same five casts and two ledge climbs](Docs/HP1_PORT_STATUS.md#bookcase-timing) at 30, 60 and 240 Hz. Requires `HP1_TEST_HIGH_REFRESH=ON`. |
 | `hp1_library` | [Second to third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) through the library and tower door |
+| `hp1_weights` | Place four blocks and open both doors from the fifth cloak book. |
+| `hp1_table_collision` | Cast over the table, break the vase and draw the cat away. |
+| `hp1_cloak_exit` | [Trade for the card and save in Fluffy’s room](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit). |
 
 ```sh
 env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_potions$'
