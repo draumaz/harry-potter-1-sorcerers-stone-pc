@@ -1,8 +1,11 @@
 """Play through broom school using only the original title menu and retail bindings."""
 
+import json
 import sys
 from pathlib import Path
 
+from Hp1Campaign import checkpoints
+from Hp1Display import RATES
 from Hp1Flipendo import from_menu, through_challenge
 
 
@@ -113,6 +116,52 @@ def broom_school(binary, root, files):
     return saved
 
 
+def broom_timing(binary, root, files):
+    # Compare only whole simulation boundaries at every tested rate. The
+    # input timeline stays at 60 Hz, even for 30 Hz catch-up and 165 Hz.
+    steps = [2260, 3000, 3960, 4000, 4560, 5180, 5600, 6500, 7820, 8800, 10000, 11200,
+             11660, 12260, 12560, 12660, 13060, 13560, 13900, 14060, 14520]
+    captures = (2260, 3960, 4000, 5600, 7820, 10000, 11660, 12260, 12560, 12660, 13560, 14060)
+    reference = None
+    results = []
+    for rate in (60, *(r for r in RATES if r != 60)):
+        ticks = [step * rate // 60 for step in steps]
+        work, saved, actors = from_menu(
+            binary, root, files, "idle 12600\n", ticks, [t * rate // 60 for t in captures],
+            14600 * rate // 60, (), (1, 0, 30, -1), keys=flight_controls(),
+            map_metadata=b"\x09LEV_TUT3\0", pawn="BroomHarry save0.BroomHarry0",
+            progress_frames=6, rate=rate, trace_rng=True)
+        for step, phase in ((2260, "GameIntro"), (4000, "GameTrial"), (12560, "GameTrial"),
+                            (12660, "GamePass"), (13560, "GameExit")):
+            if actors[step * rate // 60]["save0.BroomPracticeReferee0"]["state"] != phase:
+                raise RuntimeError(f"Expected {phase} at step {step} in {work}")
+        if actors[ticks[-1]]["Lev_Tut3.Harry1"]["state"] != "PlayerWalking":
+            raise RuntimeError(f"Control did not return after the lesson in {work}")
+        rng = json.loads((work / "rng.json").read_bytes())
+        if not rng["enabled"] or len(rng["outputs"]) != 400 or rng["call_count"] <= 400:
+            raise RuntimeError(f"Missing broom RNG trace in {work}")
+        stream = rng["seed"], rng["call_count"], rng["outputs"]
+        records = checkpoints(work, ticks)
+        if reference is None:
+            reference = records, stream, saved
+        else:
+            original, rng_60, slot_60 = reference
+            for step, left, right in zip(steps, original, records, strict=True):
+                for field in ("actors", "audio", "animation", "camera"):
+                    if left[field] != right[field]:
+                        raise RuntimeError(f"{field} diverged at step {step}, {rate} Hz in {work}")
+            if stream != rng_60 or saved != slot_60:
+                raise RuntimeError(f"Random trace or saved slot diverged at {rate} Hz in {work}")
+        results.append(dict(rate=rate, directory=work.name, checkpoints=len(steps),
+                            rng_calls=rng["call_count"], simulation_steps=14600))
+        (work.parent / "broom-timing.json").write_text(json.dumps(results, indent=2) + "\n")
+
+
 if __name__ == "__main__":
-    binary, root = map(Path, sys.argv[1:])
-    broom_school(binary, root, through_challenge(binary, root))
+    binary, root = map(Path, sys.argv[1:3])
+    if sys.argv[3:] == ["--timing"]:
+        broom_timing(binary, root, through_challenge(binary, root))
+    elif len(sys.argv) == 3:
+        broom_school(binary, root, through_challenge(binary, root))
+    else:
+        raise SystemExit("Expected a player, data root and optional --timing")

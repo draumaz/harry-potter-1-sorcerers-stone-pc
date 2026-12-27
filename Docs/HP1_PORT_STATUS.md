@@ -47,8 +47,9 @@ The [full exit replay](#full-flipendo-replay-to-broom-school) reached
 Lev_Tut2 through the original menu slot. Later checks cover
 [all 82 hoops](#all-82-hoops-from-a-new-game) and
 [two more lessons](#two-lessons-on-the-same-campaign-slot) in one campaign.
-A [separate continuation](#third-book-and-the-courtyard-exit) reached
-Lev_Tut3b with 95 points. These are offline checks.
+The [twelve-process replay](#three-books-from-new-game) reached
+Lev_Tut3b with 95 points. A [separate continuation](#lower-hall-and-the-first-grounds-save)
+reached Lev2_HogFront and saved in the same slot. These are offline checks.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2166,7 +2167,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-81 of 83 data-hp1 tests have passing evidence across the recorded Linux
+82 of 85 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2199,7 +2200,9 @@ All gates retain their original acceptance levels.
 | `hp1_flipendo` | Passed from a new game into broom school, seven processes |
 | `hp1_broom_school` | Passed all 82 hoops from a new game and entered Lev_Tut3 with 30 points |
 | `hp1_school_books` | Passed from a new game to the second Lev_Tut3 book, ten processes and 85 points |
-| `hp1_school_exit` | In progress, separate two-process continuation reached Lev_Tut3b with 95 points |
+| `hp1_school_exit` | Passed from a new game through three books to Lev_Tut3b, twelve processes and 95 points |
+| `hp1_lower_hall` | In progress, two more processes reached Lev2_HogFront with 95 points |
+| `hp1_broom_timing` | First run failed at 90 Hz, fixed-build probes match at 90 and 120 Hz, full run pending |
 | `hp1_frame_independence` | Passed |
 | `hp1_full_layout` | Failed |
 | `hp1_gameplay_timing` | Passed |
@@ -6001,6 +6004,238 @@ Tests/Hp1SchoolBooks.py owns the two lessons. Build/feature-gates.json
 and Docs/BEHAVIOR_MATRIX.md record the new result. The third book
 and courtyard exit have a separate test.
 
+## Lower hall and the first grounds save
+
+The invariant is continuous progress by normal menu input across the two
+Lev_Tut3b encounters. The 95-point campaign slot from startup-cs7o0760
+was the only starting input to this two-process check. Linux x86_64,
+data-hp1, Release interpreter b28c5881, 640×480 offscreen, 60 Hz and the
+offline mixer. Tests/Hp1LowerHall.py uses Tests/Hp1Flipendo.py and
+Tests/Hp1Menu.py. Build/CMake/HP2Targets.cmake registers hp1_lower_hall
+as a separate run from New Game. Docs/OPERATIONS.md describes the route.
+
+The first probes died during the encounter or missed the book. One
+defeated the opponent on the same step as the player's death. The first
+successful book probes (classnext30 and peeve19) failed the test helper's
+expectation that both files change bytes. This book keeps the map, stars,
+points and other menu fields identical. Only that case opts into requiring
+unchanged metadata bytes with a strictly newer write time, a changed
+world, an actual save event and slot validation. The old expectation
+remains for all other callers. During the duel an idle player died. A
+single return missed. Classnext47 defeated the boss and stayed in the
+room, so the expected six progress frames failed. Classnext48 included
+the turn and walk to the doors.
+
+The strict continuation passed in startup-kd8xhc6t and startup-0qclxobg.
+The first run checked four hits, two player hits, door movement, landing
+dialogue, the descent and consumption of savepoint10. The 2,860,083-byte
+world matched the first slot 0 probe. Reloading it checked that the book
+stayed gone. Four projectiles landed, were picked up and thrown. The
+last three hit. The checks then observed control return, the exit scene,
+replacement of the old actors, arrival in Lev2_HogFront and the first
+grounds save. Its 2,504,223-byte world matched classnext48 and the menu
+fields retained 95 points. These are local comparisons of engine saves.
+Retail Windows save compatibility remains open.
+
+```sh
+set -eo pipefail
+d=out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts; mkdir -p "$d"
+export HP2_ARTIFACT_DIR="$PWD/$d" PYTHONPATH="$PWD/Tests:$PWD/Build:$PWD/$d" PYTHONDONTWRITEBYTECODE=1
+export HOME="$HP2_ARTIFACT_DIR/Home" TMPDIR="$HP2_ARTIFACT_DIR" XDG_CONFIG_HOME="$HP2_ARTIFACT_DIR/Home/.config" XDG_DATA_HOME="$HP2_ARTIFACT_DIR/Home/.local/share" XDG_CACHE_HOME="$HP2_ARTIFACT_DIR/Home/.cache" LC_ALL=C TZ=UTC
+mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+unset WAYLAND_DISPLAY
+python3 -B - <<'PY' |tee "$d/hall-book.log"
+from road import *
+import Hp1LowerHall
+w=folder/'startup-cs7o0760'
+files=slotfiles(next(w.glob('Home/**/Save0.usa')).parent,0)
+saved=Hp1LowerHall.hall_book(binary,root,files)
+print('new world',len(saved['Save0.usa']),'metadata',saved['GameSaveInfo0'])
+PY
+python3 -B - <<'PY' |tee "$d/hall-exit.log"
+from road import *
+import Hp1LowerHall
+w=folder/'startup-kd8xhc6t'
+files=slotfiles(next(w.glob('Home/**/Save0.usa')).parent,0)
+saved=Hp1LowerHall.hall_exit(binary,root,files)
+print('new world',len(saved['Save0.usa']),'metadata',saved['GameSaveInfo0'])
+PY
+```
+
+The private first command used the identical hall_book function in
+exit-dev before installing the module in Tests. The original commands,
+probe inputs, first failures and binary builds are in campaign-8-probes.txt
+under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts, with
+hall-book.log, hall-exit.log and individual menu.log files. No slots,
+images or generated game data are included in the source changes.
+
+```sh
+b=out/hp1-managed
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_courtyard$'
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_lower_hall$'
+```
+
+After the platform input extraction, hp1_courtyard passed in 366.48
+seconds. See Testing/HP2/plan-baseline/Artifacts/platform-inputs-control.log.
+The lower-hall check starts with an empty save directory and has a
+separate log, lower-hall-control.log.
+
+## Three books from New Game
+
+The twelve-process hp1_school_exit replay passed in 1843.35 seconds.
+It kept slot 0 from New Game to the 95-point Lev_Tut3b checkpoint,
+including the fall and reload, 82 hoops, both lessons, the last block
+puzzle, two moving platforms and the ledge climb. The final process
+checked the replacement of the old world and control of the new player.
+No direct map launch, manual save or injected world was used. The
+invariant and code are described in [third book and courtyard](#third-book-and-the-courtyard-exit).
+This result updates Docs/HP1_PORT_STATUS.md, Docs/BEHAVIOR_MATRIX.md and
+Build/feature-gates.json. The profile remains experimental.
+
+```sh
+b=out/hp1-campaign
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_school_exit$'
+```
+
+Linux x86_64, data-hp1, Release reference interpreter b28c5881, 640×480,
+offline mixer. The driver requested 182,862 ticks across the processes.
+The renderer reported 182,902 offscreen draws with the expected extra
+loading and save frames. See Testing/HP2/plan-baseline/Artifacts/school-exit-control.log
+and Testing/HP2/hp1_school_exit/Artifacts under that build directory.
+The process directories, in order, were startup-wwwowr5w, startup-x96sz_55,
+startup-twyt_zzx, startup-qth2ilh8, startup-ov2fm_ma, startup-gujpjews,
+startup-ngqyv7_z, startup-_z9pbo2t, startup-slh97wkf, startup-jkryai1k,
+startup-4q_v_j1o and startup-evlm9vni. This covers an opening portion of
+the campaign. No sustained frame rate follows from offscreen counts.
+
+## Presentation between loading and the first level tick
+
+Only a simulation step may initialize a new level's scripted view, effects
+and HUD. The HP1 reference feature in crates/hp2-engine/src/console_owner.rs
+retains the last simulation value of bDrewWorld on an extra draw. This
+corrects the four extra fade draws after the menu closed. In a short
+3,200-step comparison, 165 Hz then produced 8,801 offscreen draws.
+All 24 sampled records matched 60 Hz, as did the first 400 random
+outputs and the total of 1,278,111 calls.
+
+This alone left a second fault. On the full flight, 165 and 240 Hz each
+used 7,477,677 random draws, 512 fewer than 60 Hz. Audio differed at
+13,900 and animation at 13,900, 14,060 and 14,520. The world files differed.
+The 60 Hz run on build 2e517172 matched the original 60 Hz build b28c5881
+at all 21 sampled records, the two save files and all 12 image captures.
+Private instrumentation recorded the first lasting count difference at
+the draw following travel. At 165 Hz two extra presents had already called
+into the new level and initiated the save before its first simulation step.
+
+The reference-only state in crates/hp2-engine/src/core_owner.rs is marked
+at successful return from game_load_map_owner.rs and cleared as the next
+60 Hz step begins in game_tick_owner.rs. In that interval game_draw_owner.rs
+keeps the load fade black using the usual viewport lock, clear and blit.
+The simulation still runs the original view and HUD callbacks. There are
+no map-name checks. On the instrumented build cba7ba14 at 120 Hz, all
+21 sampled actor, animation, audio and camera records matched 60 Hz.
+Both saves matched, including the 3,174,819-byte world, along with 7,478,189
+calls and the first 400 random values. Eleven of twelve captures differed
+slightly at equal steps. This comparison includes the replay overlay.
+The maximum channel mean absolute difference was 0.154 on a 0–255 scale.
+
+The uninstrumented console change on 2e517172 passed hp1_menu_input
+(42.12 s), hp1_save_roundtrip (26.78 s), hp1_new_game (255.89 s) and
+hp1_match_outcome (405.48 s). Linux x86_64, data-hp1, reference interpreter.
+See out/hp1-reload/Testing/HP2/plan-baseline/Artifacts/reload-base-control.log.
+The original wrapper, build and probes are in campaign-8-probes.txt.
+All campaign probe ledgers live under the managed hp1_campaign artifacts.
+
+```sh
+b=out/hp1-reload
+cmake -S . -B "$b"
+for t in hp1_menu_input hp1_save_roundtrip hp1_new_game hp1_match_outcome; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+Tests/Hp1BroomSchool.py, Tests/Hp1Flipendo.py and Build/CMake/HP2Targets.cmake
+add the Linux high-refresh hp1_broom_timing check. An empty directory
+and normal inputs produce the starting slot. Each of seven fixed intervals
+then gets the same input timeline, 14,600 simulation steps and 21 comparisons
+at common boundaries. The test checks the referee, control after travel,
+all four record types, both files and the random trace. These are offscreen
+checks with deterministic audio. No physical refresh rate is claimed.
+
+```sh
+set -e
+b=out/hp1-travel
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+mkdir -p "$d"
+cmake --preset linux-x64 -B "$b" -DHP1_BUILD_REFERENCE_PLAYER=ON -DHP1_TEST_HIGH_REFRESH=ON -DHP1_TEST_DXT1_GPU=ON >"$d/travel-configure.log" 2>&1 || { tail -24 "$d/travel-configure.log";exit 1; }
+test ! -e "$b/hp1-reference/release"
+mkdir -p "$b/hp1-reference"
+cp -a --reflink=auto out/hp1-reload/hp1-reference/. "$b/hp1-reference/"
+set -e
+b=out/hp1-travel
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/travel-build.log" 2>&1 || { tail -30 "$d/travel-build.log"; exit 1; }
+tail -4 "$d/travel-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/travel-build.log"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_timing$'
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_timing$'
+```
+
+The build produced 03e11de250bdf77c77c36351847afc225e292eb6418d9604b8da3546298c3882.
+The first CTest selection had no test because the executable did not exist
+at initial configuration. See broom-travel-control.log. After the required
+second configure the named test registered, with its own broom-await-control.log.
+The build and control logs are under Testing/HP2/plan-baseline/Artifacts
+in out/hp1-travel.
+
+These seven shared data-none tests on linux-x64 passed in command order
+in 17.55, 17.09, 5.62, 81.74, 32.10, 0.67 and 5.04 seconds.
+See hold-shared.log in the preset's plan-baseline artifacts. The HP2
+retail data and the four earlier data-independent failures remain open.
+
+```sh
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/hold-configure.log" 2>&1 || { tail -21 "$d/hold-configure.log";exit 1; }
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in load_map_clock_contracts console_vm_native_owner_contracts render_console_contracts renderer_hp1_effect_state_contracts skeletal_owner save_slot_recovery_contracts input_release_all; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/hold-shared.log"
+```
+
+## Flight timing across the first level change
+
+On the Linux reference build 2e517172 with only the menu fix, the first
+hp1_broom_timing attempt failed after 1797.50 s. The 30 Hz run matched
+60 Hz. At 90 Hz the first failing assertion was animation at step 13,900.
+The recorded run also diverged in actor state. It used 7,478,072 random
+draws and wrote a 3,174,821-byte world. The 60 Hz run used 7,478,189
+and wrote 3,174,819 bytes. The metadata matched. See broom-rate-control.log
+in out/hp1-courtyard/Testing/HP2/plan-baseline/Artifacts and the test's
+startup-vvverxjb, startup-04wpglm2 and startup-20f_195h directories.
+
+```sh
+b=out/hp1-courtyard
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-reload/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_timing$'
+```
+
+The separate 90 Hz flight probe on 03e11de2 using the same input and slot
+matched the 60 Hz reference on all four records at 21 checkpoints, both save
+files, the random count and the first 400 outputs. One of the 12 images
+differed at step 2,260 by at most 0.037 in channel mean absolute difference.
+These are 640×480 offscreen comparisons. See startup-d5kyd3k6 and
+startup-d9q5zmfu in out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts
+and campaign-9-probes.txt there for the commands. The full seven-rate
+test on this build must still finish. Wider flight remains unverified.
+On a diagnostic 1120×480 flight, the visible actors matched after
+isolating an extra pose evaluation, but audio, animation and the world
+save still differed. The diagnostic changes are outside the source patch.
+
 ## Changed files
 
 ```text
@@ -6023,6 +6258,7 @@ Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1LowerHall.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1SchoolBooks.py
@@ -6080,6 +6316,7 @@ crates/hp2-engine/src/brush_builder.rs
 crates/hp2-engine/src/camera_owner.rs
 crates/hp2-engine/src/canvas_vm_native.rs
 crates/hp2-engine/src/collision_owner.rs
+crates/hp2-engine/src/console_owner.rs
 crates/hp2-engine/src/console_vm_native.rs
 crates/hp2-engine/src/core_owner.rs
 crates/hp2-engine/src/game_draw_owner.rs

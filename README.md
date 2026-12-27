@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The Linux reference player now reaches the second save book in `Lev_Tut3` from New Game.** The [ten-process campaign replay](Docs/HP1_PORT_STATUS.md#two-lessons-on-the-same-campaign-slot) follows slot 0 through Flipendo, all 82 flight hoops, Alohomora and Wingardium Leviosa. It ends with 85 house points. A [separate continuation](Docs/HP1_PORT_STATUS.md#third-book-and-the-courtyard-exit) reached `Lev_Tut3b` with 95 points.
+**The Linux reference player now reaches `Lev_Tut3b` with 95 house points from New Game.** The [12-process campaign replay](Docs/HP1_PORT_STATUS.md#three-books-from-new-game) follows slot 0 through Flipendo, all 82 flight hoops, Alohomora, Wingardium Leviosa and the courtyard. A [separate continuation](Docs/HP1_PORT_STATUS.md#lower-hall-and-the-first-grounds-save) won both encounters and saved in `Lev2_HogFront`.
 
 ### Campaign progress
 
@@ -23,7 +23,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Save book](Docs/HP1_PORT_STATUS.md#standalone-save-book) | Reach the book, write a checkpoint, load it in a new process and enter the next class. |
 | [Wingardium Leviosa](Docs/HP1_PORT_STATUS.md#wingardium-lesson-and-puzzle) | Complete four rounds, lift a block onto its pedestal and open the door. The puzzle passed at five aspect ratios through 32:9. All 23 checkpoints matched at 30, 60 and 240 Hz. |
 | [Two lessons on the same slot](Docs/HP1_PORT_STATUS.md#two-lessons-on-the-same-campaign-slot) | Open the locks and mirror, collect the first book, complete four levitation rounds, cross the gate and save at the second book with 85 points. |
-| [Third book and courtyard](Docs/HP1_PORT_STATUS.md#third-book-and-the-courtyard-exit) | Starting from the second book, clear both grates, levitate the blocks and save again. After a menu reload, ride two platforms, climb the ledge and reach `Lev_Tut3b`. |
+| [Third book and courtyard](Docs/HP1_PORT_STATUS.md#third-book-and-the-courtyard-exit) | Clear both grates, levitate the blocks and save again. After a menu reload, ride two platforms, climb the ledge and reach `Lev_Tut3b`. |
+| [Lower hall](Docs/HP1_PORT_STATUS.md#lower-hall-and-the-first-grounds-save) | Defeat Peeves, descend the stairs and save at the lower book. After reloading, pick up four firecrackers and land three hits in the duel. The next autosave retains all 95 points. |
 | [Walking and aiming](Docs/HP1_PORT_STATUS.md#walking-and-aiming-after-key-release) | Release the movement key, come to a full stop and aim upward. All 14 checkpoints matched across two maps at 30, 60 and 240 Hz. |
 | [Saving in motion](Docs/HP1_PORT_STATUS.md#door-motion-across-a-manual-save) | Save while a door swings open. Both panels now follow the same path after reloading as they do during uninterrupted play. |
 | [Quidditch](Docs/HP1_PORT_STATUS.md#widescreen-effects-and-the-second-catch) | In a standalone match, miss the first catch, recover and win 240–70. The same result held at five aspect ratios at 60 Hz and seven render rates at 4:3. |
@@ -46,7 +47,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[81 of 83 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The twelve-process campaign replay is awaiting its first complete result. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[82 of 85 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The longer campaign and flight timing tests are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -81,11 +82,12 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_broom_school` | All 82 hoops and entry into `Lev_Tut3` |
 | `hp1_school_books` | Second book in `Lev_Tut3` |
 | `hp1_school_exit` | Entry into `Lev_Tut3b` |
+| `hp1_lower_hall` | First save in `Lev2_HogFront` |
 
 ```sh
-env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_school_books$'
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_school_exit$'
 ```
 
-After the opening menu, the campaign checks use an offscreen 60 Hz replay. The [flight timing probes](Docs/HP1_PORT_STATUS.md#broom-timing-and-width-probes) found differences at 165 Hz and 21:9. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.
+After the opening menu, the campaign checks use a 60 Hz offscreen replay. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, separate 90 and 120 Hz replays matched 60 Hz through the next save. Widescreen flight still needs work. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.
 
 The shared engine is MIT licensed. See [LICENSE](LICENSE). Game content and trademarks belong to their respective owners.

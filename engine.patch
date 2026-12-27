@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ecd86926ea8890d1d1b78afe3301f990c33ae766 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a3b7e8dff31b6d7b2b54f1f1ff70f7becce33543 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ecd86926ea8890d1d1b78afe3301f990
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,270 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,277 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -235,6 +235,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ecd86926ea8890d1d1b78afe3301f990
 +    set(_hp1_displays widescreen_projection ui_alignment mouse_accuracy frame_independence gameplay_timing jump_timing)
 +    if(HP1_TEST_HIGH_REFRESH AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
 +        list(APPEND _hp1_displays high_refresh realtime_gameplay)
++        hp2_add_behavior_test(hp1_broom_timing "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1BroomSchool.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --timing
++        )
++        set_tests_properties(hp1_broom_timing PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 10800)
 +        hp2_add_behavior_test(hp1_timeline_sweep "${Python3_EXECUTABLE}"
 +            "${PROJECT_SOURCE_DIR}/Build/run_wgpu_smoke.py"
 +            "--build-dir=${CMAKE_BINARY_DIR}" "--engine-bin=${HP1_REFERENCE_PLAYER}"
@@ -274,7 +278,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ecd86926ea8890d1d1b78afe3301f990
 +    hp2_add_behavior_test(hp1_school_exit "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1SchoolExit.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
-+    set_tests_properties(hp1_school_exit PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 7200)
++    hp2_add_behavior_test(hp1_lower_hall "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1LowerHall.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_school_exit hp1_lower_hall PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 7200)
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -448,7 +455,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ecd86926ea8890d1d1b78afe3301f990
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4683,7 @@ if(APPLE
+@@ -4367,7 +4690,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -458,10 +465,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ecd86926ea8890d1d1b78afe3301f990
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..4dee98191839ee1799ef0b70672c0c9d96f507ac 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..02fd363cc0385abc30ca05282609bbf736c4a54d 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,32 @@
+@@ -2,6 +2,33 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -469,6 +476,7 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..4dee98191839ee1799ef0b70672c0c9d
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 reached Lev_Tut3b with 95 points in hp1_school_exit. Twelve processes checked a single slot from New Game through three Lev_Tut3 books and the courtyard exit.",
 +        "Linux data-hp1 reached the second Lev_Tut3 book with 85 points on slot 0. hp1_school_books covered ten processes from a new game at 60 Hz.",
 +        "Linux data-hp1 flew all 82 hoops from a new game in hp1_broom_school. The original script passed the player and saved in Lev_Tut3 with 30 house points at 60 Hz.",
 +        "Linux data-hp1 continued a new game through three Lev_Tut1b checkpoints, automatic recovery after a fall and six moving platforms. Menu reloads preserved the challenge inventory. The seventh process stunned three gnomes, collected a fifth star and entered the Lev_Tut2 broom lesson in the same slot.",
@@ -996,7 +1004,7 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..6ee07bdcc8055c144ca729d1b7f9f3a6b48b04b9 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..fad67f31cf64bd58fc997af71d3466c373f19f91 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
 @@ -3399,3 +3399,35 @@ data-prototype:
@@ -1020,7 +1028,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..6ee07bdcc8055c144ca729d1b7f9f3a6
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
 +| Flipendo | `hp1_flipendo` continued a new game through three books in Lev_Tut1b. After a fall the original game scripts restored the second checkpoint. A second run from the same occupied slot rode all six moving platforms. The third book stored two beans, four stars and five points. The seventh process stunned three gnomes, collected a fifth star, entered Lev_Tut2 and advanced the first two hoops. | Optional stars and other routes |
 +| Broom school | `hp1_broom_school` replayed a new game through all 82 hoops at 60 Hz, checked the referee’s decision and continued into Lev_Tut3 with 30 points on the same slot. | Other render rates and failure branches |
-+| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. | Later campaign maps |
++| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
 +| Levels | Tut1 through Tut3, Hub2 through Hub5 and Hog1 and Hog2 have direct map imports. `hp1_tutorial` climbed and descended stairs with the stock Up and Down aliases. `hp1_climb` started from a new menu save, traversed three climbs and regained control after the first patrol. `hp1_first_travel` used the occupied slot to collect 26 beans and a card, pass the first Flipendo round and travel to Lev_Tut1b. Its autosave replaced both slot 0 files. | Further transitions and campaign history |
@@ -1036,10 +1044,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..6ee07bdcc8055c144ca729d1b7f9f3a6
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..d91026119f21028e2e705ec3cba0e42368d6a298 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..8bd27c71e3cfc6b4d6c624c0f82843a051f6ca97 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,164 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,172 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1110,8 +1118,16 @@ index 924d0a44f806706f4714f5d12023cd562998626f..d91026119f21028e2e705ec3cba0e423
 +`hp1_school_books` adds the locks, mirror, levitation lesson and second
 +Lev_Tut3 book. Each test starts with an empty private save directory.
 +`hp1_school_exit` continues past the third book, rides both platforms,
-+climbs the exit ledge and checks the new slot in Lev_Tut3b. These long
-+offscreen replays use a 60 Hz step and offline audio.
++climbs the exit ledge and checks the new slot in Lev_Tut3b.
++`hp1_lower_hall` checks the first encounter, the book on the lower
++landing, four throws in the duel and entry into Lev2_HogFront.
++These long offscreen replays use a 60 Hz step and offline audio.
++
++On Linux with HP1_TEST_HIGH_REFRESH, `hp1_broom_timing` starts from
++New Game, reuses the resulting broom school slot and plays the whole trial
++at seven fixed render rates. It compares equal simulation boundaries,
++the random trace and both save files after travel. A real display is
++needed to assess physical refresh and scanout.
 +
 +`hp1_pawn_visibility` samples third-person idle and movement.
 +`hp1_release_aim` walks, stops and aims upward in Lev_Tut3 and
@@ -1178,7 +1194,7 @@ index 924d0a44f806706f4714f5d12023cd562998626f..d91026119f21028e2e705ec3cba0e423
 +The CPU-only `hp1_texture_contract` remains available without this option.
 +
 +On Linux set `HP1_TEST_HIGH_REFRESH=ON` to register `hp1_high_refresh`,
-+`hp1_realtime_gameplay` and `hp1_timeline_sweep`. The sweep requests 240 presented frames and 120
++`hp1_realtime_gameplay`, `hp1_broom_timing` and `hp1_timeline_sweep`. The sweep requests 240 presented frames and 120
 +simulation steps per map on all 41 maps. It checks each frame tally and
 +records map-specific failures. The pacing test opens windows and records callback intervals under the test's
 +`HP2_ARTIFACT_DIR/cadence.json`. Fixed host deltas allow controlled comparisons
@@ -2992,6 +3008,28 @@ index 77a2171aa0dc87a8a841638c0b5e2e9ef972fff2..8d82d362cd8dc08ac152a09c01649c31
      unsafe fn app_rand(&self, out: *mut i32) -> i32 {
          if out.is_null() { return self.record::<()>(Err(RuntimeError::new("Null collision RNG output"))).err().unwrap_or(0); }
          unsafe { out.write(self.access.rand()); }
+diff --git a/crates/hp2-engine/src/console_owner.rs b/crates/hp2-engine/src/console_owner.rs
+index 3e2454e768047aab3d79c27015fd43d3fc1837a6..34f3d70b239078716fadc8cfb3c0b19a4f45bb78 100644
+--- a/crates/hp2-engine/src/console_owner.rs
++++ b/crates/hp2-engine/src/console_owner.rs
+@@ -251,7 +251,17 @@ pub(crate) unsafe fn post_render(access: CoreAccess<'_>, console: *mut UConsole,
+     if console.is_null() || frame.is_null() { return Err(RuntimeError::new("Null canonical Console render input")); }
+     let state = state(access)?;
+     let saved = state.saved_frame(console)?;
++    // LoadMap consults bDrewWorld to decide whether to run a fade. An
++    // extra presentation between selecting a slot and travel can already
++    // see the closing menu. Keep the last simulation draw's decision.
++    #[cfg(feature = "hp1-reference")]
++    let prior = crate::core_owner::presentation_only(access)
++        .then(|| unsafe { (*console).b_drew_world() });
+     unsafe { crate::console::post_render_with(console, frame, &saved); }
++    #[cfg(feature = "hp1-reference")]
++    if let Some(drew_world) = prior {
++        unsafe { (*console).set_b_drew_world(drew_world); }
++    }
+     state.remove(console);
+     Ok(())
+ }
 diff --git a/crates/hp2-engine/src/console_vm_native.rs b/crates/hp2-engine/src/console_vm_native.rs
 index c6e9cf2b106d4125ad50c5a8bd15a489165fa146..0c7b5060eb85e5617a7dd054c06934a57c91ca40 100644
 --- a/crates/hp2-engine/src/console_vm_native.rs
@@ -3008,10 +3046,10 @@ index c6e9cf2b106d4125ad50c5a8bd15a489165fa146..0c7b5060eb85e5617a7dd054c06934a5
      }
  }
 diff --git a/crates/hp2-engine/src/core_owner.rs b/crates/hp2-engine/src/core_owner.rs
-index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b1d765e44 100644
+index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd313656a7f 100644
 --- a/crates/hp2-engine/src/core_owner.rs
 +++ b/crates/hp2-engine/src/core_owner.rs
-@@ -170,6 +170,24 @@ pub(crate) struct EngineState {
+@@ -170,6 +170,26 @@ pub(crate) struct EngineState {
      pub(crate) bitmap_client: Cell<Option<NonNull<UClient>>>,
      pub(crate) texture_lod_cache: Cell<Option<[i32; 8]>>,
      pub(crate) stock_fps_menu: RefCell<crate::stock_fps_menu::State>,
@@ -3026,6 +3064,8 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
 +    #[cfg(feature = "hp1-reference")]
 +    pub(crate) hp1_step_credit: Cell<Option<f64>>,
 +    #[cfg(feature = "hp1-reference")]
++    pub(crate) hp1_awaiting_level_tick: Cell<bool>,
++    #[cfg(feature = "hp1-reference")]
 +    pub(crate) hp1_music: RefCell<std::collections::HashMap<usize, std::sync::Arc<[u8]>>>,
 +    #[cfg(feature = "hp1-metadata")]
 +    pub(crate) brush_build: RefCell<Option<crate::brush_builder::Build>>,
@@ -3036,7 +3076,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
      pub(crate) sound_audio: Cell<Option<AudioBinding>>,
      pub(crate) platform: Rc<crate::platform_owner::PlatformOwnerState>,
      pub(crate) audio_resources: Rc<crate::audio_owner::AudioOwnerState>,
-@@ -201,6 +219,37 @@ pub(crate) struct EngineState {
+@@ -201,6 +221,37 @@ pub(crate) struct EngineState {
      pub(crate) memory: hp2_core::mem_owner::MemStackOwner,
  }
  
@@ -3074,7 +3114,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
  impl EngineState {
      fn new(fire_trace_observer: Option<FireTraceObserver>, flipendo_tuning: crate::gameplay::flipendo::FlipendoTuning) -> RuntimeResult<Self> {
          Ok(Self {
-@@ -215,6 +264,24 @@ impl EngineState {
+@@ -215,6 +266,26 @@ impl EngineState {
              bitmap_client: Cell::new(None),
              texture_lod_cache: Cell::new(None),
              stock_fps_menu: RefCell::new(crate::stock_fps_menu::State::default()),
@@ -3095,11 +3135,13 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
 +            #[cfg(feature = "hp1-reference")]
 +            hp1_step_credit: Cell::new(None),
 +            #[cfg(feature = "hp1-reference")]
++            hp1_awaiting_level_tick: Cell::new(false),
++            #[cfg(feature = "hp1-reference")]
 +            hp1_music: RefCell::default(),
              sound_audio: Cell::new(None),
              platform: Rc::new(crate::platform_owner::PlatformOwnerState::default()),
              audio_resources: Rc::default(),
-@@ -362,6 +429,10 @@ enum ScriptMode {
+@@ -362,6 +433,10 @@ enum ScriptMode {
      #[cfg(any(test, feature = "script-reference"))]
      Reference,
      MetadataOnly,
@@ -3110,7 +3152,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
      #[cfg(any(test, feature = "script-reference"))]
      SyntheticFixtures,
  }
-@@ -433,6 +504,18 @@ impl EngineOwner {
+@@ -433,6 +508,18 @@ impl EngineOwner {
          Self::initialize(options, observer, ScriptMode::RetailBytecode, tuning)
      }
  
@@ -3129,7 +3171,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
      /// Initializes canonical metadata with script execution forbidden through teardown.
      ///
      /// # Errors
-@@ -491,6 +574,10 @@ impl EngineOwner {
+@@ -491,6 +578,10 @@ impl EngineOwner {
                  }
                  #[cfg(any(test, feature = "script-reference"))]
                  ScriptMode::Reference => CoreOwner::new_for_script_reference(options, NATIVE_CLASSES, Some(Box::new(context)))?,
@@ -3140,7 +3182,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
                  ScriptMode::MetadataOnly => CoreOwner::with_native_classes_and_context_for_metadata(options, NATIVE_CLASSES, context)?,
                  #[cfg(any(test, feature = "script-reference"))]
                  ScriptMode::SyntheticFixtures => CoreOwner::new_for_script_fixtures(options, NATIVE_CLASSES, Some(Box::new(context)))?,
-@@ -505,6 +592,11 @@ impl EngineOwner {
+@@ -505,6 +596,11 @@ impl EngineOwner {
          for catalog in crate::engine_vm_native::ENGINE_FRAME_FREE_CATALOGS {
              access.register_frame_free_natives(catalog)?;
          }
@@ -3152,7 +3194,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
          access.register_frame_free_references(&crate::engine_vm_native::ENGINE_FRAME_FREE_REFERENCES)?;
          access.system()?;
          Ok(Self { core })
-@@ -515,6 +607,20 @@ impl EngineOwner {
+@@ -515,6 +611,20 @@ impl EngineOwner {
          self.core.access()
      }
  
@@ -3174,7 +3216,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..66fa5395202eda3d2817eca1afff179b
      ///
      /// # Errors
 diff --git a/crates/hp2-engine/src/game_draw_owner.rs b/crates/hp2-engine/src/game_draw_owner.rs
-index 877f605a3c98b9eaf231b3ee4575955922c407b4..9f6e521568901ec655c2b7f182029fe16cbce20d 100644
+index 877f605a3c98b9eaf231b3ee4575955922c407b4..db975502605ab9ba010696f20ef1550dbcc2108e 100644
 --- a/crates/hp2-engine/src/game_draw_owner.rs
 +++ b/crates/hp2-engine/src/game_draw_owner.rs
 @@ -516,6 +516,11 @@ impl crate::game_tick::draw::DrawOps for CoreDrawOps<'_> {
@@ -3208,6 +3250,33 @@ index 877f605a3c98b9eaf231b3ee4575955922c407b4..9f6e521568901ec655c2b7f182029fe1
          crate::canvas_text::with_hud_text_scale(scale, || unsafe {
              actor_canvas_event(self.access, actor.cast(), canvas.cast(), "PostRender")?;
              crate::ui_hud::draw_save_notification(self.access, canvas.cast())
+@@ -726,6 +743,26 @@ pub unsafe fn draw(
+     }
+     unsafe { (*game).g_is_drawing = true };
+     let _drawing = DrawingFlag(game);
++    // Travel replaces the level and returns before ClientTick. Keep the
++    // fade black on intervening presents until the new world's first step.
++    // Running its view or HUD scripts early can trigger a save before Tick.
++    #[cfg(feature = "hp1-reference")]
++    if crate::core_owner::presentation_only(access)
++        && access.owner_context::<crate::core_owner::EngineState>()
++            .is_some_and(|state| state.hp1_awaiting_level_tick.get())
++    {
++        let scale = [0.5; 4];
++        let black = [0.0; 4];
++        unsafe {
++            if lock_viewport(
++                access, viewport, scale.as_ptr(), black.as_ptr(), black.as_ptr(),
++                crate::game_tick::LOCKR_CLEAR_SCREEN, hit_data, hit_size,
++            )? {
++                unlock_viewport(access, viewport, i32::from(blit))?;
++            }
++        }
++        return Ok(());
++    }
+     // HPMessageBox timeout closes during AfterPaint, including outside tick.
+     #[cfg(feature = "native-window")]
+     let _resolution_lifecycle = unsafe { crate::stock_resolution_lifecycle::install(access, crate::stock_resolution_transaction::callback)? };
 diff --git a/crates/hp2-engine/src/game_exec_owner.rs b/crates/hp2-engine/src/game_exec_owner.rs
 index 99dc84baea9605399ca74ce5b61fae35dfb17e40..fac737a2975c5ba6bb1d39b8c0a25413dc885af4 100644
 --- a/crates/hp2-engine/src/game_exec_owner.rs
@@ -3279,7 +3348,7 @@ index c567ce23bcb9e9e1b59bb350f438b2c4dbf9b7d8..a2499977dfbb7863dc89cc780ba0bf77
                      state.load_slot_consumed.set(true);
                      state.repair_save_slot.set(if repair.is_some() { slot } else { -1 });
 diff --git a/crates/hp2-engine/src/game_load_map_owner.rs b/crates/hp2-engine/src/game_load_map_owner.rs
-index 2d3b325f6f416e94e401650fc7f86f1c4e82dc7c..44bc077c6d4342114769b513762c46c94b0de504 100644
+index 2d3b325f6f416e94e401650fc7f86f1c4e82dc7c..fd854c03291f74b54048d1944d56ab7cc963b060 100644
 --- a/crates/hp2-engine/src/game_load_map_owner.rs
 +++ b/crates/hp2-engine/src/game_load_map_owner.rs
 @@ -768,6 +768,7 @@ impl LoadMapOps for CoreOps<'_> {
@@ -3290,6 +3359,19 @@ index 2d3b325f6f416e94e401650fc7f86f1c4e82dc7c..44bc077c6d4342114769b513762c46c9
                  Persistent => {
                      let map = hp2_core::native_text::fstring_text(ptr::addr_of!((*self.context.url).map));
                      game_state_trace("persistent_begin", || format!("level={level:p} travel={:p}", self.context.travel_info));
+@@ -1603,6 +1604,12 @@ pub unsafe fn load_map(
+     let loaded = game_load_map::run_with(ops, 0, 0);
+     load_profile::report(access, load_started.elapsed());
+     loaded?;
++    #[cfg(feature = "hp1-reference")]
++    if access.is_hp1() {
++        if let Some(state) = access.owner_context::<crate::core_owner::EngineState>() {
++            state.hp1_awaiting_level_tick.set(true);
++        }
++    }
+     // The source API returns GLevel after policy success, not the policy's auxiliary value.
+     Ok(unsafe { (*engine).g_level.cast() })
+ }
 diff --git a/crates/hp2-engine/src/game_save_owner.rs b/crates/hp2-engine/src/game_save_owner.rs
 index 23ca13cde7867b6920b1c7ca354ce6e6f3a1da51..58b22027235ea5486ae8d61d082daf82df32447d 100644
 --- a/crates/hp2-engine/src/game_save_owner.rs
@@ -3352,7 +3434,7 @@ index 23ca13cde7867b6920b1c7ca354ce6e6f3a1da51..58b22027235ea5486ae8d61d082daf82
          save_with_events(access, engine, || {
              #[cfg(unix)]
 diff --git a/crates/hp2-engine/src/game_tick_owner.rs b/crates/hp2-engine/src/game_tick_owner.rs
-index dd54c0ea652389d9d200c56d0e95fcdc1bd84772..968c71a5ecab3750d221ae2866e48736aa2f8aba 100644
+index dd54c0ea652389d9d200c56d0e95fcdc1bd84772..860038f72c493c9f5c04871981b36a5bcc89f059 100644
 --- a/crates/hp2-engine/src/game_tick_owner.rs
 +++ b/crates/hp2-engine/src/game_tick_owner.rs
 @@ -315,6 +315,8 @@ const CPF_TRAVEL: u32 = 0x0001_0000;
@@ -3453,7 +3535,7 @@ index dd54c0ea652389d9d200c56d0e95fcdc1bd84772..968c71a5ecab3750d221ae2866e48736
          let _phase = crate::game_engine_owner::cold_tick_trace::phase("client_tick_draw");
          unsafe { crate::platform_owner::client_tick(self.access, client.cast::<hp2_abi::engine::generated::USDLClient>()) }
      }
-@@ -1310,6 +1380,62 @@ pub(crate) unsafe fn tick(
+@@ -1310,6 +1380,63 @@ pub(crate) unsafe fn tick(
      if engine.is_null() {
          return Err(RuntimeError::new("Null canonical UGameEngine in Tick"));
      }
@@ -3503,6 +3585,7 @@ index dd54c0ea652389d9d200c56d0e95fcdc1bd84772..968c71a5ecab3750d221ae2866e48736
 +            let mut ops = ops;
 +            let trace_match = std::env::var_os("HP1_MATCH_TRACE").is_some();
 +            for step in 1..=steps {
++                state.hp1_awaiting_level_tick.set(false);
 +                ops.present = step == steps;
 +                unsafe { crate::game_tick::tick::tick_with(&ops, engine.cast(), 1.0 / 60.0)?; }
 +                if trace_match {

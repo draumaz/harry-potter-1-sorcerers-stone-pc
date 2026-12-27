@@ -33,11 +33,18 @@ def overlay_keys(frames, changes):
 def run(binary, root, level, script, ticks, audio=False, checkpoints=(), *,
         slot_files=None, timeout=240, bindings=(), progress_frames=0, live_audio=False,
         drag=(), size=None, render_rate=None, capture=(), trace_rng=False, trace_match=False,
-        held_keys=None, advance_slot=None):
+        held_keys=None, advance_slot=None, same_info=False):
+    info_time = None
+    if same_info and advance_slot is None:
+        raise ValueError("An identical metadata rewrite requires a slot advance")
     if advance_slot is not None:
         replaced = {f"Save{advance_slot}.usa", f"GameSaveInfo{advance_slot}"}
         if not slot_files or not replaced.issubset(slot_files):
             raise ValueError("Advancing a save requires the initial world and its metadata")
+        if same_info:
+            # A book in the same map can preserve every menu field. Require
+            # both a new world and a fresh write of those exact field bytes.
+            replaced.remove(f"GameSaveInfo{advance_slot}")
     else:
         replaced = set()
     if any(t <= 0 or t >= ticks for t in checkpoints):
@@ -74,6 +81,8 @@ def run(binary, root, level, script, ticks, audio=False, checkpoints=(), *,
             target = user / "Save" / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(payload)
+            if same_info and name == f"GameSaveInfo{advance_slot}":
+                info_time = target.stat().st_mtime_ns
     (user / "menu.rep").write_bytes(compile_replay(f"{level}.unr", tick, frames))
     env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(data), TMPDIR=str(work),
                HP2_ARTIFACT_DIR=str(work), HP2_CRASH_LOG_DIR=str(work / "Logs"),
@@ -139,6 +148,9 @@ def run(binary, root, level, script, ticks, audio=False, checkpoints=(), *,
                 raise RuntimeError(f"Unexpected save change for {name} in {work}, changed={changed}")
         if advance_slot is not None:
             check_world_save(work, advance_slot)
+            info = user / "Save" / f"GameSaveInfo{advance_slot}"
+            if same_info and (info_time is None or info.stat().st_mtime_ns <= info_time):
+                raise RuntimeError(f"Expected a new write of {info.name} in {work}")
     return work, text
 
 
