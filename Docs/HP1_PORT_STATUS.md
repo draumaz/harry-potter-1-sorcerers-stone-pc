@@ -50,10 +50,12 @@ Lev_Tut2 through the original menu slot. Later checks cover
 The [twelve-process replay](#three-books-from-new-game) reached
 Lev_Tut3b with 95 points. The [fourteen-process replay](#from-new-game-to-the-grounds)
 won both encounters in the lower hall and reached Lev2_HogFront on the
-same slot. The [timed flight](#flight-at-seven-presentation-rates) reached
+same slot. The [next replay](#fifteen-processes-through-the-garden-gates)
+passed all three snail gates and saved beyond them. The [timed flight](#flight-at-seven-presentation-rates) reached
 Lev_Tut3 with identical saves at all seven tested rates. A [continuation
 from the garden book](#through-the-hedge-garden) entered Lev2_Inc_A.
-These are offline checks.
+[Further continuations](#three-greenhouse-books) reached its third
+book with 145 points and one star. These are offline checks.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2171,7 +2173,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-84 of 88 data-hp1 tests have passing evidence across the recorded Linux
+85 of 90 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2206,8 +2208,10 @@ All gates retain their original acceptance levels.
 | `hp1_school_books` | Passed from a new game to the second Lev_Tut3 book, ten processes and 85 points |
 | `hp1_school_exit` | Passed from a new game through three books to Lev_Tut3b, twelve processes and 95 points |
 | `hp1_lower_hall` | Passed from New Game to Lev2_HogFront, fourteen processes and 95 points |
-| `hp1_grounds` | In progress, three snail lanes and the next book in Lev2_HogFront |
+| `hp1_grounds` | Passed from New Game through all three snail lanes and the next save, 95 points |
 | `hp1_greenhouse` | In progress, pressure plate and transition to Lev2_Inc_A |
+| `hp1_incendio` | In progress, four rounds and the first greenhouse book |
+| `hp1_herbology` | In progress, three gnomes, a star and two Doxies before the third book |
 | `hp1_broom_aspect` | Five-width campaign flight in progress |
 | `hp1_broom_timing` | Passed all seven rates from New Game through the Lev_Tut3 autosave after fixing the first 90 Hz failure |
 | `hp1_frame_independence` | Passed |
@@ -6465,6 +6469,97 @@ steps the 30 Hz images matched the preceding 60 Hz image exactly. The
 time labels on the images need separate alignment. None of the simulation
 comparisons used these images.
 
+## Fifteen processes through the garden gates
+
+On Linux x86_64, hp1_grounds passed in 2736.74 s on 03e11de2 with
+data-hp1, the reference interpreter and a 60 Hz offline replay. The
+command under [Garden gates and same-map save](#garden-gates-and-same-map-save)
+started from New Game. It requested 219,334 ticks over 15 processes
+and recorded 219,384 offscreen draws. The final 14,724 ticks and 35
+samples include all three lanes. World and menu bytes in
+out/hp1-courtyard/Testing/HP2/hp1_grounds/Artifacts/startup-601i3gft
+matched startup-upsf7zwc. The new world contains 4,124,980 bytes.
+The refreshed 31-byte menu record still shows 95 points.
+Docs/BEHAVIOR_MATRIX.md and Build/feature-gates.json record this
+result without changing gate state.
+
+## Three greenhouse books
+
+Tests/Hp1Incendio.py, Tests/Hp1Herbology.py and Build/CMake/HP2Targets.cmake
+add two longer checks on the same slot. Docs/OPERATIONS.md lists their
+scope. The Linux reference player 811d4e33 replayed the following
+continuations using the original menu, US HP1 data, a 60 Hz step and
+offline audio. Each continuation read the previous real save. Both output
+files matched the separate b28c5881 discovery runs byte for byte.
+
+| Book in Lev2_Inc_A | Process | Ticks | Draws | Samples | World bytes | Points | Stars |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First | startup-a493dv0l | 13,091 | 13,093 | 28 | 3,890,217 | 145 | 0 |
+| Second | startup-b4cfy9u2 | 6,534 | 6,536 | 29 | 3,814,510 | 145 | 1 |
+| Third | startup-jflfaomz | 4,704 | 4,706 | 21 | 3,745,608 | 145 | 1 |
+
+The first attempt at the tracing path scored 87. Adjusting only mouse
+movement completed all four rounds. Two casts wilted both plants and
+a switch opened both door panels. The next replay checked knockback
+and stun for three gnomes, the plant switch, the first star and the
+book. The third checked both locks, the two pairs of moving doors,
+both Doxies and the next book. That last save must replace the world
+and freshly rewrite identical 28-byte metadata. A probe expecting a
+changed menu record rejected this legitimate same-map save. The test
+uses the existing strict timestamp and content check for this case.
+
+The full runs start with a new save directory. Their results are
+tracked separately from the three direct continuations.
+
+```sh
+b=out/hp1-flame
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-scope/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_incendio$'
+b=out/hp1-campaign
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-scope/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_herbology$'
+```
+
+See incendio-control.log and herbology-control.log in each build's
+Testing/HP2/plan-baseline/Artifacts and each test's own Artifacts
+directory for the New Game replays. Exact isolated commands for the
+local continuations, file comparisons, tracing trials and diagnostic
+builds are in campaign-11-probes.txt under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. That directory also
+holds the discovery runs startup-rgp0akel, startup-pc81_tqk and
+startup-nzyo4tpx. No saved world or frame is part of the distribution.
+
+## Matching flight captures by simulation step
+
+Tests/Hp1BroomSchool.py now samples the 12 images on the same side
+of each simulation boundary. Frame indices start at zero. Two extra
+progress blits during menu loading shift each requested index by one.
+At 30 Hz the intermediate simulation render has no separate blit.
+The earlier comparison used a neighboring frame. In startup-h1jh9n8j
+and startup-7n9bejsy, the 60 and 30 Hz captures matched exactly at all
+12 aligned indices. A deliberate one-frame shift failed the new check
+at step 2260 with a mean absolute error of 1.9822 in one channel.
+The limit is 1.0 per channel. State, audio, random and save checks
+remain required. The seven-rate run writes its per-step errors to
+broom-timing.json. Its separate log is timed-images-control.log.
+
+```sh
+b=out/hp1-pacing
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-scope/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_timing$'
+```
+
+The earlier command for hp1_broom_aspect reproduced the first failure
+on 03e11de2 in 2125.05 s. Audio diverged at step 12560 in the 1120×480
+run startup-sm40d4jb. The separate 811d4e33 regressions all passed in
+out/hp1-aspect, recorded in scope-width-control.log. Elapsed seconds
+were 28.86 for hp1_wide_effects, 37.29 for hp1_wide_cutscene, 233.01
+for hp1_match_aspect, 866.03 for hp1_wingardium, 52.88 for hp1_wide_lesson,
+42.55 for hp1_widescreen_projection, 40.63 for hp1_pawn_visibility,
+44.65 for hp1_frame_independence and 303.86 for hp1_match_timing.
+See [Widescreen flight and skeletal animation](#widescreen-flight-and-skeletal-animation)
+for the commands. These measure offscreen behavior only.
+
 ## Changed files
 
 ```text
@@ -6489,6 +6584,8 @@ Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
+Tests/Hp1Herbology.py
+Tests/Hp1Incendio.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from Hp1Campaign import checkpoints
-from Hp1Display import RATES
+from Hp1Display import RATES, image
 from Hp1Flipendo import from_menu, through_challenge
 
 
@@ -116,6 +116,21 @@ def broom_school(binary, root, files):
     return saved
 
 
+def check_flight_images(reference, work, width, rate, steps, indices):
+    from PIL import ImageChops, ImageStat
+    errors = {}
+    for step, index in zip(steps, indices, strict=True):
+        frame = image(work, index)
+        if frame.size != (width, 480) or not frame.getbbox():
+            raise RuntimeError(f"Empty or mis-sized flight capture at step {step} in {work}")
+        expected = reference.setdefault(step, frame)
+        error = max(ImageStat.Stat(ImageChops.difference(frame, expected)).mean)
+        if error > 1.0:
+            raise RuntimeError(f"Flight channel error {error:.4f} at step {step}, {rate} Hz in {work}")
+        errors[step] = error
+    return errors
+
+
 def compare_flights(binary, root, files, cases, report):
     # Compare only whole simulation boundaries at every tested rate. The
     # input timeline stays at 60 Hz, even for 30 Hz catch-up and 165 Hz.
@@ -124,10 +139,15 @@ def compare_flights(binary, root, files, cases, report):
     captures = (2260, 3960, 4000, 5600, 7820, 10000, 11660, 12260, 12560, 12660, 13560, 14060)
     reference = None
     results = []
+    images = {}
+    compare_images = len({width for width, _ in cases}) == 1
     for width, rate in cases:
         ticks = [step * rate // 60 for step in steps]
+        # FrameCapture uses a zero-based blit count. The menu and slot
+        # load have two extra blits. The 30 Hz intermediate step has none.
+        indices = [t * rate // 60 + 1 for t in captures]
         work, saved, actors = from_menu(
-            binary, root, files, "idle 12600\n", ticks, [t * rate // 60 for t in captures],
+            binary, root, files, "idle 12600\n", ticks, indices,
             14600 * rate // 60, (), (1, 0, 30, -1), keys=flight_controls(),
             map_metadata=b"\x09LEV_TUT3\0", pawn="BroomHarry save0.BroomHarry0",
             progress_frames=6, rate=rate, trace_rng=True, width=width)
@@ -152,8 +172,11 @@ def compare_flights(binary, root, files, cases, report):
                         raise RuntimeError(f"{field} diverged at step {step}, {width}x480 at {rate} Hz in {work}")
             if stream != rng_60 or saved != slot_60:
                 raise RuntimeError(f"Random trace or saved slot diverged at {width}x480, {rate} Hz in {work}")
-        results.append(dict(rate=rate, width=width, directory=work.name, checkpoints=len(steps),
-                            rng_calls=rng["call_count"], simulation_steps=14600))
+        row = dict(rate=rate, width=width, directory=work.name, checkpoints=len(steps),
+                   rng_calls=rng["call_count"], simulation_steps=14600)
+        if compare_images:
+            row["channel_errors"] = check_flight_images(images, work, width, rate, captures, indices)
+        results.append(row)
         (work.parent / report).write_text(json.dumps(results, indent=2) + "\n")
 
 

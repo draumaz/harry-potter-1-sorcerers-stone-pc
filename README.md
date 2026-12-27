@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The Linux reference player now reaches `Lev2_HogFront` with 95 house points from New Game.** The [14-process campaign replay](Docs/HP1_PORT_STATUS.md#from-new-game-to-the-grounds) follows slot 0 through Flipendo, all 82 flight hoops, Alohomora, Wingardium Leviosa, the courtyard and both lower hall encounters.
+**The Linux campaign replay now reaches the garden book with 95 house points from New Game.** The [15-process run](Docs/HP1_PORT_STATUS.md#fifteen-processes-through-the-garden-gates) follows slot 0 through all 82 flight hoops, both lower hall encounters and the three snail gates in `Lev2_HogFront`. Continuing from that book, separate replays reached the [third greenhouse book](Docs/HP1_PORT_STATUS.md#three-greenhouse-books) with **145 points and one star**.
 
 ### Campaign progress
 
@@ -25,7 +25,10 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Two lessons on the same slot](Docs/HP1_PORT_STATUS.md#two-lessons-on-the-same-campaign-slot) | Open the locks and mirror, collect the first book, complete four levitation rounds, cross the gate and save at the second book with 85 points. |
 | [Third book and courtyard](Docs/HP1_PORT_STATUS.md#third-book-and-the-courtyard-exit) | Clear both grates, levitate the blocks and save again. After a menu reload, ride two platforms, climb the ledge and reach `Lev_Tut3b`. |
 | [Lower hall](Docs/HP1_PORT_STATUS.md#lower-hall-and-the-first-grounds-save) | Defeat Peeves, descend the stairs and save at the lower book. After reloading, pick up four firecrackers and land three hits in the duel. The next autosave retains all 95 points. |
+| [Snail gates](Docs/HP1_PORT_STATUS.md#garden-gates-and-same-map-save) | Stun five snails, open three lanes and save again in the passage. Both files matched the earlier run. |
 | [Hedge garden](Docs/HP1_PORT_STATUS.md#through-the-hedge-garden) | From the garden book, lift a block onto a plate, open the gate and enter `Lev2_Inc_A`. The separate continuation passed all 23 checkpoints. |
+| [Incendio](Docs/HP1_PORT_STATUS.md#three-greenhouse-books) | Continue from the classroom slot, complete all four tracing rounds, wilt two plants and save with 145 points. |
+| [Greenhouse encounters](Docs/HP1_PORT_STATUS.md#three-greenhouse-books) | Stun three gnomes, collect a star, open both locks and defeat two Doxies. Reloading the second book led to a new save at the third. |
 | [Flight timing](Docs/HP1_PORT_STATUS.md#flight-at-seven-presentation-rates) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs wrote identical saves in `Lev_Tut3`. |
 | [Walking and aiming](Docs/HP1_PORT_STATUS.md#walking-and-aiming-after-key-release) | Release the movement key, come to a full stop and aim upward. All 14 checkpoints matched across two maps at 30, 60 and 240 Hz. |
 | [Saving in motion](Docs/HP1_PORT_STATUS.md#door-motion-across-a-manual-save) | Save while a door swings open. Both panels now follow the same path after reloading as they do during uninterrupted play. |
@@ -49,7 +52,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[84 of 88 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The two longer garden routes and five-width flight test are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[85 of 90 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. Three longer campaign replays and the five-width flight test are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -85,11 +88,13 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_school_books` | Second book in `Lev_Tut3` |
 | `hp1_school_exit` | Entry into `Lev_Tut3b` |
 | `hp1_lower_hall` | First save in `Lev2_HogFront` |
-| `hp1_grounds` | [Book beyond the snail gates](Docs/HP1_PORT_STATUS.md#garden-gates-and-same-map-save), full run in progress |
+| `hp1_grounds` | [Book beyond the snail gates](Docs/HP1_PORT_STATUS.md#garden-gates-and-same-map-save) |
 | `hp1_greenhouse` | [Entry into the Incendio lesson](Docs/HP1_PORT_STATUS.md#through-the-hedge-garden), full run in progress |
+| `hp1_incendio` | First book in `Lev2_Inc_A`, full run in progress |
+| `hp1_herbology` | Third book in `Lev2_Inc_A`, full run in progress |
 
 ```sh
-env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_lower_hall$'
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_grounds$'
 ```
 
 After the opening menu, the campaign checks use a 60 Hz offscreen replay. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, all seven rates matched the same 21 gameplay checkpoints and the next save. The test measures simulation consistency. Actual frame rates depend on the hardware. [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-flight-and-skeletal-animation) is under verification. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.
