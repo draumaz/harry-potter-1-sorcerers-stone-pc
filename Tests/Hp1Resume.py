@@ -69,6 +69,11 @@ def resume(binary, root, path):
 
         output = tower(binary, root, files)
         end = "tower"
+    elif stage == "tower":
+        from Hp1Return import fourth_book
+
+        output = fourth_book(binary, root, files)
+        end = "return_book"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())

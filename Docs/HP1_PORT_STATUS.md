@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot now reaches Lev4_Sneak2 with all four ingredients. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot now reaches the [fourth cloak book](#fourth-cloak-book) in Lev4_Sneak2 with all four ingredients. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -2272,7 +2272,7 @@ All gates retain their original acceptance levels.
 | `hp1_troll` | Interrupted during New Game replay. Segment covered all nine running jumps and the save book before the bathroom |
 | `hp1_second_match` | Interrupted during New Game replay. Segment covered bathroom victory, second campaign win and arrival in Lev4_Sneak |
 | `hp1_sneak` | Registered for New Game through the first stealth book, full replay pending |
-| `hp1_campaign_resume` | Passed second_match to sneak, sneak to stacks and library to tower. Requires an explicit checkpoint. |
+| `hp1_campaign_resume` | Passed second_match to sneak, sneak to stacks, library to tower and tower to return_book. Requires an explicit checkpoint. |
 | `hp1_library` | Passed 72 samples from the second cloak book to the third, with 14 spell targets and both save files checked. |
 | `hp1_bookshelf` | Passed through the climb and lower gate from the second cloak book. Requires an explicit checkpoint. |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
@@ -9155,6 +9155,121 @@ test's Artifacts/wgpu-smoke-* directories. This measures desktop map
 startup. The file is still the experimental interpreter and depends on
 the host libraries and user-provided data. No player was published.
 
+## Fourth cloak book
+
+Tests/Hp1Return.py and Tests/Hp1Resume.py verify the first save book
+of Lev4_Sneak2 from the tower receipt. Load the same slot through the
+menu, let the guards leave, check both doors and the second tilting
+case, wait for the cat and cross the upper shelves. The book should
+save two additional beans. The checkpoint name is return_book.
+
+Short route searches under the managed campaign artifacts, beet1102
+through beet1153, included capture by the guard, failed jumps and
+manual slots without a restart save. Those runs are diagnostic.
+Classnext220 through classnext222 reached the upper path but the cat
+caught Harry. Even with an extra 330 steps before crossing, the cat
+was still looking around on the walkway. Waiting through its jump
+in classnext223 cleared the path without changing the patrol.
+
+```sh
+b=out/hp1-thorn
+cpfile="$PWD/out/hp1-thorn/Testing/HP2/hp1_campaign_resume/Artifacts/checkpoint-dp074v5g/checkpoint.json"
+cmake -S . -B "$b" -DHP1_TEST_CAMPAIGN_CHECKPOINT="$cpfile"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+**hp1_campaign_resume passed in 221.96 s** on Linux x86_64, 51ce8423,
+experimental data-hp1, 640×480 at 60 Hz with offline audio.
+The 16,611 steps required 16,613 offscreen draws. The four spells
+hit the bridge lock, first room lock, shelf and stair door. Mover134
+reached pitch 8,832. The book saved 70 beans, three stars, 217 points
+and all four ingredients. All 30 actor, camera, audio and animation
+samples matched classnext223. The new Save0.usa (6,923,868 bytes,
+837436104185) and GameSaveInfo0 (29 bytes, b3cd41978cf3) matched
+byte for byte. See Testing/HP2/plan-baseline/Artifacts/return-control.log
+and hp1_campaign_resume/Artifacts/{startup-ecxzdrvl,checkpoint-fc91o9ao}
+in that tree. This is segment evidence from the preceding save.
+
+## Local player frame pacing
+
+Test the actual client size, movement, elapsed level time and
+presentation on the 6cec326e Linux player. The first live run on the
+1920×1080 desktop failed at 30 FPS after 27.87 s. The window manager
+gave the game a 1904×1036 client. The dimension assertion caught it.
+See paced-control.log and the first player.log in
+hp1_realtime_gameplay/Artifacts/Lev3_DungeonB-1920x1080-30-i3kew_qu.
+Use the existing focused virtual display for exact client sizes.
+The machine's own display remains at 59.88 Hz.
+
+```sh
+b=out/hp1-lantern
+export DISPLAY="$(systemctl --user show-environment|sed -n 's/^DISPLAY=//p')" XAUTHORITY="$(systemctl --user show-environment|sed -n 's/^XAUTHORITY=//p')"
+test -n "$DISPLAY" && test -r "$XAUTHORITY" && xdpyinfo |grep 'dimensions:' || exit 1
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_realtime_gameplay$'
+# After the client size failure, use the documented Gamescope path.
+export HP1_TEST_GAMESCOPE=1
+for t in hp1_realtime_gameplay hp1_high_refresh hp1_widescreen_projection hp1_ui_alignment hp1_mouse_accuracy hp1_frame_independence hp1_gameplay_timing hp1_jump_timing
+do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || exit 1
+done
+```
+
+The live movement check passed in 81.78 s. These results come from
+hp1_realtime_gameplay/Artifacts/realtime.json under Testing/HP2.
+This run used Lev3_DungeonB on RADV NAVI10, the virtual 240 Hz
+Xwayland display, no audio and a concurrent campaign replay.
+Cadence uses callback starts after 60 warmup frames. The 1% low is
+the reciprocal of the slowest 1% of intervals averaged in seconds.
+The GPU column measures the available timestamp span. The 30 FPS
+case had no valid span. Drift is the maximum absolute level-clock
+difference in milliseconds. Each case uses the same movement input
+with a different duration. The equal-time tests are separate.
+
+| Height | Cap | Mode | Intervals | FPS | 1% low | Median ms | p99 ms | SD ms | Median tick ms | Median GPU ms | Drift ms |
+|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1080 | 30 | Immediate | 179 | 30.000 | 29.591 | 33.329 | 33.738 | 0.108 | 14.661 | n/a | 0.471 |
+| 1080 | 60 | Immediate | 179 | 60.005 | 59.024 | 16.664 | 16.912 | 0.082 | 8.028 | 0.677 | 0.356 |
+| 1080 | 90 | Immediate | 209 | 90.001 | 87.936 | 11.113 | 11.315 | 0.069 | 7.037 | 0.678 | 11.128 |
+| 1080 | 120 | Immediate | 299 | 120.001 | 114.454 | 8.338 | 8.580 | 0.096 | 5.322 | 0.673 | 9.016 |
+| 1080 | 144 | Immediate | 371 | 143.997 | 134.726 | 6.945 | 7.286 | 0.086 | 3.851 | 0.697 | 11.118 |
+| 1080 | 165 | Immediate | 434 | 164.999 | 127.569 | 6.062 | 7.647 | 0.504 | 4.041 | 0.668 | 14.135 |
+| 1080 | 240 | Immediate | 659 | 172.670 | 97.169 | 4.976 | 10.034 | 1.641 | 4.851 | 0.670 | 14.156 |
+| 1080 | Free | Immediate | 659 | 170.525 | 97.687 | 4.947 | 9.949 | 1.668 | 4.851 | 0.669 | 12.729 |
+| 1080 | Free | Fifo | 659 | 174.308 | 97.167 | 4.875 | 10.135 | 1.648 | 4.790 | 0.665 | 16.180 |
+| 1440 | Free | Immediate | 659 | 181.574 | 97.096 | 4.737 | 9.541 | 1.608 | 4.643 | 0.890 | 15.634 |
+| 2160 | Free | Immediate | 659 | 143.636 | 75.908 | 6.055 | 12.890 | 1.922 | 5.963 | 1.302 | 11.388 |
+
+At 1080p the 165 cap averaged 165 FPS, with a 127.6 FPS 1% low.
+At the 240 cap the average was 172.7 FPS and the 1% low was 97.2.
+The GPU span stayed under a millisecond at 1080p, while the median
+tick was 4.85 ms at the 240 cap. Host load varied during the run.
+These measurements do not establish physical high-refresh output,
+a consistent 240 FPS or performance across the campaign.
+
+The other seven checks passed on the same executable. In order,
+hp1_high_refresh took 53.12 s, hp1_widescreen_projection 37.27 s,
+hp1_ui_alignment 172.19 s, hp1_mouse_accuracy 211.10 s,
+hp1_frame_independence 32.09 s, hp1_gameplay_timing 81.54 s and
+hp1_jump_timing 49.05 s. Only the live movement test uses the Gamescope
+wrapper. hp1_high_refresh requests a fixed simulation delta on the
+1280×720 desktop window. See virtual-pacing-control.log under
+Testing/HP2/plan-baseline/Artifacts and the named artifact directories.
+
+I inspected frame 89 from each of the following local
+hp1_widescreen_projection/Artifacts captures.
+
+```text
+Lev3_DungeonB-960x720-0-k1s3ra9g/capture/frame_000089.png
+Lev3_DungeonB-1280x720-0-_o_kx31v/capture/frame_000089.png
+Lev3_DungeonB-1680x720-0-b7vk3c36/capture/frame_000089.png
+```
+
+At 4:3, 16:9 and 21:9 the central arch, player and floor line keep
+their vertical positions. The wider windows expose more side wall.
+The upper-left HUD mark keeps its shape and margin. The test also
+checks the shared center image at 16:10 and 32:9. All captures and
+timing JSON stay local.
+
 ## Changed files
 
 ```text
@@ -9204,6 +9319,7 @@ Tests/Hp1PackageAudit.py
 Tests/Hp1Potions.py
 Tests/Hp1Rain.py
 Tests/Hp1Resume.py
+Tests/Hp1Return.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1SecondMatch.py
