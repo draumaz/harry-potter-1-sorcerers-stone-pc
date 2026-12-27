@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The Linux reference player now reaches `Lev_Tut3b` with 95 house points from New Game.** The [12-process campaign replay](Docs/HP1_PORT_STATUS.md#three-books-from-new-game) follows slot 0 through Flipendo, all 82 flight hoops, Alohomora, Wingardium Leviosa and the courtyard. A [separate continuation](Docs/HP1_PORT_STATUS.md#lower-hall-and-the-first-grounds-save) won both encounters and saved in `Lev2_HogFront`.
+**The Linux reference player now reaches `Lev2_HogFront` with 95 house points from New Game.** The [14-process campaign replay](Docs/HP1_PORT_STATUS.md#from-new-game-to-the-grounds) follows slot 0 through Flipendo, all 82 flight hoops, Alohomora, Wingardium Leviosa, the courtyard and both lower hall encounters.
 
 ### Campaign progress
 
@@ -47,7 +47,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[82 of 85 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The longer campaign and flight timing tests are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[83 of 86 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The garden and flight timing tests are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -83,9 +83,10 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_school_books` | Second book in `Lev_Tut3` |
 | `hp1_school_exit` | Entry into `Lev_Tut3b` |
 | `hp1_lower_hall` | First save in `Lev2_HogFront` |
+| `hp1_grounds` | [Book beyond the snail gates](Docs/HP1_PORT_STATUS.md#garden-gates-and-same-map-save), full run in progress |
 
 ```sh
-env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_school_exit$'
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_lower_hall$'
 ```
 
 After the opening menu, the campaign checks use a 60 Hz offscreen replay. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, separate 90 and 120 Hz replays matched 60 Hz through the next save. Widescreen flight still needs work. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.

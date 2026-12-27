@@ -48,8 +48,9 @@ Lev_Tut2 through the original menu slot. Later checks cover
 [all 82 hoops](#all-82-hoops-from-a-new-game) and
 [two more lessons](#two-lessons-on-the-same-campaign-slot) in one campaign.
 The [twelve-process replay](#three-books-from-new-game) reached
-Lev_Tut3b with 95 points. A [separate continuation](#lower-hall-and-the-first-grounds-save)
-reached Lev2_HogFront and saved in the same slot. These are offline checks.
+Lev_Tut3b with 95 points. The [fourteen-process replay](#from-new-game-to-the-grounds)
+won both encounters in the lower hall and reached Lev2_HogFront on the
+same slot. These are offline checks.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2167,7 +2168,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-82 of 85 data-hp1 tests have passing evidence across the recorded Linux
+83 of 86 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2201,7 +2202,8 @@ All gates retain their original acceptance levels.
 | `hp1_broom_school` | Passed all 82 hoops from a new game and entered Lev_Tut3 with 30 points |
 | `hp1_school_books` | Passed from a new game to the second Lev_Tut3 book, ten processes and 85 points |
 | `hp1_school_exit` | Passed from a new game through three books to Lev_Tut3b, twelve processes and 95 points |
-| `hp1_lower_hall` | In progress, two more processes reached Lev2_HogFront with 95 points |
+| `hp1_lower_hall` | Passed from New Game to Lev2_HogFront, fourteen processes and 95 points |
+| `hp1_grounds` | In progress, three snail lanes and the next book in Lev2_HogFront |
 | `hp1_broom_timing` | First run failed at 90 Hz, fixed-build probes match at 90 and 120 Hz, full run pending |
 | `hp1_frame_independence` | Passed |
 | `hp1_full_layout` | Failed |
@@ -6236,6 +6238,70 @@ On a diagnostic 1120×480 flight, the visible actors matched after
 isolating an extra pose evaluation, but audio, animation and the world
 save still differed. The diagnostic changes are outside the source patch.
 
+## From New Game to the grounds
+
+The registered hp1_lower_hall replay passed in 2107.38 seconds. It
+started in an empty home, passed all prior sections and followed the
+original menu and slot 0 through both encounters. The final save was
+Lev2_HogFront with 95 house points. Both files matched the prior isolated
+continuation byte for byte. Linux x86_64, Release b28c5881, data-hp1,
+reference interpreter, 640×480 offscreen, deterministic audio.
+
+```sh
+b=out/hp1-managed
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_lower_hall$'
+```
+
+The 14 processes requested 204,610 ticks. Including loading and save
+frames, the renderer recorded 204,658 offscreen draws. See lower-hall-control.log
+under Testing/HP2/plan-baseline/Artifacts and the hp1_lower_hall artifacts
+under that build. Process directories in order were startup-l91b9k_g,
+startup-pxnk2wzf, startup-__mtp2uu, startup-gpucq1bt, startup-398wygo6,
+startup-kzj1zj9j, startup-_4uhvzjv, startup-l9cnafi7, startup-r_ndx_kt,
+startup-oj0fky_k, startup-nkmqyrl7, startup-k35xwwh1, startup-p89k0rk9
+and startup-u1qn5pii. Docs/BEHAVIOR_MATRIX.md and Build/feature-gates.json
+record this evidence. The profile remains experimental.
+
+## Garden gates and same-map save
+
+Tests/Hp1Grounds.py and Build/CMake/HP2Targets.cmake extend the route
+from the original menu through three lanes to the next book. Docs/OPERATIONS.md
+lists the new test. Its 35 checks of the final process cover two conversations,
+an entrance door, five stunned snails, six shutters, six sliding panels and
+the book's removal. The eleven target identities must also match in order.
+The invariant is one changed world, a new write of identical slot metadata
+and exactly one save to slot 0. The map name and 95 points stay unchanged.
+
+The initial route stopped at the wall beside the passage. Crossing the
+third lane at the gap and turning inside the corridor reached the book.
+The discovery run startup-upsf7zwc wrote a 4,124,980-byte world. The
+general advancement probe rejected the unchanged menu bytes, as expected
+for a same-map book on the same score. The named check opts into the same
+strict metadata rewrite contract as the lower hall book. The private
+probe does not qualify it. Per-test scripts and logs stay local.
+
+```sh
+b=out/hp1-courtyard
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-travel/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_grounds$'
+```
+
+See grounds-control.log under Testing/HP2/plan-baseline/Artifacts.
+The reference binary here is 03e11de2. The independent regression run
+below passed on this binary. In order the times were 42.58, 26.13, 29.19,
+43.56, 255.03, 587.50 and 388.17 seconds. See hold-regression-control.log
+in the plan-baseline artifacts of out/hp1-campaign. This covers menu input,
+save/load, random draws, New Game, the first transition and match scoring.
+
+```sh
+b=out/hp1-campaign
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-travel/hp1-reference/release/hp2_game_rust"
+for t in hp1_menu_input hp1_save_roundtrip hp1_save_timing hp1_render_rng hp1_new_game hp1_first_travel hp1_match_outcome; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || exit 1
+done
+```
+
 ## Changed files
 
 ```text
@@ -6258,6 +6324,7 @@ Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1Grounds.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
