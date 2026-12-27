@@ -7,7 +7,7 @@ from Hp1Flipendo import from_menu
 from Hp1LumosExit import lumos_exit
 
 
-def dungeon_save(work, stars, *, deduction=False, pawn="Harry1"):
+def dungeon_save(work, stars, *, deduction=False, pawn="Harry1", points=220):
     from smoke_maps import _read_package
     from spell_interaction_audit import active_exports, overrides
 
@@ -17,8 +17,8 @@ def dungeon_save(work, stars, *, deduction=False, pawn="Harry1"):
                if e["class_path"].casefold() == "harrypotter.harry")
     values = overrides(raw, package, path.name, player, hp1_save=True)
     if (player["object_path"] != f"Save0.{pawn}" or values.get(("numStars", 0)) != stars
-            or values.get(("numHousePointsHarry", 0)) != 220
-            or values.get(("numHousePointsGryffindor", 0)) != 220
+            or values.get(("numHousePointsHarry", 0)) != points
+            or values.get(("numHousePointsGryffindor", 0)) != points
             or (deduction and values.get(("numLastHousePointsHarry", 0)) != -5)):
         raise RuntimeError(f"Unexpected saved dungeon counters in {work}")
     return values

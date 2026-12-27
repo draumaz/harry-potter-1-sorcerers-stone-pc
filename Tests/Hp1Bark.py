@@ -38,8 +38,8 @@ def dungeon_route():
     return baron_approach() + wind + battle + bark + first + second + third + leave
 
 
-def check_ingredients(work, stars, *, mucus=False, dittany=False):
-    values = dungeon_save(work, stars, pawn="Harry0")
+def check_ingredients(work, stars, *, mucus=False, dittany=False, pawn="Harry0", points=220):
+    values = dungeon_save(work, stars, pawn=pawn, points=points)
     expected = {"bHasMoly": True, "bHasBark": True, "bHasMucus": mucus, "bHasDittany": dittany}
     for name, present in expected.items():
         if values.get((name, 0)) is not present:

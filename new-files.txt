@@ -10,6 +10,7 @@ Tests/Hp1CaveReturn.py
 Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
+Tests/Hp1Dittany.py
 Tests/Hp1FireCaves.py
 Tests/Hp1FireSeeds.py
 Tests/Hp1Flight.py

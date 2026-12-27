@@ -69,7 +69,7 @@ caves and won the first campaign match. The [39-process run](#lumos-from-new-gam
 completed all four Lumos rounds and entered Lev3_Lumos with 205 points.
 The [43-process run](#three-lumos-books-from-new-game) restored the
 second book after a loss and saved five stars at the third.
-Three more [cleared the challenge](#fourth-lumos-book-and-dungeon-entrance)
+The [46-process run](#lumos-exit-from-new-game) cleared the challenge
 and reached Lev3_Dungeon with 225 points. [Two dungeon books](#first-two-dungeon-books)
 recorded 220 points and the first ingredient. [Two more](#moving-stones-and-dungeon-recovery)
 saved one star and restored the floor and second star after defeat.
@@ -79,6 +79,8 @@ the [rotating platforms](#first-book-on-the-rotating-wall-platforms)
 and saved a third star at the [upper book](#upper-wall-and-third-star).
 The [next three title loads](#third-ingredient-and-gallery) took a
 third ingredient, restored it after a fall and reached the fourth book.
+[Two further loads](#dittany-and-the-troll-entrance) finished Potions
+and reached the troll chase with all four ingredients and 217 points.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2199,7 +2201,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-102 of 110 data-hp1 tests have passing evidence across the recorded Linux
+103 of 111 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2251,12 +2253,13 @@ All gates retain their original acceptance levels.
 | `hp1_campaign_timing` | In progress, seven rates and five widths from the first campaign match slot |
 | `hp1_lumos` | Passed from New Game through the staircase book, four Lumos rounds and transfer to Lev3_Lumos |
 | `hp1_gargoyles` | Passed from New Game through three challenge books, death and recovery, then the Peeves win |
-| `hp1_lumos_exit` | In progress, fourth book, platform ride, award and travel to Lev3_Dungeon |
+| `hp1_lumos_exit` | Passed from New Game through the fourth book, platform ride, award and travel to Lev3_Dungeon |
 | `hp1_potions` | In progress, classroom, trapdoor, both sides of the pit and the first ingredient |
 | `hp1_stones` | In progress, two more dungeon books, collapsing floors and recovery after defeat |
 | `hp1_bark` | In progress, six gnomes, second ingredient, three levitations and transfer to Lev3_DungeonB |
 | `hp1_wall` | In progress, two more books, rotating platforms, two spells and the third star |
 | `hp1_gallery` | In progress, third ingredient, lift, death and recovery, then three light platforms |
+| `hp1_dittany` | In progress, fourth ingredient, return to the classroom and entry into Lev3_Troll |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8489,6 +8492,92 @@ directory holds campaign-30-probes.txt, classnext192 through classnext194,
 thirdbook, missbook and lightbook. The ledger includes mcproof, looseproof,
 libproof, mcm, mcqc, mcstats, gam, gaqc and gastats.
 
+## Lumos exit from New Game
+
+The [hp1_lumos_exit command](#fourth-lumos-book-and-dungeon-entrance)
+passed in 5855.71 s. The Linux x86_64 Release reference player a01777fc
+completed 46 processes, 550,498 steps and 550,656 offscreen draws on
+US data-hp1. All 1,364 samples and both files at every save through
+the first 43 processes matched hp1_gargoyles. The last three loads
+reached the fourth book and the award, saved 225 points and returned
+walking control in Lev3_Dungeon.
+
+All 89 remaining samples matched the independent menu runs in tick,
+actors, animation, camera and audio. The metadata files matched. The
+world differences were confined to name table positions. Import order,
+export order and every export body matched.
+
+| Stage | Process | Compared with | Samples | World bytes | Metadata bytes | Changed bytes | Changed names |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Fourth book | startup-9sjh2ehx | startup-ekox3_5_ | 46 | 4,777,479 | 28 | 69 | 5 of 3,337 |
+| Award and travel | startup-fwxr2vi_ | startup-6wjyxs9q | 18 | 1,861,144 | 33 | 69 | 5 of 2,524 |
+| Dungeon entrance | startup-o27vvjpb | startup-5ltm_vxt | 25 | 2,881,953 | 30 | 40 | 3 of 3,029 |
+
+See out/hp1-bark/Testing/HP2 under plan-baseline/Artifacts/lumos_exit-control.log
+and hp1_lumos_exit/Artifacts. The local ledger includes lumos_exitresults,
+lumos_exitm, lxmat, lxfld, lxorder and lxbyte. The prefix comparison
+is in lumos_exit-shared.txt. Build/feature-gates.json records this
+result under the experimental profile.
+
+## Dittany and the troll entrance
+
+Tests/Hp1Dittany.py resumes the fourth gallery book through the menu.
+Taking the upper corridor straight across the gate ran into the patrol.
+Turning into the side opening before the patrol reached it allowed the
+player to drop beside the block at full health. The route circles the
+block and moves it 96 units with one cast. Later attempts to cast at the
+same block from the original position selected a free target. A single
+move was sufficient for all three climbs.
+
+The first load checks the patrol, the moving gate, the block, three
+pull-ups, the Dittany pickup, the classroom door and the teacher's
+scene. The saved player in Lev3_PreTroll retained all four ingredients
+and three stars. Both point counters changed from 220 to 217. The
+second load climbs two staircases, enters Lev3_Troll through map travel
+and stops at the roar with walking control. The same counters and all
+four flags persisted again. No manual save enters the test. A longer
+diagnostic that stood still at the roar led to defeat and an automatic
+reload, adding five draws to that diagnostic.
+
+Tests/Hp1Potions.py and Tests/Hp1Bark.py accept the expected saved
+pawn and points for this transition. Earlier tests keep the same pawn
+names and 220-point expectation. No runtime code changed.
+
+On Linux x86_64, Rust 1.99.1, Release reference a01777fc, US data-hp1,
+640 × 480 offscreen at 60 Hz with offline audio, both replays matched
+the exploratory runs at every shared actor, animation, camera and audio
+checkpoint and in both slot files.
+
+| Destination | Menu check | Compared with | Samples | Steps | Draws | World and metadata bytes |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| Lev3_PreTroll | startup-qdao7w2n | startup-gmoxqzh7 | 42 | 11,785 | 11,791 | 1,517,055 and 31 |
+| Lev3_Troll | startup-wf6zks6o | startup-qirrlvtt | 23 | 6,875 | 6,881 | 5,347,015 and 28 |
+
+There were 6,605 and 2,576 Accessed None messages per run respectively
+and four storybook texture lookups per run still failed. The actual
+transition was directly from Lev3_DungeonB to Lev3_PreTroll. The
+second campaign match remains unverified.
+
+Build/CMake/HP2Targets.cmake registers hp1_dittany. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md describe the boundary. The 59-process run
+from New Game is in progress.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-bark
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_dittany$'
+```
+
+The managed tree listed 110 tests. Live audio registers separately.
+See out/hp1-bark/Testing/HP2 under plan-baseline/Artifacts/dittany-control.log
+and hp1_dittany/Artifacts. The local out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts
+directory holds campaign-31-probes.txt, classnext195, classnext196,
+lastleaf and chasedoor. The ledger includes ditproof, preproof, ditm,
+ditqc and ditstats.
+
 ## Changed files
 
 ```text
@@ -8514,6 +8603,7 @@ Tests/Hp1CaveReturn.py
 Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
+Tests/Hp1Dittany.py
 Tests/Hp1FireCaves.py
 Tests/Hp1FireSeeds.py
 Tests/Hp1Flight.py
