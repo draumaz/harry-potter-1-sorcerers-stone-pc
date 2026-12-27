@@ -1,10 +1,10 @@
 """Check the HP1 moving bookcase against the spell that triggered it."""
 
+import argparse
 import re
-import sys
 from pathlib import Path
 
-from Hp1Campaign import checkpoints, select_first_slot
+from Hp1Campaign import checkpoints, compare_rates, select_first_slot
 from Hp1Menu import run
 from Hp1Potions import player_at, xyz
 from Hp1Resume import identity, load_checkpoint
@@ -76,18 +76,29 @@ def check_shelf(work, step, actors):
         raise RuntimeError(f"Wrong lower gate or patrol in {work}")
 
 
-def bookshelf(binary, root, checkpoint, producer=None):
+def bookshelf(binary, root, checkpoint, producer=None, *, timing=False):
     stage, files = load_checkpoint(producer or binary, root, checkpoint)
     if stage != "stacks":
         raise ValueError(f"Expected the second cloak book, got {stage}")
     print(f"Checking second book {checkpoint} with {identity(binary, root)}", flush=True)
+    if timing:
+        compare_rates(lambda rate: replay(binary, root, files, rate, aligned=True))
+    else:
+        replay(binary, root, files, 60, aligned=False)
+
+
+def replay(binary, root, files, rate, *, aligned):
     offset = 2124
     steps = [126, 426, 793, 1244, 1656, 2033, 2707, 3161, 3251, 3264, 3267, 3271, 3278, 3299,
              3511, 3744, 3845, 3918, 3954, 4061, 4397, 4541, 4877, 5070, 5184, 5661, 5808, 5966]
-    ticks = [offset + k for k in steps]
+    if aligned:
+        # A 30 Hz draw covers two simulation steps. Check both neighboring
+        # even steps around the odd samples without changing the input clock.
+        steps = sorted({k + delta for k in steps for delta in ((-1, 1) if k % 2 else (0,))})
+    ticks = [(offset + k) * rate // 60 for k in steps]
     script = select_first_slot() + approach() + upper_walk() + "idle 240\n"
-    work, text = run(binary, root, "startup", script, offset + 6120, audio=True, size=(640, 480),
-                     render_rate=60, checkpoints=ticks, capture=ticks, slot_files=files,
+    work, text = run(binary, root, "startup", script, (offset + 6120) * rate // 60, audio=True,
+                     size=(640, 480), render_rate=rate, checkpoints=ticks, capture=ticks, slot_files=files,
                      progress_frames=1, timeout=1200)
     hits = re.findall(r"^The Target is (\S+)", text, re.M)
     if (hits != [f"save0.spellTrigger{n}" for n in (10, 8, 13, 12, 4)]
@@ -95,10 +106,19 @@ def bookshelf(binary, root, checkpoint, producer=None):
             or text.count("Possessed PlayerPawn: InvisibleHarry save0.InvisibleHarry0") != 1):
         raise RuntimeError(f"Unexpected bookcase replay in {work}")
     cloak_save(work)
-    for point in checkpoints(work, ticks):
+    result = {}
+    for step, point in zip(steps, checkpoints(work, ticks), strict=True):
         actors = {a["id"]: a for a in point["actors"]["value"]}
-        check_shelf(work, point["tick"] - offset, actors)
+        check_shelf(work, step, actors)
+        result[step] = {key: point[key] for key in ("actors", "animation", "audio", "camera")}
+    return result
 
 
 if __name__ == "__main__":
-    bookshelf(*map(Path, sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("producer", type=Path, nargs="?")
+    parser.add_argument("--timing", action="store_true")
+    bookshelf(**vars(parser.parse_args()))

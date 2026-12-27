@@ -93,6 +93,7 @@ The [local 24.6 MB Linux player](Docs/HP1_PORT_STATUS.md#local-linux-player) pre
 | --- | --- |
 | [Greenhouse lighting](Docs/HP1_PORT_STATUS.md#greenhouse-doors-and-floors) | Textures and lightmaps now appear on the doors and ground at 4:3 and 21:9. |
 | [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-broom-trial) | Complete the timed trial at five aspect ratios from 4:3 to 32:9. Gameplay, audio and both save files matched. |
+| [Bookcase timing](Docs/HP1_PORT_STATUS.md#bookcase-timing) | Actors, animation, audio and camera matched at 43 common times on the smaller binary at 30, 60 and 240 Hz. |
 | [Flight timing](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs matched 21 state samples, 12 image checks and both save files. |
 | [Walking and aiming](Docs/HP1_PORT_STATUS.md#walking-and-aiming-after-key-release) | Release the movement key, come to a full stop and aim upward. All 14 checkpoints matched across two maps at 30, 60 and 240 Hz. |
 | [Saving in motion](Docs/HP1_PORT_STATUS.md#door-motion-across-a-manual-save) | Save while a door swings open. Both panels now follow the same path after reloading as they do during uninterrupted play. |
@@ -117,7 +118,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[109 of 117 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[110 of 118 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -144,7 +145,7 @@ ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 env -u WAYLAND_DISPLAY out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal" -window
 ```
 
-The long campaign tests start from New Game with a private save directory and include the earlier sections. The last three tests use local checkpoints. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.
+The long campaign tests start from New Game with a private save directory and include the earlier sections. The last four tests use local checkpoints. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.
 
 | CTest | Last checkpoint |
 | --- | --- |
@@ -178,9 +179,10 @@ The long campaign tests start from New Game with a private save directory and in
 | `hp1_dittany` | Last ingredient, return to the classroom and travel to `Lev3_Troll`, full run interrupted |
 | `hp1_troll` | Nine jumps and the chase book, full run interrupted |
 | `hp1_second_match` | Bathroom fight, second Quidditch win and first patrol in `Lev4_Sneak`, full run interrupted |
-| `hp1_sneak` | First cloak patrol and book from New Game, full replay pending |
+| `hp1_sneak` | First cloak patrol and book from New Game. [Interrupted](Docs/HP1_PORT_STATUS.md#interrupted-stealth-replay) on launch 31 of 64. |
 | `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Verified through the first two cloak books and from the third book through the fourth. |
 | `hp1_bookshelf` | [Moving bookcase regression](Docs/HP1_PORT_STATUS.md#bookcase-collision) from the second cloak book |
+| `hp1_bookshelf_timing` | [The same five casts and two ledge climbs](Docs/HP1_PORT_STATUS.md#bookcase-timing) at 30, 60 and 240 Hz. Requires `HP1_TEST_HIGH_REFRESH=ON`. |
 | `hp1_library` | [Second to third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) through the library and tower door |
 
 ```sh

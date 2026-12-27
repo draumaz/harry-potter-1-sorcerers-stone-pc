@@ -2210,7 +2210,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-109 of 117 data-hp1 tests have passing evidence across the recorded Linux
+110 of 118 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2271,10 +2271,11 @@ All gates retain their original acceptance levels.
 | `hp1_dittany` | Interrupted during New Game replay. Segment covered fourth ingredient, return to the classroom and entry into Lev3_Troll |
 | `hp1_troll` | Interrupted during New Game replay. Segment covered all nine running jumps and the save book before the bathroom |
 | `hp1_second_match` | Interrupted during New Game replay. Segment covered bathroom victory, second campaign win and arrival in Lev4_Sneak |
-| `hp1_sneak` | Registered for New Game through the first stealth book, full replay pending |
+| `hp1_sneak` | Interrupted in process 31 of 64. First 30 matched the hp1_stones run. No full verdict. |
 | `hp1_campaign_resume` | Passed second_match to sneak, sneak to stacks, library to tower and tower to return_book. Requires an explicit checkpoint. |
 | `hp1_library` | Passed 72 samples from the second cloak book to the third, with 14 spell targets and both save files checked. |
 | `hp1_bookshelf` | Passed through the climb and lower gate from the second cloak book. Requires an explicit checkpoint. |
+| `hp1_bookshelf_timing` | Passed at 30, 60 and 240 Hz with 43 equal-time samples. Requires the same checkpoint and HP1_TEST_HIGH_REFRESH. |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -9269,6 +9270,76 @@ their vertical positions. The wider windows expose more side wall.
 The upper-left HUD mark keeps its shape and margin. The test also
 checks the shared center image at 16:10 and 32:9. All captures and
 timing JSON stay local.
+
+## Interrupted stealth replay
+
+This run checks whether a New Game with the moving shelf fix can reach
+the first stealth book. The earlier pause and host interruptions are
+recorded [above](#stones-from-new-game). The candidate was the Linux
+x86_64 Release reference player 51ce8423 on US data-hp1. No test
+assertion or timeout was changed.
+
+```sh
+b=out/hp1-raven
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3
+cmake -S . -B "$b" -DCMAKE_BUILD_TYPE=Release -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-thorn/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_sneak$'
+```
+
+The command session reported exit 143 during launch 31 of 64. The
+test log stops at startup-bvuonlk7. The reason for termination is
+unknown. There is no completed CTest result. See $b/Testing/HP2
+under plan-baseline/Artifacts/sneak-control.log and hp1_sneak/Artifacts.
+
+The 30 completed processes account for 351,929 simulation steps.
+Compared with the completed hp1_stones run in out/hp1-forest, the
+same steps had identical actors, animation, audio and camera values
+at 894 samples. All 30 slot pairs matched byte for byte. The local
+comparison and output are raven-compare.py and raven-compare.txt in
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. This comparison
+does not count as a pass for hp1_sneak.
+
+## Bookcase timing
+
+A spell must clear the mover, the shelf must complete its swing and the
+player must reach the lower gate on the same simulation steps at three
+different render rates. Tests/Hp1Shelf.py shares one input sequence
+between the original climb and the new hp1_bookshelf_timing case in
+Build/CMake/HP2Targets.cmake. The original check still requires its
+28 specific samples including the odd simulation steps. The additional
+comparison uses every even step in that set and both neighboring even
+steps for each odd one. All three runs use the same 60 Hz input clock.
+Docs/OPERATIONS.md describes setup. Docs/BEHAVIOR_MATRIX.md and
+Build/feature-gates.json record the result at the experimental level.
+
+```sh
+b=out/hp1-lantern
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3
+cmake -S . -B "$b" -DHP1_TEST_STACKS_CHECKPOINT="$PWD/out/hp1-flame/Testing/HP2/hp1_campaign_resume/Artifacts/checkpoint-k3to5gn6/checkpoint.json" -DHP1_TEST_STACKS_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+for t in hp1_bookshelf_timing hp1_bookshelf; do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || exit 1
+done
+```
+
+Linux x86_64, US data-hp1, [stripped reference player](#local-linux-player)
+6cec326e with HP1_TEST_HIGH_REFRESH enabled. The second-book checkpoint
+was created by a01777fc. Both identities and the manifest were checked.
+**hp1_bookshelf_timing passed in 402.63 s**. Actors, animation, camera
+and offline audio matched at all 43 common times over 137.4 simulated
+seconds. The lock, shelf, pickup, climb and gate checks ran on the same
+title-slot route. **hp1_bookshelf passed in 79.97 s** on the same binary.
+
+| Test | Requested Hz | Host frames | Offscreen draws including loading | Artifact |
+| --- | ---: | ---: | ---: | --- |
+| hp1_bookshelf_timing | 60 | 8,244 | 8,245 | startup-k_c03od6 |
+| hp1_bookshelf_timing | 30 | 4,122 | 8,245 | startup-ljkl83s0 |
+| hp1_bookshelf_timing | 240 | 32,976 | 32,977 | startup-e9wl2chb |
+| hp1_bookshelf | 60 | 8,244 | 8,245 | startup-ljefx4p2 |
+
+See $b/Testing/HP2/plan-baseline/Artifacts/shelf-clock-control.log and
+the respective test's Artifacts directory. At 30 Hz each host frame
+includes two simulation updates and both draws. These are fixed-clock
+640×480 offscreen tests. For live measurements see [frame pacing](#local-player-frame-pacing).
 
 ## Changed files
 

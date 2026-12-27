@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..aab0869f1a8ecfb4236b51cf2cbf82e24d710edc 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..fb914ce64f1b2108bb30ad20d007e28fd20c2f4f 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..aab0869f1a8ecfb4236b51cf2cbf82e2
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,409 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,416 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -401,6 +401,13 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..aab0869f1a8ecfb4236b51cf2cbf82e2
 +            "${HP1_TEST_STACKS_CHECKPOINT}" ${HP1_TEST_STACKS_PLAYER}
 +        )
 +        set_tests_properties(hp1_bookshelf PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 1800)
++        if(HP1_TEST_HIGH_REFRESH)
++            hp2_add_behavior_test(hp1_bookshelf_timing "${Python3_EXECUTABLE}" -B
++                "${PROJECT_SOURCE_DIR}/Tests/Hp1Shelf.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++                "${HP1_TEST_STACKS_CHECKPOINT}" ${HP1_TEST_STACKS_PLAYER} --timing
++            )
++            set_tests_properties(hp1_bookshelf_timing PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 3900)
++        endif()
 +        hp2_add_behavior_test(hp1_library "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Library.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +            "${HP1_TEST_STACKS_CHECKPOINT}" ${HP1_TEST_STACKS_PLAYER}
@@ -587,7 +594,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..aab0869f1a8ecfb4236b51cf2cbf82e2
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4822,7 @@ if(APPLE
+@@ -4367,7 +4829,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -597,10 +604,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..aab0869f1a8ecfb4236b51cf2cbf82e2
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..25faa2fa4a40de34a322593778f746ee224b485b 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..b25eb4e8aed447a19239d2fb9cf13dd9ed9e0174 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,62 @@
+@@ -2,6 +2,63 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -614,6 +621,7 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..25faa2fa4a40de34a322593778f746ee
 +        "Linux data-hp1 hp1_campaign_resume verified the bridge, shelf and cat patrol through the first Lev4_Sneak2 book. All 30 samples matched a separate replay.",
 +        "Linux data-hp1 hp1_library verified 14 spell targets and 72 samples from the second cloak book through the third.",
 +        "Linux data-hp1 hp1_campaign_resume reached Lev4_Sneak2 from the library via the bridge, tower lift and roof. Both files matched a separate title replay.",
++        "Linux data-hp1 hp1_bookshelf_timing matched actors, camera, animation and offline audio at 43 times at 30, 60 and 240 Hz.",
 +        "Linux data-hp1 hp1_bookshelf followed the spell, full bookcase tilt, climb, ledges and lower gate from the second cloak book.",
 +        "Linux data-hp1 hp1_campaign_resume verified capture, reload and two cloak books over two segments from a local second-match save.",
 +        "Linux data-hp1 hp1_stones verified the fourth dungeon book and recovery from New Game in 51 processes.",
@@ -1207,10 +1215,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..79ba843ae3dc2a1a3476c8ba7cd7fda3228a0472 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..caa0c58da16755fdf7ac19cb7c5d32ff1696b4d1 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,68 @@ data-prototype:
+@@ -3399,3 +3399,69 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1261,6 +1269,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..79ba843ae3dc2a1a3476c8ba7cd7fda3
 +| Library | Fourteen casts, three climbs on the tilted shelf and the Lumos platforms led to the third book with 68 beans. | `hp1_library` passed from the second cloak book. |
 +| Tower | The third book led over the rotating bridge and up the lift. The title slot advanced to Lev4_Sneak2 with all four ingredients. | `hp1_campaign_resume` passed the library to tower segment. |
 +| Fourth cloak book | The patrol left the bridge, a second case tilted to 8,832 and the player crossed the shelves behind the cat. Both slot files matched an independent replay. | `hp1_campaign_resume` passed from tower to return_book. |
++| Bookcase timing | Five casts and two ledge climbs over 137.4 seconds matched at 43 common simulation times across 30, 60 and 240 Hz. | `hp1_bookshelf_timing` passed from the second cloak book with offline audio. |
 +| Moving bookcase | A nonblocking spell switched the case, which reached pitch 8,800. The player climbed it and unlocked the lower passage. | `hp1_bookshelf` passed from a verified second book. |
 +| First cloak patrol | Crossing early caused capture, death and an automatic reload of both unchanged files. Waiting for the patrol enabled the first book with all four ingredients. | `hp1_campaign_resume` passed this segment. Full `hp1_sneak` pending. |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
@@ -1280,10 +1289,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..79ba843ae3dc2a1a3476c8ba7cd7fda3
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..51b689183bf93b780024c7a402bc1f7e4356c363 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..f8d5fe6cecf369daa55b16336893845d07d52f29 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,309 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,318 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1465,6 +1474,15 @@ index 924d0a44f806706f4714f5d12023cd562998626f..51b689183bf93b780024c7a402bc1f7e
 +cmake -S . -B "$b" -DHP1_TEST_STACKS_CHECKPOINT="$checkpoint" -DHP1_TEST_STACKS_PLAYER="${producer:-}"
 +env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_bookshelf$'
 +env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_library$'
++```
++
++With HP1_TEST_HIGH_REFRESH enabled in this tree, use the same second
++book to compare offline playback at 30, 60 and 240 Hz. This checks
++actors, camera, animation and audio at 43 equal simulation times.
++Keep hp1_bookshelf for the exact odd steps during the impact and climb.
++
++```sh
++env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_bookshelf_timing$'
 +```
 +
 +The short test follows the spell through the full shelf tilt, climbs to
