@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..fb914ce64f1b2108bb30ad20d007e28fd20c2f4f 100644
+index 7ddf7ca..8c69080 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..fb914ce64f1b2108bb30ad20d007e28f
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,416 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,435 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -182,6 +182,8 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..fb914ce64f1b2108bb30ad20d007e28f
 +option(HP1_TEST_HIGH_REFRESH "Measure HP1 live WGPU frame pacing on a native display" OFF)
 +option(HP1_TEST_DXT1_GPU "Verify HP1 compressed textures on a BC1-capable GPU" OFF)
 +option(HP1_TEST_LIVE_AUDIO "Run HP1 title music through a live Linux PulseAudio sink" OFF)
++set(HP1_TEST_MIRROR_CHECKPOINT "" CACHE FILEPATH "Local HP1 fifth stealth book checkpoint.json")
++set(HP1_TEST_MIRROR_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the fifth book")
 +set(HP1_TEST_STACKS_CHECKPOINT "" CACHE FILEPATH "Local HP1 second stealth book checkpoint.json")
 +set(HP1_TEST_STACKS_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the second book")
 +set(HP1_TEST_CAMPAIGN_CHECKPOINT "" CACHE FILEPATH "Optional local HP1 campaign checkpoint.json")
@@ -395,6 +397,23 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..fb914ce64f1b2108bb30ad20d007e28f
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Sneak.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
 +    set_tests_properties(hp1_sneak PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 54000)
++    if(HP1_TEST_MIRROR_CHECKPOINT)
++        hp2_add_behavior_test(hp1_weights "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1Weights.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++            "${HP1_TEST_MIRROR_CHECKPOINT}" ${HP1_TEST_MIRROR_PLAYER}
++        )
++        set_tests_properties(hp1_weights PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 1800)
++        hp2_add_behavior_test(hp1_table_collision "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1Weights.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++            "${HP1_TEST_MIRROR_CHECKPOINT}" ${HP1_TEST_MIRROR_PLAYER} --vase
++        )
++        set_tests_properties(hp1_table_collision PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 1800)
++        hp2_add_behavior_test(hp1_cloak_exit "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1Vault.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++            "${HP1_TEST_MIRROR_CHECKPOINT}" ${HP1_TEST_MIRROR_PLAYER}
++        )
++        set_tests_properties(hp1_cloak_exit PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 1800)
++    endif()
 +    if(HP1_TEST_STACKS_CHECKPOINT)
 +        hp2_add_behavior_test(hp1_bookshelf "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Shelf.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
@@ -594,7 +613,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..fb914ce64f1b2108bb30ad20d007e28f
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4829,7 @@ if(APPLE
+@@ -4367,7 +4848,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -604,7 +623,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..fb914ce64f1b2108bb30ad20d007e28f
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..42b45ea8f909edbfc872bfdce1f9fbf083b30351 100644
+index 8404d9d..42b45ea 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
 @@ -2,6 +2,64 @@
@@ -673,7 +692,7 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..42b45ea8f909edbfc872bfdce1f9fbf0
        "state": "experimental",
        "default_enabled": false,
 diff --git a/Build/hp2_state.py b/Build/hp2_state.py
-index ee65796db526fd7f77d472b86f087e693476b8a8..732188fcf268fce8bd8ba657e5313bbf1666b52b 100755
+index ee65796..732188f 100755
 --- a/Build/hp2_state.py
 +++ b/Build/hp2_state.py
 @@ -59,18 +59,18 @@ def parse_cmake_cache(text: str) -> dict[str, str]:
@@ -770,7 +789,7 @@ index ee65796db526fd7f77d472b86f087e693476b8a8..732188fcf268fce8bd8ba657e5313bbf
              "dist_app_present": (repo_root / DEFAULT_APP_BUNDLE).exists(),
              "overlay_manifest_present": (retail_dir / OVERLAY_MANIFEST_NAME).is_file(),
 diff --git a/Build/run_wgpu_smoke.py b/Build/run_wgpu_smoke.py
-index 9cfb3effa230ad351628b5509ed0ad7411fc368f..9ee619406a5f7a310760e83ee617475f269f3db6 100755
+index 9cfb3ef..9ee6194 100755
 --- a/Build/run_wgpu_smoke.py
 +++ b/Build/run_wgpu_smoke.py
 @@ -41,7 +41,48 @@ def main() -> int:
@@ -976,7 +995,7 @@ index 9cfb3effa230ad351628b5509ed0ad7411fc368f..9ee619406a5f7a310760e83ee617475f
      (work / "wgpu-smoke-report.json").write_text(json.dumps(report, indent=2))
      return 0 if passed else (2 if status == "blocked" else 1)
 diff --git a/Build/smoke_maps.py b/Build/smoke_maps.py
-index 01a057efd067a332150f98592f4e777090d82ae7..28ecdf7dc2d20f8d5306deeb7d998249eb100104 100755
+index 01a057e..28ecdf7 100755
 --- a/Build/smoke_maps.py
 +++ b/Build/smoke_maps.py
 @@ -87,7 +87,7 @@ PACKAGE_ASSET_SUFFIXES = frozenset((".u", ".utx", ".uax"))
@@ -1023,7 +1042,7 @@ index 01a057efd067a332150f98592f4e777090d82ae7..28ecdf7dc2d20f8d5306deeb7d998249
              raise SmokeError(f"cannot parse class catalog package: {error}") from error
          for exported in package["exports"]:
 diff --git a/Build/spell_interaction_audit.py b/Build/spell_interaction_audit.py
-index 6870a22e465cf9431ed26f382c9585daa80cfda0..b7e704e05b2dfc8763e48f03695c0b448cfdfbeb 100755
+index 6870a22..b7e704e 100755
 --- a/Build/spell_interaction_audit.py
 +++ b/Build/spell_interaction_audit.py
 @@ -43,8 +43,8 @@ def array_index(c: p79.Cursor) -> int:
@@ -1139,7 +1158,7 @@ index 6870a22e465cf9431ed26f382c9585daa80cfda0..b7e704e05b2dfc8763e48f03695c0b44
      catalog=Catalog(data);maps=[];records=[]
      for path,rel in game_test._enumerate_maps(data):entry,found=audit_map(path,rel,catalog);maps.append(entry);records.extend(found)
 diff --git a/Docs/ARCHITECTURE.md b/Docs/ARCHITECTURE.md
-index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1424d4554 100644
+index 6dc9953..e47ccb9 100644
 --- a/Docs/ARCHITECTURE.md
 +++ b/Docs/ARCHITECTURE.md
 @@ -10,6 +10,72 @@ This is a map of the current in-place Rust port, not a completion claim. Start w
@@ -1216,7 +1235,7 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..cc1d1cee63fe526437e909f8abbd90775c0b53ad 100644
+index 8cb617f..cc1d1ce 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
 @@ -3399,3 +3399,70 @@ data-prototype:
@@ -1291,7 +1310,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..cc1d1cee63fe526437e909f8abbd9077
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..43363b5e7e39d30ef7d417c056d8f5cd6c491c98 100644
+index 924d0a4..43363b5 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
 @@ -1262,9 +1262,319 @@ Tests carry layer labels plus data-profile labels:
@@ -1616,7 +1635,7 @@ index 924d0a44f806706f4714f5d12023cd562998626f..43363b5e7e39d30ef7d417c056d8f5cd
  Feature gates have four states: `experimental`, `runtime-verified`,
  `retail-verified`, `default-enabled`. Native text is `runtime-verified` with
 diff --git a/Tests/CargoCachePolicyTests.py b/Tests/CargoCachePolicyTests.py
-index 990b0e6a7bcfe72cbe0730536d2db75c420c2038..6650f0d3b8c3b1949350ab30a5568564b8fb6d6e 100644
+index 990b0e6..6650f0d 100644
 --- a/Tests/CargoCachePolicyTests.py
 +++ b/Tests/CargoCachePolicyTests.py
 @@ -167,13 +167,17 @@ class CargoCachePolicyTests(unittest.TestCase):
@@ -1756,7 +1775,7 @@ index 990b0e6a7bcfe72cbe0730536d2db75c420c2038..6650f0d3b8c3b1949350ab30a5568564
      def test_two_pass_preparation_stabilizes_archive_and_cache(self):
          root = ARTIFACTS / "ci-generated-headers"
 diff --git a/Tests/NativeFreeProducerTests.py b/Tests/NativeFreeProducerTests.py
-index 6734a7eef6318961f489af483a067da0223d6e77..48cb80586de8b41b786b2a72bc4a913b4fb41291 100755
+index 6734a7e..48cb805 100755
 --- a/Tests/NativeFreeProducerTests.py
 +++ b/Tests/NativeFreeProducerTests.py
 @@ -326,8 +326,17 @@ class RustSymbolInspectionTests(unittest.TestCase):
@@ -1779,7 +1798,7 @@ index 6734a7eef6318961f489af483a067da0223d6e77..48cb80586de8b41b786b2a72bc4a913b
                                     capture_output=True, check=True)
              self.assertEqual(quiet.stderr, "")
 diff --git a/crates/hp2-audio/Cargo.toml b/crates/hp2-audio/Cargo.toml
-index 6c126724824c27e0263f717091ce771a10904835..803d5662c02c61ea03ee73305c234653b8fdc607 100644
+index 6c12672..803d566 100644
 --- a/crates/hp2-audio/Cargo.toml
 +++ b/crates/hp2-audio/Cargo.toml
 @@ -18,6 +18,8 @@ rtrb.workspace = true
@@ -1792,7 +1811,7 @@ index 6c126724824c27e0263f717091ce771a10904835..803d5662c02c61ea03ee73305c234653
  [target.'cfg(any(target_os = "macos", windows))'.dependencies]
  cpal.workspace = true
 diff --git a/crates/hp2-audio/src/lib.rs b/crates/hp2-audio/src/lib.rs
-index 323a59dd0e11c6847dd5dc7e5d05c75a94df847a..b2c6c698cf81da1b901ef5faaafa990f6b635770 100644
+index 323a59d..b2c6c69 100644
 --- a/crates/hp2-audio/src/lib.rs
 +++ b/crates/hp2-audio/src/lib.rs
 @@ -31,3 +31,6 @@ pub mod subsystem;
@@ -1803,7 +1822,7 @@ index 323a59dd0e11c6847dd5dc7e5d05c75a94df847a..b2c6c698cf81da1b901ef5faaafa990f
 +#[cfg(feature = "embedded-music")]
 +mod embedded_music;
 diff --git a/crates/hp2-audio/src/linux_output.rs b/crates/hp2-audio/src/linux_output.rs
-index 00b7706af53e26ea4bad1f38c88175bf79169ba4..d66adc5734abfed57c57e4b29b72616430d21239 100644
+index 00b7706..d66adc5 100644
 --- a/crates/hp2-audio/src/linux_output.rs
 +++ b/crates/hp2-audio/src/linux_output.rs
 @@ -84,7 +84,8 @@ impl Pulse {
@@ -1886,7 +1905,7 @@ index 00b7706af53e26ea4bad1f38c88175bf79169ba4..d66adc5734abfed57c57e4b29b726164
              };
              if let Err(error) = run() {
 diff --git a/crates/hp2-audio/src/subsystem.rs b/crates/hp2-audio/src/subsystem.rs
-index a1678c41165959f61e9bba48d7ade3ce593b1b24..95b437122a2578f3d37ea3b5946e15c698f8e0e0 100644
+index a1678c4..95b4371 100644
 --- a/crates/hp2-audio/src/subsystem.rs
 +++ b/crates/hp2-audio/src/subsystem.rs
 @@ -194,6 +194,8 @@ impl Stream {
@@ -1963,7 +1982,7 @@ index a1678c41165959f61e9bba48d7ade3ce593b1b24..95b437122a2578f3d37ea3b5946e15c6
              self.viewport = viewport;
              self.region_listener_zone = 0;
 diff --git a/crates/hp2-audio/src/verification.rs b/crates/hp2-audio/src/verification.rs
-index a0a48ee9f5088322dd88db936b062b73ff0ab1da..ebd02f12e32275bf2a4c6afe09d17bb5602f2fb7 100644
+index a0a48ee..ebd02f1 100644
 --- a/crates/hp2-audio/src/verification.rs
 +++ b/crates/hp2-audio/src/verification.rs
 @@ -21,6 +21,8 @@ struct Offline {
@@ -2021,7 +2040,7 @@ index a0a48ee9f5088322dd88db936b062b73ff0ab1da..ebd02f12e32275bf2a4c6afe09d17bb5
          }
          Ok(())
 diff --git a/crates/hp2-bootstrap-paths/Cargo.toml b/crates/hp2-bootstrap-paths/Cargo.toml
-index 57c153aaf7218c31cb42c29ce2a12f1127b03975..67c89c2cddc9879f08bd0948bbd40f32349be26b 100644
+index 57c153a..67c89c2 100644
 --- a/crates/hp2-bootstrap-paths/Cargo.toml
 +++ b/crates/hp2-bootstrap-paths/Cargo.toml
 @@ -7,6 +7,10 @@ publish.workspace = true
@@ -2036,7 +2055,7 @@ index 57c153aaf7218c31cb42c29ce2a12f1127b03975..67c89c2cddc9879f08bd0948bbd40f32
  libc.workspace = true
  hp2-file-hash.workspace = true
 diff --git a/crates/hp2-bootstrap-paths/src/bootstrap_paths.rs b/crates/hp2-bootstrap-paths/src/bootstrap_paths.rs
-index e11ef10bb82110e31fc4df0ac27791743ba7ac6a..a83948df60df3ae665dd1b7f9c430e4979fb6aed 100644
+index e11ef10..a83948d 100644
 --- a/crates/hp2-bootstrap-paths/src/bootstrap_paths.rs
 +++ b/crates/hp2-bootstrap-paths/src/bootstrap_paths.rs
 @@ -12,6 +12,9 @@ use std::os::unix::ffi::OsStrExt;
@@ -2064,7 +2083,7 @@ index e11ef10bb82110e31fc4df0ac27791743ba7ac6a..a83948df60df3ae665dd1b7f9c430e49
          if !ensure(&p, 0o700) || !writable(&p) {
              return None;
 diff --git a/crates/hp2-codecs/Cargo.toml b/crates/hp2-codecs/Cargo.toml
-index 1baead9b82d5bc0608cf658908b0f34710dcc213..beb880b8db09e555be336a388079924f83485ed5 100644
+index 1baead9..beb880b 100644
 --- a/crates/hp2-codecs/Cargo.toml
 +++ b/crates/hp2-codecs/Cargo.toml
 @@ -10,3 +10,6 @@ name = "hp2_codecs"
@@ -2075,7 +2094,7 @@ index 1baead9b82d5bc0608cf658908b0f34710dcc213..beb880b8db09e555be336a388079924f
 +[features]
 +layer2 = []
 diff --git a/crates/hp2-codecs/src/lib.rs b/crates/hp2-codecs/src/lib.rs
-index 3b90eaaa2fed034d9eabb3c94242ccc291cda2a0..b32aac77892f1d14ceb978625e75d08ed8638329 100644
+index 3b90eaa..b32aac7 100644
 --- a/crates/hp2-codecs/src/lib.rs
 +++ b/crates/hp2-codecs/src/lib.rs
 @@ -6,3 +6,6 @@ pub mod dxt1;
@@ -2086,7 +2105,7 @@ index 3b90eaaa2fed034d9eabb3c94242ccc291cda2a0..b32aac77892f1d14ceb978625e75d08e
 +#[cfg(feature = "layer2")]
 +pub mod layer2;
 diff --git a/crates/hp2-core/Cargo.toml b/crates/hp2-core/Cargo.toml
-index 12e47d91138659e664c6023f2cf4dd7e6d7db0a2..e9ec718133595d3bd36f92f46d4ab3a65bfff009 100644
+index 12e47d9..e9ec718 100644
 --- a/crates/hp2-core/Cargo.toml
 +++ b/crates/hp2-core/Cargo.toml
 @@ -11,6 +11,8 @@ name = "hp2_core"
@@ -2099,7 +2118,7 @@ index 12e47d91138659e664c6023f2cf4dd7e6d7db0a2..e9ec718133595d3bd36f92f46d4ab3a6
  [dependencies]
  libc.workspace = true
 diff --git a/crates/hp2-core/src/core_access.rs b/crates/hp2-core/src/core_access.rs
-index 7c59a670825bfa8191248bcceaa70a38ecb2f62e..5e86a8b6d4a97c525522adddcaffd7dbf559d633 100644
+index 7c59a67..5e86a8b 100644
 --- a/crates/hp2-core/src/core_access.rs
 +++ b/crates/hp2-core/src/core_access.rs
 @@ -265,6 +265,8 @@ struct CoreState {
@@ -2242,7 +2261,7 @@ index 7c59a670825bfa8191248bcceaa70a38ecb2f62e..5e86a8b6d4a97c525522adddcaffd7db
          // SAFETY: name operations are direct and cannot invoke external hooks.
          unsafe { (&mut *self.state.names.get()).intern(text, mode).map(|name| name.index) }
 diff --git a/crates/hp2-core/src/core_config.rs b/crates/hp2-core/src/core_config.rs
-index 24ce4c31ca7e68557f2b63f218f5c944ed9162b4..211645fa604b9acdff632f81942c39bcf1fb456d 100644
+index 24ce4c3..211645f 100644
 --- a/crates/hp2-core/src/core_config.rs
 +++ b/crates/hp2-core/src/core_config.rs
 @@ -86,7 +86,7 @@ impl CoreConfig {
@@ -2269,7 +2288,7 @@ index 24ce4c31ca7e68557f2b63f218f5c944ed9162b4..211645fa604b9acdff632f81942c39bc
          return Ok(path);
      };
 diff --git a/crates/hp2-core/src/core_loader.rs b/crates/hp2-core/src/core_loader.rs
-index 2ed32640a54ec79e54ec79ce4bef438900bf55df..c622aaa764a33a14a005d218ee5f373f84c759f0 100644
+index 2ed3264..c622aaa 100644
 --- a/crates/hp2-core/src/core_loader.rs
 +++ b/crates/hp2-core/src/core_loader.rs
 @@ -224,7 +224,7 @@ struct FrozenLinker {
@@ -2309,7 +2328,7 @@ index 2ed32640a54ec79e54ec79ce4bef438900bf55df..c622aaa764a33a14a005d218ee5f373f
      ///
      /// # Errors
 diff --git a/crates/hp2-core/src/core_metadata.rs b/crates/hp2-core/src/core_metadata.rs
-index d9ace7a9476a0b043952b3062f3d821e4b6cbd3d..7b25144f92cdba3a6fc1a7559a390285c15e8704 100644
+index d9ace7a..7b25144 100644
 --- a/crates/hp2-core/src/core_metadata.rs
 +++ b/crates/hp2-core/src/core_metadata.rs
 @@ -174,6 +174,22 @@ impl crate::expression_archive::ExpressionOps for DirectExpressionContext<'_, '_
@@ -2336,7 +2355,7 @@ index d9ace7a9476a0b043952b3062f3d821e4b6cbd3d..7b25144f92cdba3a6fc1a7559a390285
      fn tell(&self) -> RuntimeResult<i32> {
          if self.archive.mode() == ArchiveMode::MemoryCount { return Ok(-1); }
 diff --git a/crates/hp2-core/src/core_property.rs b/crates/hp2-core/src/core_property.rs
-index 86f17b523844bf478e11f2b4d0a65e762c16ba63..2e7cd033172980e1f90f5d315952b9dc7f88091f 100644
+index 86f17b5..2e7cd03 100644
 --- a/crates/hp2-core/src/core_property.rs
 +++ b/crates/hp2-core/src/core_property.rs
 @@ -214,6 +214,11 @@ impl PropertyValueOps for DirectValueOps<'_, '_, '_> {
@@ -2366,7 +2385,7 @@ index 86f17b523844bf478e11f2b4d0a65e762c16ba63..2e7cd033172980e1f90f5d315952b9dc
      fn str_property(&self) -> i32 { self.root.str_property }
      fn struct_property(&self) -> i32 { self.root.struct_property }
 diff --git a/crates/hp2-core/src/core_reflection.rs b/crates/hp2-core/src/core_reflection.rs
-index e8c60da6fc5052e7d265105accf3a95e48585328..c5dc7bfa08a205b3d319b5cf8f95f94c83fee11d 100644
+index e8c60da..c5dc7bf 100644
 --- a/crates/hp2-core/src/core_reflection.rs
 +++ b/crates/hp2-core/src/core_reflection.rs
 @@ -298,9 +298,15 @@ impl CoreAccess<'_> {
@@ -2389,7 +2408,7 @@ index e8c60da6fc5052e7d265105accf3a95e48585328..c5dc7bfa08a205b3d319b5cf8f95f94c
          )?;
          Ok(field as *mut UFunction)
 diff --git a/crates/hp2-core/src/core_save.rs b/crates/hp2-core/src/core_save.rs
-index 0ef2477744e65dcf1aef699b33d43872e7a061b4..4417fea278b903f75daa7231a46beda432bac419 100644
+index 0ef2477..4417fea 100644
 --- a/crates/hp2-core/src/core_save.rs
 +++ b/crates/hp2-core/src/core_save.rs
 @@ -47,7 +47,7 @@ impl ConformState {
@@ -2454,7 +2473,7 @@ index 0ef2477744e65dcf1aef699b33d43872e7a061b4..4417fea278b903f75daa7231a46beda4
          unsafe { self.access.serialize_object(object, &archive)?; }
          let bytes = archive.take_bytes()?;
 diff --git a/crates/hp2-core/src/core_vm.rs b/crates/hp2-core/src/core_vm.rs
-index 1bdb14fa74a7bea9eefc861e4209dcf978206b16..df9165e3730dc961c1994fc7a1be4e3c42bf3ed9 100644
+index 1bdb14f..df9165e 100644
 --- a/crates/hp2-core/src/core_vm.rs
 +++ b/crates/hp2-core/src/core_vm.rs
 @@ -1830,6 +1830,23 @@ impl CoreAccess<'_> {
@@ -2544,7 +2563,7 @@ index 1bdb14fa74a7bea9eefc861e4209dcf978206b16..df9165e3730dc961c1994fc7a1be4e3c
              self.access.property_value(crate::property_value::Hp2ValueOperation::ValueIdentical,
                  structure.cast(), first.cast(), second.cast(), 0, None)?
 diff --git a/crates/hp2-core/src/expression_archive.rs b/crates/hp2-core/src/expression_archive.rs
-index 01ba4c13cd0a9951bb2fa241445b2fb19ebe8b0f..1896a7d60ed636deaacaabf527550f18f97f611b 100644
+index 01ba4c1..1896a7d 100644
 --- a/crates/hp2-core/src/expression_archive.rs
 +++ b/crates/hp2-core/src/expression_archive.rs
 @@ -175,6 +175,11 @@ impl ExpressionOps for LegacyExpressionOps<'_> {
@@ -2573,7 +2592,7 @@ index 01ba4c13cd0a9951bb2fa241445b2fb19ebe8b0f..1896a7d60ed636deaacaabf527550f18
              }
              if (MIN_CONVERSION..MAX_CONVERSION).contains(&expr) {
 diff --git a/crates/hp2-core/src/localize.rs b/crates/hp2-core/src/localize.rs
-index aba49d0f1f030bb59756be5c65d35cd24c39a2df..94255890d706a657f8944013fa102d691f4587ce 100644
+index aba49d0..9425589 100644
 --- a/crates/hp2-core/src/localize.rs
 +++ b/crates/hp2-core/src/localize.rs
 @@ -451,8 +451,10 @@ impl crate::core_access::CoreAccess<'_> {
@@ -2590,7 +2609,7 @@ index aba49d0f1f030bb59756be5c65d35cd24c39a2df..94255890d706a657f8944013fa102d69
                  return Ok(value.into_iter().take(1023).collect());
              }
 diff --git a/crates/hp2-core/src/native_runtime_init.rs b/crates/hp2-core/src/native_runtime_init.rs
-index 9c80c77917318fe64966993a16a85f708e601c41..6f49a4c8e45c461466c0fad22efbc68d03009575 100644
+index 9c80c77..6f49a4c 100644
 --- a/crates/hp2-core/src/native_runtime_init.rs
 +++ b/crates/hp2-core/src/native_runtime_init.rs
 @@ -157,6 +157,7 @@ impl RuntimePathServices for NativePaths<'_> {
@@ -2610,7 +2629,7 @@ index 9c80c77917318fe64966993a16a85f708e601c41..6f49a4c8e45c461466c0fad22efbc68d
      owner.finish(runtime_init::save_persistent_cache(&owner))
  }
 diff --git a/crates/hp2-core/src/property_archive.rs b/crates/hp2-core/src/property_archive.rs
-index 39a0100c93e4c3d5c857c7cc4258f13a9d0e32d8..1e20f693f348d6b73e1dce396d53353127c22bfa 100644
+index 39a0100..1e20f69 100644
 --- a/crates/hp2-core/src/property_archive.rs
 +++ b/crates/hp2-core/src/property_archive.rs
 @@ -101,6 +101,12 @@ pub trait PropertyArchiveOps {
@@ -2710,7 +2729,7 @@ index 39a0100c93e4c3d5c857c7cc4258f13a9d0e32d8..1e20f693f348d6b73e1dce396d533531
              let load_pointer = &raw mut load;
              while !load.ended {
 diff --git a/crates/hp2-core/src/property_link.rs b/crates/hp2-core/src/property_link.rs
-index 2558e7307b8795f5cda2db0a2821fb6872028e07..728a7bf3a3ef271970296705bda6bfcd248b46b3 100644
+index 2558e73..728a7bf 100644
 --- a/crates/hp2-core/src/property_link.rs
 +++ b/crates/hp2-core/src/property_link.rs
 @@ -12,6 +12,9 @@ use std::ffi::c_void;
@@ -2735,7 +2754,7 @@ index 2558e7307b8795f5cda2db0a2821fb6872028e07..728a7bf3a3ef271970296705bda6bfcd
          while !owner.is_null() {
              let mut inherited = ptr::addr_of!((*owner).children)
 diff --git a/crates/hp2-core/src/rng_private.rs b/crates/hp2-core/src/rng_private.rs
-index 3472aa548e971ac5edfe1eb8e0e3e7ef2f84957f..108f1534db1e64e9ac2d98bcbabed5046fa77cbc 100644
+index 3472aa5..108f153 100644
 --- a/crates/hp2-core/src/rng_private.rs
 +++ b/crates/hp2-core/src/rng_private.rs
 @@ -44,22 +44,50 @@ pub fn srand(seed: u32) {
@@ -2823,7 +2842,7 @@ index 3472aa548e971ac5edfe1eb8e0e3e7ef2f84957f..108f1534db1e64e9ac2d98bcbabed504
      fn stays_within_rand_max() {
          let _guard = TEST_LOCK.lock().unwrap();
 diff --git a/crates/hp2-core/src/saved_package_admission.rs b/crates/hp2-core/src/saved_package_admission.rs
-index 91a0b62cbf4b815f3bc4e3c36b84b1d65b52711f..af896b03b4a4def124b2fb8b45d7602161ec54ec 100644
+index 91a0b62..af896b0 100644
 --- a/crates/hp2-core/src/saved_package_admission.rs
 +++ b/crates/hp2-core/src/saved_package_admission.rs
 @@ -54,9 +54,51 @@ pub(super) fn admit_saved(access: CoreAccess<'_>, path: &Path) -> RuntimeResult<
@@ -2879,7 +2898,7 @@ index 91a0b62cbf4b815f3bc4e3c36b84b1d65b52711f..af896b03b4a4def124b2fb8b45d76021
  mod tests {
      use crate::core_access::{CoreOptions, CoreOwner};
 diff --git a/crates/hp2-core/src/script_profile.rs b/crates/hp2-core/src/script_profile.rs
-index f092545dc5780083a9fc0fb9e84515ff99f63fbd..c78e18ac751b881ff7eb876f83aa4bd7d97090f1 100644
+index f092545..c78e18a 100644
 --- a/crates/hp2-core/src/script_profile.rs
 +++ b/crates/hp2-core/src/script_profile.rs
 @@ -14,15 +14,36 @@ use hp2_abi::engine::generated::{FStateFrame, UObject};
@@ -2942,7 +2961,7 @@ index f092545dc5780083a9fc0fb9e84515ff99f63fbd..c78e18ac751b881ff7eb876f83aa4bd7
          if digest != package.sha256() {
              return Err(RuntimeError::new("Executable package differs from the frozen retail profile")
 diff --git a/crates/hp2-engine/Cargo.toml b/crates/hp2-engine/Cargo.toml
-index d8d15469868b88d5b60ad45d2a0a6062e6748d52..74acb2d679619b8025d98e1a2521bc4a0fe65ca5 100644
+index d8d1546..74acb2d 100644
 --- a/crates/hp2-engine/Cargo.toml
 +++ b/crates/hp2-engine/Cargo.toml
 @@ -31,6 +31,8 @@ hp2-launcher.workspace = true
@@ -2955,7 +2974,7 @@ index d8d15469868b88d5b60ad45d2a0a6062e6748d52..74acb2d679619b8025d98e1a2521bc4a
  # Runtime resource owners are enabled by the shipping game profile.
  native-window = ["hp2-platform/native-window"]
 diff --git a/crates/hp2-engine/src/actcol.rs b/crates/hp2-engine/src/actcol.rs
-index ca877f753f3bd26e08a94b38352fe06d75580df2..65637cc2e4ef5593b9ce65f0b0ef5fb827486b5d 100644
+index ca877f7..65637cc 100644
 --- a/crates/hp2-engine/src/actcol.rs
 +++ b/crates/hp2-engine/src/actcol.rs
 @@ -6,6 +6,8 @@
@@ -3064,7 +3083,7 @@ index ca877f753f3bd26e08a94b38352fe06d75580df2..65637cc2e4ef5593b9ce65f0b0ef5fb8
                      }
                  }
 diff --git a/crates/hp2-engine/src/actor_audio_core.rs b/crates/hp2-engine/src/actor_audio_core.rs
-index c4d7db0d97e9b97041fc7800ab61fa035d09f0fb..9bc9529c565730b50b7aeea8002d03ee2df1cad8 100644
+index c4d7db0..9bc9529 100644
 --- a/crates/hp2-engine/src/actor_audio_core.rs
 +++ b/crates/hp2-engine/src/actor_audio_core.rs
 @@ -310,8 +310,10 @@ unsafe extern "C" fn hear(
@@ -3094,7 +3113,7 @@ index c4d7db0d97e9b97041fc7800ab61fa035d09f0fb..9bc9529c565730b50b7aeea8002d03ee
      })();
      failed(calls, result)
 diff --git a/crates/hp2-engine/src/actor_audio_vm_native.rs b/crates/hp2-engine/src/actor_audio_vm_native.rs
-index 1d6026ebf2daeaa5be299a1c059a347c30490581..af0a7d9deca4cd0ded8681a3bf564244f0876465 100644
+index 1d6026e..af0a7d9 100644
 --- a/crates/hp2-engine/src/actor_audio_vm_native.rs
 +++ b/crates/hp2-engine/src/actor_audio_vm_native.rs
 @@ -69,6 +69,9 @@ unsafe fn stop_sound_default(_: CoreAccess<'_>, _: *mut UObject, argument: usize
@@ -3127,7 +3146,7 @@ index 1d6026ebf2daeaa5be299a1c059a347c30490581..af0a7d9deca4cd0ded8681a3bf564244
      unsafe { crate::actor_audio_core::audio_command(access, object.cast(), 4, sound, slot, 0, 0, fade, std::ptr::null_mut()) }
  }
 diff --git a/crates/hp2-engine/src/actor_owner.rs b/crates/hp2-engine/src/actor_owner.rs
-index 92645d0bea093ab5056f7c62bde7f183cf9113dc..7e56f025394d92e8d57c8f5f968c57342cfc68cb 100644
+index 92645d0..7e56f02 100644
 --- a/crates/hp2-engine/src/actor_owner.rs
 +++ b/crates/hp2-engine/src/actor_owner.rs
 @@ -133,6 +133,10 @@ unsafe fn process_remote_function_actor(
@@ -3159,7 +3178,7 @@ index 92645d0bea093ab5056f7c62bde7f183cf9113dc..7e56f025394d92e8d57c8f5f968c5734
      let (radius, height) = prim::boxprim_validate(&aabb);
      unsafe {
 diff --git a/crates/hp2-engine/src/actor_physics_owner.rs b/crates/hp2-engine/src/actor_physics_owner.rs
-index ed2441e017a5e5d9ddfc5c5d37c6f4391be54a10..4c127177691e76336a3fe623f05e863d3c047d54 100644
+index ed2441e..4c12717 100644
 --- a/crates/hp2-engine/src/actor_physics_owner.rs
 +++ b/crates/hp2-engine/src/actor_physics_owner.rs
 @@ -398,7 +398,10 @@ pub(crate) unsafe fn perform_physics(
@@ -3188,7 +3207,7 @@ index ed2441e017a5e5d9ddfc5c5d37c6f4391be54a10..4c127177691e76336a3fe623f05e863d
  
  static CANONICAL_PHYSIC_SERVICES: Hp2PhysicServices = Hp2PhysicServices {
 diff --git a/crates/hp2-engine/src/actor_script_vm_native.rs b/crates/hp2-engine/src/actor_script_vm_native.rs
-index 2a229334e1c439923bb76ca6e6ec1382bd9bd1ed..826ba168d6d227dd18cb484ad92a91eca7d02c3b 100644
+index 2a22933..826ba16 100644
 --- a/crates/hp2-engine/src/actor_script_vm_native.rs
 +++ b/crates/hp2-engine/src/actor_script_vm_native.rs
 @@ -65,7 +65,9 @@ unsafe fn create_channel(access: CoreAccess<'_>, object: *mut UObject, call: &mu
@@ -3203,7 +3222,7 @@ index 2a229334e1c439923bb76ca6e6ec1382bd9bd1ed..826ba168d6d227dd18cb484ad92a91ec
          call.set_object(CallValue::Return, 0, channel.cast())
      }
 diff --git a/crates/hp2-engine/src/audio.rs b/crates/hp2-engine/src/audio.rs
-index 2974df6e20a8633dc6edb24ddeb3b48912416a47..6a8fe478815dbe15be45403c2659bb6241b11525 100644
+index 2974df6..6a8fe47 100644
 --- a/crates/hp2-engine/src/audio.rs
 +++ b/crates/hp2-engine/src/audio.rs
 @@ -760,6 +760,10 @@ pub(crate) trait SoundDurationOps {
@@ -3233,7 +3252,7 @@ index 2974df6e20a8633dc6edb24ddeb3b48912416a47..6a8fe478815dbe15be45403c2659bb62
      }
  }
 diff --git a/crates/hp2-engine/src/audio_core_host.rs b/crates/hp2-engine/src/audio_core_host.rs
-index 916bd679b9eab8a2684099fd5180c0f3604bcdce..82a622bef199b1f01d7a69017e5be6b89701ac6c 100644
+index 916bd67..82a622b 100644
 --- a/crates/hp2-engine/src/audio_core_host.rs
 +++ b/crates/hp2-engine/src/audio_core_host.rs
 @@ -14,13 +14,20 @@ use crate::actor_anim_owner as lipsync;
@@ -3268,7 +3287,7 @@ index 916bd679b9eab8a2684099fd5180c0f3604bcdce..82a622bef199b1f01d7a69017e5be6b8
  
      /// Converts the first host failure into the owned Core runtime diagnostic.
 diff --git a/crates/hp2-engine/src/audio_core_host_sound.rs b/crates/hp2-engine/src/audio_core_host_sound.rs
-index 4f8a1f52147362fecdde04565e02f9c8739f0286..10db3c576b0aa5601a134042dcb9de4c52cfe8bb 100644
+index 4f8a1f5..10db3c5 100644
 --- a/crates/hp2-engine/src/audio_core_host_sound.rs
 +++ b/crates/hp2-engine/src/audio_core_host_sound.rs
 @@ -336,12 +336,48 @@ impl CoreHost<'_> {
@@ -3330,7 +3349,7 @@ index 4f8a1f52147362fecdde04565e02f9c8739f0286..10db3c576b0aa5601a134042dcb9de4c
          let data = unsafe { ptr::addr_of_mut!((*sound).data).cast::<crate::audio::SoundDataRaw>() };
          let slots = unsafe { lazy_sound_slots(data) };
 diff --git a/crates/hp2-engine/src/audio_owner.rs b/crates/hp2-engine/src/audio_owner.rs
-index 7d4a32fda3aa97dfb38999cdbcbcb0392bf2195b..6d709d940397a32474f67449b4f07d6d1e4acfcd 100644
+index 7d4a32f..6d709d9 100644
 --- a/crates/hp2-engine/src/audio_owner.rs
 +++ b/crates/hp2-engine/src/audio_owner.rs
 @@ -445,11 +445,20 @@ pub(crate) fn shutdown(access: CoreAccess<'_>, audio: *mut UALAudioSubsystem) ->
@@ -3372,7 +3391,7 @@ index 7d4a32fda3aa97dfb38999cdbcbcb0392bf2195b..6d709d940397a32474f67449b4f07d6d
  }
  
 diff --git a/crates/hp2-engine/src/camera_owner.rs b/crates/hp2-engine/src/camera_owner.rs
-index 84a211acfa35c98dc0046f789a57af6e7e88e6a8..e2263176baa5d94c2335e7024ed4a25d3881188e 100644
+index 84a211a..e226317 100644
 --- a/crates/hp2-engine/src/camera_owner.rs
 +++ b/crates/hp2-engine/src/camera_owner.rs
 @@ -258,6 +258,13 @@ fn viewport_commands(
@@ -3390,7 +3409,7 @@ index 84a211acfa35c98dc0046f789a57af6e7e88e6a8..e2263176baa5d94c2335e7024ed4a25d
                              let mut file = std::fs::File::create(path).map_err(|_| RuntimeError::new("Unable to create saved snap"))?;
                              write_padded_bmp_pixels(&mut file, width, height, source_width, source_height, pixels)?;
 diff --git a/crates/hp2-engine/src/canvas_vm_native.rs b/crates/hp2-engine/src/canvas_vm_native.rs
-index 0948e42fe3eb270b8956c1b856c1462193a07555..20ab727b437a63c43d91d1f6d53c988a0d6aa1db 100644
+index 0948e42..20ab727 100644
 --- a/crates/hp2-engine/src/canvas_vm_native.rs
 +++ b/crates/hp2-engine/src/canvas_vm_native.rs
 @@ -108,7 +108,7 @@ unsafe fn draw_text(access: CoreAccess<'_>, object: *mut UObject, call: &mut Nat
@@ -3403,10 +3422,70 @@ index 0948e42fe3eb270b8956c1b856c1462193a07555..20ab727b437a63c43d91d1f6d53c988a
      unsafe { crate::canvas_owner::draw_text(access, object.cast(), &units, cr, num_chars) }
  }
 diff --git a/crates/hp2-engine/src/collision_owner.rs b/crates/hp2-engine/src/collision_owner.rs
-index 77a2171aa0dc87a8a841638c0b5e2e9ef972fff2..8d82d362cd8dc08ac152a09c01649c314a9dc7d0 100644
+index 77a2171..f471d06 100644
 --- a/crates/hp2-engine/src/collision_owner.rs
 +++ b/crates/hp2-engine/src/collision_owner.rs
-@@ -776,6 +776,12 @@ impl<'a> CanonicalOps<'a> {
+@@ -702,6 +702,35 @@ impl<'a> CanonicalOps<'a> {
+         Ok(raw)
+     }
+ 
++    /// HP1 can put the pivot completely above a skeletal prop. Its
++    /// symmetric collision dimensions then enclose empty space above
++    /// and around the prop. Trace the scaled local box in this case.
++    /// FCheck applies the actor rotation and translation once.
++    ///
++    /// # Safety
++    /// The actor and its selected primitive are live canonical objects.
++    unsafe fn hp1_shape_bounds(
++        &self, actor: *mut AActor, primitive: *mut UObject,
++    ) -> RuntimeResult<Option<Aabb>> {
++        if !self.access.is_hp1() {
++            return Ok(None);
++        }
++        // SAFETY: The caller checked the live actor and primitive.
++        let shape = unsafe {
++            (*actor).collide_type == actor::CT_SHAPE
++                && (*actor).mesh == primitive.cast()
++                && object_model::is_a(primitive.cast(), self.classes.skeletal)
++        };
++        if !shape {
++            return Ok(None);
++        }
++        // SAFETY: Use the same scaled local box as HP1 primitive validation.
++        let mesh = unsafe { self.collision_box_for(actor, primitive, false)? };
++        Ok((mesh.max.z < 0.0).then_some(Aabb {
++            min: mesh.min, max: mesh.max, valid: mesh.is_valid != 0,
++        }))
++    }
++
+     unsafe fn point_primitive(
+         &self, primitive: *mut UObject, actor: *mut AActor, result: *mut FCheckResult,
+         location: FVector, extent: FVector,
+@@ -724,6 +753,11 @@ impl<'a> CanonicalOps<'a> {
+             let view = unsafe { Self::model_view(primitive.cast::<UModel>())? };
+             Ok(trace::model_point_check(hit, &view, Some(owner), location, extent, 0))
+         } else if is_a(box_class.cast()) {
++            // SAFETY: Both objects were checked at entry.
++            if let Some(bounds) = unsafe { self.hp1_shape_bounds(actor, primitive)? } {
++                let check = prim::FCheck::point(location, extent, Some(owner));
++                return Ok(prim::box_point_check(hit, &check, &bounds));
++            }
+             Ok(prim::ubox_point_check(hit, &owner, location, extent))
+         } else if is_a(oriented_oval.cast()) {
+             Ok(prim::oriented_oval_point_check(hit, &owner, location, extent))
+@@ -760,6 +794,11 @@ impl<'a> CanonicalOps<'a> {
+             let view = unsafe { Self::model_view(primitive.cast::<UModel>())? };
+             Ok(trace::model_line_check(hit, &view, Some(owner), end, start, extent, flags))
+         } else if is_a(box_class.cast()) {
++            // SAFETY: Both objects were checked at entry.
++            if let Some(bounds) = unsafe { self.hp1_shape_bounds(actor, primitive)? } {
++                let check = prim::FCheck { end, start, extent, owner: Some(owner) };
++                return Ok(prim::box_line_check(hit, &check, &bounds));
++            }
+             Ok(prim::ubox_line_check(hit, &owner, end, start, extent))
+         } else if is_a(oriented_oval.cast()) {
+             Ok(prim::oriented_oval_line_check(hit, &owner, end, start, extent))
+@@ -776,6 +815,12 @@ impl<'a> CanonicalOps<'a> {
  }
  
  impl ActColOps for CanonicalOps<'_> {
@@ -3420,7 +3499,7 @@ index 77a2171aa0dc87a8a841638c0b5e2e9ef972fff2..8d82d362cd8dc08ac152a09c01649c31
          if out.is_null() { return self.record::<()>(Err(RuntimeError::new("Null collision RNG output"))).err().unwrap_or(0); }
          unsafe { out.write(self.access.rand()); }
 diff --git a/crates/hp2-engine/src/console_owner.rs b/crates/hp2-engine/src/console_owner.rs
-index 3e2454e768047aab3d79c27015fd43d3fc1837a6..34f3d70b239078716fadc8cfb3c0b19a4f45bb78 100644
+index 3e2454e..34f3d70 100644
 --- a/crates/hp2-engine/src/console_owner.rs
 +++ b/crates/hp2-engine/src/console_owner.rs
 @@ -251,7 +251,17 @@ pub(crate) unsafe fn post_render(access: CoreAccess<'_>, console: *mut UConsole,
@@ -3442,7 +3521,7 @@ index 3e2454e768047aab3d79c27015fd43d3fc1837a6..34f3d70b239078716fadc8cfb3c0b19a
      Ok(())
  }
 diff --git a/crates/hp2-engine/src/console_vm_native.rs b/crates/hp2-engine/src/console_vm_native.rs
-index c6e9cf2b106d4125ad50c5a8bd15a489165fa146..0c7b5060eb85e5617a7dd054c06934a57c91ca40 100644
+index c6e9cf2..0c7b506 100644
 --- a/crates/hp2-engine/src/console_vm_native.rs
 +++ b/crates/hp2-engine/src/console_vm_native.rs
 @@ -140,8 +140,8 @@ unsafe fn client_hear_sound(access: CoreAccess<'_>, object: *mut UObject, call:
@@ -3457,7 +3536,7 @@ index c6e9cf2b106d4125ad50c5a8bd15a489165fa146..0c7b5060eb85e5617a7dd054c06934a5
      }
  }
 diff --git a/crates/hp2-engine/src/core_owner.rs b/crates/hp2-engine/src/core_owner.rs
-index 0da16903278e7e3852fc575819c84bc3c9564bf3..e95c1bc3e9d85a96ae331acfed561379f71c3b8a 100644
+index 0da1690..e95c1bc 100644
 --- a/crates/hp2-engine/src/core_owner.rs
 +++ b/crates/hp2-engine/src/core_owner.rs
 @@ -170,6 +170,26 @@ pub(crate) struct EngineState {
@@ -3632,7 +3711,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..e95c1bc3e9d85a96ae331acfed561379
      ///
      /// # Errors
 diff --git a/crates/hp2-engine/src/game_draw_owner.rs b/crates/hp2-engine/src/game_draw_owner.rs
-index 877f605a3c98b9eaf231b3ee4575955922c407b4..db975502605ab9ba010696f20ef1550dbcc2108e 100644
+index 877f605..db97550 100644
 --- a/crates/hp2-engine/src/game_draw_owner.rs
 +++ b/crates/hp2-engine/src/game_draw_owner.rs
 @@ -516,6 +516,11 @@ impl crate::game_tick::draw::DrawOps for CoreDrawOps<'_> {
@@ -3694,7 +3773,7 @@ index 877f605a3c98b9eaf231b3ee4575955922c407b4..db975502605ab9ba010696f20ef1550d
      #[cfg(feature = "native-window")]
      let _resolution_lifecycle = unsafe { crate::stock_resolution_lifecycle::install(access, crate::stock_resolution_transaction::callback)? };
 diff --git a/crates/hp2-engine/src/game_exec_owner.rs b/crates/hp2-engine/src/game_exec_owner.rs
-index 99dc84baea9605399ca74ce5b61fae35dfb17e40..fac737a2975c5ba6bb1d39b8c0a25413dc885af4 100644
+index 99dc84b..fac737a 100644
 --- a/crates/hp2-engine/src/game_exec_owner.rs
 +++ b/crates/hp2-engine/src/game_exec_owner.rs
 @@ -519,7 +519,9 @@ impl<'access, 'borrow, 'output> ExecOps for CoreExecOps<'access, 'borrow, 'outpu
@@ -3719,7 +3798,7 @@ index 99dc84baea9605399ca74ce5b61fae35dfb17e40..fac737a2975c5ba6bb1d39b8c0a25413
                  let level = unsafe { (*game).g_level.cast::<ULevel>() };
                  if level.is_null() { return Ok(ExecStep::Return(false)); }
 diff --git a/crates/hp2-engine/src/game_init_owner.rs b/crates/hp2-engine/src/game_init_owner.rs
-index c567ce23bcb9e9e1b59bb350f438b2c4dbf9b7d8..a2499977dfbb7863dc89cc780ba0bf770caa05b8 100644
+index c567ce2..a249997 100644
 --- a/crates/hp2-engine/src/game_init_owner.rs
 +++ b/crates/hp2-engine/src/game_init_owner.rs
 @@ -569,6 +569,15 @@ impl InitOps for CoreInitOps<'_> {
@@ -3764,7 +3843,7 @@ index c567ce23bcb9e9e1b59bb350f438b2c4dbf9b7d8..a2499977dfbb7863dc89cc780ba0bf77
                      state.load_slot_consumed.set(true);
                      state.repair_save_slot.set(if repair.is_some() { slot } else { -1 });
 diff --git a/crates/hp2-engine/src/game_load_map_owner.rs b/crates/hp2-engine/src/game_load_map_owner.rs
-index 2d3b325f6f416e94e401650fc7f86f1c4e82dc7c..fd854c03291f74b54048d1944d56ab7cc963b060 100644
+index 2d3b325..fd854c0 100644
 --- a/crates/hp2-engine/src/game_load_map_owner.rs
 +++ b/crates/hp2-engine/src/game_load_map_owner.rs
 @@ -768,6 +768,7 @@ impl LoadMapOps for CoreOps<'_> {
@@ -3789,7 +3868,7 @@ index 2d3b325f6f416e94e401650fc7f86f1c4e82dc7c..fd854c03291f74b54048d1944d56ab7c
      Ok(unsafe { (*engine).g_level.cast() })
  }
 diff --git a/crates/hp2-engine/src/game_save_owner.rs b/crates/hp2-engine/src/game_save_owner.rs
-index 23ca13cde7867b6920b1c7ca354ce6e6f3a1da51..030f32883d5683a6f6dbfdf42860bbb9f3ee924c 100644
+index 23ca13c..030f328 100644
 --- a/crates/hp2-engine/src/game_save_owner.rs
 +++ b/crates/hp2-engine/src/game_save_owner.rs
 @@ -156,7 +156,7 @@ impl crate::game_save::SaveGameOps for CoreSaveGameOps<'_> {
@@ -3859,7 +3938,7 @@ index 23ca13cde7867b6920b1c7ca354ce6e6f3a1da51..030f32883d5683a6f6dbfdf42860bbb9
          save_with_events(access, engine, || {
              #[cfg(unix)]
 diff --git a/crates/hp2-engine/src/game_tick_owner.rs b/crates/hp2-engine/src/game_tick_owner.rs
-index dd54c0ea652389d9d200c56d0e95fcdc1bd84772..860038f72c493c9f5c04871981b36a5bcc89f059 100644
+index dd54c0e..860038f 100644
 --- a/crates/hp2-engine/src/game_tick_owner.rs
 +++ b/crates/hp2-engine/src/game_tick_owner.rs
 @@ -315,6 +315,8 @@ const CPF_TRAVEL: u32 = 0x0001_0000;
@@ -4026,7 +4105,7 @@ index dd54c0ea652389d9d200c56d0e95fcdc1bd84772..860038f72c493c9f5c04871981b36a5b
      unsafe { crate::game_tick::tick::tick_with(&ops, engine.cast(), delta_seconds) }
  }
 diff --git a/crates/hp2-engine/src/game_travel_owner.rs b/crates/hp2-engine/src/game_travel_owner.rs
-index 18af7dae4beaf4a43dde0025c45406e276bde722..992d78a16fa23cbc1e6162267a66f70884520d54 100644
+index 18af7da..992d78a 100644
 --- a/crates/hp2-engine/src/game_travel_owner.rs
 +++ b/crates/hp2-engine/src/game_travel_owner.rs
 @@ -162,6 +162,19 @@ impl<'a, 'd> CoreTravelOps<'a, 'd> {
@@ -4090,7 +4169,7 @@ index 18af7dae4beaf4a43dde0025c45406e276bde722..992d78a16fa23cbc1e6162267a66f708
                      let mut temp = empty_string();
                      let mut path = hp2_core::native_path::path_to_units(&self.slot_file(&format!("Save{slot}.usa"))?)?;
 diff --git a/crates/hp2-engine/src/level_lifecycle_owner.rs b/crates/hp2-engine/src/level_lifecycle_owner.rs
-index bf53a90e1de082cb96de46a3f4a2027f45f92168..d2ce16a87e4fbcb46dcd8d921237d8e6d307c428 100644
+index bf53a90..d2ce16a 100644
 --- a/crates/hp2-engine/src/level_lifecycle_owner.rs
 +++ b/crates/hp2-engine/src/level_lifecycle_owner.rs
 @@ -663,6 +663,47 @@ unsafe fn cleanup_reference_property(
@@ -4142,7 +4221,7 @@ index bf53a90e1de082cb96de46a3f4a2027f45f92168..d2ce16a87e4fbcb46dcd8d921237d8e6
  ///
  /// # Safety
 diff --git a/crates/hp2-engine/src/level_move_owner.rs b/crates/hp2-engine/src/level_move_owner.rs
-index 26ab0b10591c128b174b479ec6771d4f5f260959..a6b2139a050b670e0ddcd82da410a8c6aa3d9aaa 100644
+index 26ab0b1..a6b2139 100644
 --- a/crates/hp2-engine/src/level_move_owner.rs
 +++ b/crates/hp2-engine/src/level_move_owner.rs
 @@ -716,6 +716,21 @@ impl MoveActorOps for CanonicalMoveActorOps<'_> {
@@ -4168,7 +4247,7 @@ index 26ab0b10591c128b174b479ec6771d4f5f260959..a6b2139a050b670e0ddcd82da410a8c6
                  let name = match id {
                      crate::actor::class::ABRUSH => "Engine.Brush",
 diff --git a/crates/hp2-engine/src/level_player_owner.rs b/crates/hp2-engine/src/level_player_owner.rs
-index a8b20f3dfd56e4c65f084973d97d4da41a8e68d7..b21beabece0039dd03912afc5155945b8bd447c3 100644
+index a8b20f3..b21beab 100644
 --- a/crates/hp2-engine/src/level_player_owner.rs
 +++ b/crates/hp2-engine/src/level_player_owner.rs
 @@ -500,6 +500,17 @@ impl CoreSpawnPlayBackend<'_> {
@@ -4254,7 +4333,7 @@ index a8b20f3dfd56e4c65f084973d97d4da41a8e68d7..b21beabece0039dd03912afc5155945b
 +    Ok(actor)
 +}
 diff --git a/crates/hp2-engine/src/lib.rs b/crates/hp2-engine/src/lib.rs
-index e83e06b7c6c09c7906947ac7253e5aaa9bb5331d..48a40779c05a4a138fe526a681919cf9a5de7491 100644
+index e83e06b..48a4077 100644
 --- a/crates/hp2-engine/src/lib.rs
 +++ b/crates/hp2-engine/src/lib.rs
 @@ -179,6 +179,10 @@ mod actor_rpc_owner;
@@ -4269,7 +4348,7 @@ index e83e06b7c6c09c7906947ac7253e5aaa9bb5331d..48a40779c05a4a138fe526a681919cf9
  pub mod exec_output;
  pub mod collision_owner;
 diff --git a/crates/hp2-engine/src/particle.rs b/crates/hp2-engine/src/particle.rs
-index 4df9e7f2f40a436eb19690a709bc475574cecc28..df9111ab4f97d5bc7daa8758310318d2a38bb42d 100644
+index 4df9e7f..df9111a 100644
 --- a/crates/hp2-engine/src/particle.rs
 +++ b/crates/hp2-engine/src/particle.rs
 @@ -540,6 +540,7 @@ impl ParticleUpdateOps for LegacyParticleUpdateOps<'_> {
@@ -4281,7 +4360,7 @@ index 4df9e7f2f40a436eb19690a709bc475574cecc28..df9111ab4f97d5bc7daa8758310318d2
      // Boxes keep each particle at a stable address; `Vec<UParticle>` would move them.
      #[allow(clippy::vec_box, reason = "stable addresses like std::list nodes")]
 diff --git a/crates/hp2-engine/src/particle_fx.rs b/crates/hp2-engine/src/particle_fx.rs
-index 055acc61953f80b4c7fd7a903bae5566ef5e1a2d..4b9218011a818ba5e2b86716b8c2932aee621700 100644
+index 055acc6..4b92180 100644
 --- a/crates/hp2-engine/src/particle_fx.rs
 +++ b/crates/hp2-engine/src/particle_fx.rs
 @@ -1827,6 +1827,17 @@ pub unsafe fn get_render_bounding_box(
@@ -4316,7 +4395,7 @@ index 055acc61953f80b4c7fd7a903bae5566ef5e1a2d..4b9218011a818ba5e2b86716b8c2932a
                  *out = if ok && !(*fx).particle_list.is_null() {
                      box_get_coords(&world_box(svc, (*fx).particle_list)?)
 diff --git a/crates/hp2-engine/src/particle_fx_owner.rs b/crates/hp2-engine/src/particle_fx_owner.rs
-index ecf11ae99e5b0939a85b88e4f80286b812256b13..60eb127ac35b3f32bfbee3056e662a41f314d734 100644
+index ecf11ae..60eb127 100644
 --- a/crates/hp2-engine/src/particle_fx_owner.rs
 +++ b/crates/hp2-engine/src/particle_fx_owner.rs
 @@ -5,6 +5,9 @@ use hp2_abi::{FCoords, FPlane, FVector, engine::generated::{AActor, ALevelInfo,
@@ -4545,7 +4624,7 @@ index ecf11ae99e5b0939a85b88e4f80286b812256b13..60eb127ac35b3f32bfbee3056e662a41
      Ok(unsafe { out.assume_init() })
  }
 diff --git a/crates/hp2-engine/src/particle_list_owner.rs b/crates/hp2-engine/src/particle_list_owner.rs
-index e67999446a965456fed826fe26555dc06498b174..00337858a5efb9e5cfadeb40b6416ec1db64372d 100644
+index e679994..0033785 100644
 --- a/crates/hp2-engine/src/particle_list_owner.rs
 +++ b/crates/hp2-engine/src/particle_list_owner.rs
 @@ -17,6 +17,8 @@ const OBJECT_OPS: ClassOps = NativeRecordKind::Object.operations();
@@ -4586,7 +4665,7 @@ index e67999446a965456fed826fe26555dc06498b174..00337858a5efb9e5cfadeb40b6416ec1
      // SAFETY: the owner map admits only compiler-sized canonical particle lists.
      unsafe { ptr::addr_of_mut!((*list.cast::<UParticleList>()).world_box).write_unaligned(bounds); }
 diff --git a/crates/hp2-engine/src/physic/dispatch.rs b/crates/hp2-engine/src/physic/dispatch.rs
-index f8fdeadc56d0e35f21ade899e8a74c1194420629..0889c4c09df5f732a4369bc708aae2c3f5780998 100644
+index f8fdead..0889c4c 100644
 --- a/crates/hp2-engine/src/physic/dispatch.rs
 +++ b/crates/hp2-engine/src/physic/dispatch.rs
 @@ -748,6 +748,18 @@ pub unsafe fn perform_physics_pawn(
@@ -4621,7 +4700,7 @@ index f8fdeadc56d0e35f21ade899e8a74c1194420629..0889c4c09df5f732a4369bc708aae2c3
              // rotate
              let physics = (*actor).physics;
 diff --git a/crates/hp2-engine/src/physic/walk.rs b/crates/hp2-engine/src/physic/walk.rs
-index 7a529a0c118f59b2ce055445d85d7df94b2bfb72..5bce11b26f01484781c1682c8605d17f4b0a630b 100644
+index 7a529a0..5bce11b 100644
 --- a/crates/hp2-engine/src/physic/walk.rs
 +++ b/crates/hp2-engine/src/physic/walk.rs
 @@ -156,10 +156,44 @@ pub unsafe fn predict(
@@ -4763,7 +4842,7 @@ index 7a529a0c118f59b2ce055445d85d7df94b2bfb72..5bce11b26f01484781c1682c8605d17f
 +    }
 +}
 diff --git a/crates/hp2-engine/src/platform_owner.rs b/crates/hp2-engine/src/platform_owner.rs
-index 04caa0033513ba3451a6a8bfc63794583f118040..de3eab673e6e8a58e10e77a6d470afebe7ebd449 100644
+index 04caa00..de3eab6 100644
 --- a/crates/hp2-engine/src/platform_owner.rs
 +++ b/crates/hp2-engine/src/platform_owner.rs
 @@ -1066,6 +1066,40 @@ pub unsafe fn open_viewport_window(
@@ -4808,7 +4887,7 @@ index 04caa0033513ba3451a6a8bfc63794583f118040..de3eab673e6e8a58e10e77a6d470afeb
          if start_fullscreen && !desktop {
              let x = unsafe { ptr::addr_of!((*client).base.fullscreen_viewport_x).read_unaligned() };
 diff --git a/crates/hp2-engine/src/render_actor_dynamic_owner.rs b/crates/hp2-engine/src/render_actor_dynamic_owner.rs
-index 53954e348b5b91ddab437c2848898b40afcf809e..a108260f62f9e4fb77f41482e80f47547927e5f1 100644
+index 53954e3..a108260 100644
 --- a/crates/hp2-engine/src/render_actor_dynamic_owner.rs
 +++ b/crates/hp2-engine/src/render_actor_dynamic_owner.rs
 @@ -1041,6 +1041,11 @@ fn update_dynamic_shadow(
@@ -4824,7 +4903,7 @@ index 53954e348b5b91ddab437c2848898b40afcf809e..a108260f62f9e4fb77f41482e80f4754
      let view = unsafe { ptr::addr_of!((*viewport).actor).read_unaligned().cast::<APlayerPawn>() };
      let perspective = !matches!(unsafe { (*view).rend_map }, 13 | 14 | 15);
 diff --git a/crates/hp2-engine/src/render_actor_lod_provider.rs b/crates/hp2-engine/src/render_actor_lod_provider.rs
-index d6e331cf9d774bbb20e94687c57f994c9a37a2de..8e06c62c22436362231439323aebee3fd8ffe2bf 100644
+index d6e331c..8e06c62 100644
 --- a/crates/hp2-engine/src/render_actor_lod_provider.rs
 +++ b/crates/hp2-engine/src/render_actor_lod_provider.rs
 @@ -65,6 +65,38 @@ fn trace_coords(hash: &mut u64, value: &FCoords) {
@@ -4966,7 +5045,7 @@ index d6e331cf9d774bbb20e94687c57f994c9a37a2de..8e06c62c22436362231439323aebee3f
  pub(crate) unsafe fn skeletal_root_movement(
      access: CoreAccess<'_>,
 diff --git a/crates/hp2-engine/src/render_actor_mesh_owner.rs b/crates/hp2-engine/src/render_actor_mesh_owner.rs
-index 275bfeab965866970ba247ed37476687bbc24794..d7b006ef38f39a5935ffacdade77c9b6778dd0e1 100644
+index 275bfea..d7b006e 100644
 --- a/crates/hp2-engine/src/render_actor_mesh_owner.rs
 +++ b/crates/hp2-engine/src/render_actor_mesh_owner.rs
 @@ -4,6 +4,8 @@ mod render_actor_mesh_provider;
@@ -4979,7 +5058,7 @@ index 275bfeab965866970ba247ed37476687bbc24794..d7b006ef38f39a5935ffacdade77c9b6
  pub(crate) use render_actor_lod_provider::{
      skeletal_adjust_root_movement, skeletal_bone_coords, skeletal_root_movement,
 diff --git a/crates/hp2-engine/src/render_actor_owner.rs b/crates/hp2-engine/src/render_actor_owner.rs
-index b1bde0ff57594cb2eff1936d47243c67eb729cb0..7b0ebf7977a856f05ae2a1357526708256d355f5 100644
+index b1bde0f..7b0ebf7 100644
 --- a/crates/hp2-engine/src/render_actor_owner.rs
 +++ b/crates/hp2-engine/src/render_actor_owner.rs
 @@ -10,6 +10,35 @@ mod dynamic;
@@ -5019,7 +5098,7 @@ index b1bde0ff57594cb2eff1936d47243c67eb729cb0..7b0ebf7977a856f05ae2a13575267082
  ///
  /// # Safety
 diff --git a/crates/hp2-engine/src/render_actor_particle_provider.rs b/crates/hp2-engine/src/render_actor_particle_provider.rs
-index 9cf80092f365ea49bc528dc6fda48a26f2a6377c..6237d05bd68bb126aab84c2905c39c7d813d752f 100644
+index 9cf8009..6237d05 100644
 --- a/crates/hp2-engine/src/render_actor_particle_provider.rs
 +++ b/crates/hp2-engine/src/render_actor_particle_provider.rs
 @@ -32,6 +32,8 @@ struct CoreParticleOps<'a> {
@@ -5124,7 +5203,7 @@ index 9cf80092f365ea49bc528dc6fda48a26f2a6377c..6237d05bd68bb126aab84c2905c39c7d
          info: RefCell::new(unsafe { std::mem::zeroed() }),
          locked: Cell::new(false),
 diff --git a/crates/hp2-engine/src/render_actor_sprite_owner.rs b/crates/hp2-engine/src/render_actor_sprite_owner.rs
-index 60fd26ba7b8af2d476b4ab4d9d386197cb08294f..8ff8c8680f201ec2be89b129d912256f30f94813 100644
+index 60fd26b..8ff8c86 100644
 --- a/crates/hp2-engine/src/render_actor_sprite_owner.rs
 +++ b/crates/hp2-engine/src/render_actor_sprite_owner.rs
 @@ -25,6 +25,8 @@ struct CoreActorSpriteOps<'a> {
@@ -5199,7 +5278,7 @@ index 60fd26ba7b8af2d476b4ab4d9d386197cb08294f..8ff8c8680f201ec2be89b129d912256f
              sprite: ptr::addr_of_mut!(sprite), error: RefCell::new(None),
              poly_scope: RefCell::new(0), editor_hack: RefCell::new(0),
 diff --git a/crates/hp2-engine/src/render_corona_owner.rs b/crates/hp2-engine/src/render_corona_owner.rs
-index 9359ca3d5d9ca4a2bc327c69e8c0ecedebe6e406..e4b8ccefb3346b3899e185bb04eb6506adcaa24c 100644
+index 9359ca3..e4b8cce 100644
 --- a/crates/hp2-engine/src/render_corona_owner.rs
 +++ b/crates/hp2-engine/src/render_corona_owner.rs
 @@ -191,7 +191,14 @@ impl<'a> CoronaState<'a> {
@@ -5219,7 +5298,7 @@ index 9359ca3d5d9ca4a2bc327c69e8c0ecedebe6e406..e4b8ccefb3346b3899e185bb04eb6506
              1 => {
                  let class = self.access.native_class("Engine.PlayerPawn")?;
 diff --git a/crates/hp2-engine/src/render_device_owner.rs b/crates/hp2-engine/src/render_device_owner.rs
-index 344090aadea86086e7fc84dce995f344914aac3f..780253447971d18d9cc742989636b0aa8a0c3b89 100644
+index 344090a..7802534 100644
 --- a/crates/hp2-engine/src/render_device_owner.rs
 +++ b/crates/hp2-engine/src/render_device_owner.rs
 @@ -1107,7 +1107,12 @@ pub unsafe fn read_pixels(
@@ -5307,7 +5386,7 @@ index 344090aadea86086e7fc84dce995f344914aac3f..780253447971d18d9cc742989636b0aa
                      created, &mut resources.loop_state, width.max(1) as u32, height.max(1) as u32,
                      self.screen_clear,
 diff --git a/crates/hp2-engine/src/render_device_owner/content_texture_tests.rs b/crates/hp2-engine/src/render_device_owner/content_texture_tests.rs
-index bed3228791d1cce9c66603c16daaf6773d10e999..6e9087014671e59b0ae2d9f51b3e47cf9be036ae 100644
+index bed3228..6e90870 100644
 --- a/crates/hp2-engine/src/render_device_owner/content_texture_tests.rs
 +++ b/crates/hp2-engine/src/render_device_owner/content_texture_tests.rs
 @@ -96,33 +96,7 @@ fn retail_content_texture_reaches_gpu() {
@@ -5477,7 +5556,7 @@ index bed3228791d1cce9c66603c16daaf6773d10e999..6e9087014671e59b0ae2d9f51b3e47cf
 +    owner.shutdown().unwrap();
 +}
 diff --git a/crates/hp2-engine/src/render_owner.rs b/crates/hp2-engine/src/render_owner.rs
-index 9351ce489c5e1ffa3e12ef557ee98f18c35c848a..1edd007459b6e7ada391c0eea6f1aafb2153b082 100644
+index 9351ce4..1edd007 100644
 --- a/crates/hp2-engine/src/render_owner.rs
 +++ b/crates/hp2-engine/src/render_owner.rs
 @@ -1259,6 +1259,11 @@ pub(crate) unsafe fn pre_render(
@@ -5493,7 +5572,7 @@ index 9351ce489c5e1ffa3e12ef557ee98f18c35c848a..1edd007459b6e7ada391c0eea6f1aafb
                  let mut frand = || access.rand_range_float(0.0, 1.0);
                  let mut last_ticks = graph.random_last_ticks.get();
 diff --git a/crates/hp2-engine/src/render_scene_draw_owner.rs b/crates/hp2-engine/src/render_scene_draw_owner.rs
-index 057cad00ab0e9d7798da6eb9b5bbe0ad488d3415..40dba91aa9c06e16304cb536d9947fc41311c9d4 100644
+index 057cad0..40dba91 100644
 --- a/crates/hp2-engine/src/render_scene_draw_owner.rs
 +++ b/crates/hp2-engine/src/render_scene_draw_owner.rs
 @@ -46,7 +46,30 @@ pub(crate) unsafe fn draw_frame(
@@ -5590,7 +5669,7 @@ index 057cad00ab0e9d7798da6eb9b5bbe0ad488d3415..40dba91aa9c06e16304cb536d9947fc4
                  let index = usize::try_from((*frame).zone_number)
                      .ok()
 diff --git a/crates/hp2-engine/src/render_stats_owner.rs b/crates/hp2-engine/src/render_stats_owner.rs
-index 9460bb64625170adc64633f5ce5bb165eb1ae87b..2ee1dacfc17bf4fcc6a63bf585259ea6449e3aa8 100644
+index 9460bb6..2ee1dac 100644
 --- a/crates/hp2-engine/src/render_stats_owner.rs
 +++ b/crates/hp2-engine/src/render_stats_owner.rs
 @@ -58,19 +58,23 @@ pub(super) unsafe fn draw_stats(
@@ -5631,7 +5710,7 @@ index 9460bb64625170adc64633f5ce5bb165eb1ae87b..2ee1dacfc17bf4fcc6a63bf585259ea6
      let flags = hp2_render::stats_presentation::RenderStatsPresentationState {
          fps: unsafe { ptr::addr_of!((*render).fps_stats).read_unaligned() != 0 },
 diff --git a/crates/hp2-engine/src/render_world_owner.rs b/crates/hp2-engine/src/render_world_owner.rs
-index 73e38f6d8a0149617c24c1af4ca237a3852aea22..aeb16f3993aadba97535bf1049e2cefd12928697 100644
+index 73e38f6..aeb16f3 100644
 --- a/crates/hp2-engine/src/render_world_owner.rs
 +++ b/crates/hp2-engine/src/render_world_owner.rs
 @@ -5,7 +5,7 @@ use hp2_abi::engine::generated::{AActor, ALevelInfo, APlayerPawn, FSceneNode, UC
@@ -5748,7 +5827,7 @@ index 73e38f6d8a0149617c24c1af4ca237a3852aea22..aeb16f3993aadba97535bf1049e2cefd
  
      unsafe fn mover_debug_enabled(&mut self) -> RuntimeResult<bool> {
 diff --git a/crates/hp2-engine/src/script_console_owner.rs b/crates/hp2-engine/src/script_console_owner.rs
-index c7a996878e069b2e55934bdc4e728702e596ad00..c7cf65e989ced63b9926cab56c6f3d5a3b754562 100644
+index c7a9968..c7cf65e 100644
 --- a/crates/hp2-engine/src/script_console_owner.rs
 +++ b/crates/hp2-engine/src/script_console_owner.rs
 @@ -235,10 +235,56 @@ impl crate::pawn_native_files::ConsoleCommandOps for PlayerConsole<'_, '_, '_> {
@@ -5809,7 +5888,7 @@ index c7a996878e069b2e55934bdc4e728702e596ad00..c7cf65e989ced63b9926cab56c6f3d5a
          crate::pawn_native_files::console_command_with(&mut ops, pawn)
      }) }
 diff --git a/crates/hp2-engine/src/script_layout.rs b/crates/hp2-engine/src/script_layout.rs
-index 8d86a318eeff5dc9fb01e1c2b418f268918482d3..707dec1065df49c80c428630331893f827006cfa 100644
+index 8d86a31..707dec1 100644
 --- a/crates/hp2-engine/src/script_layout.rs
 +++ b/crates/hp2-engine/src/script_layout.rs
 @@ -162,6 +162,7 @@ fn visit_loaded_classes(
@@ -5914,7 +5993,7 @@ index 8d86a318eeff5dc9fb01e1c2b418f268918482d3..707dec1065df49c80c428630331893f8
                  LayoutVisit::Class(item, class) => {
                      if !first { json_write!(&mut writer, ","); }
 diff --git a/crates/hp2-engine/src/sound_owner.rs b/crates/hp2-engine/src/sound_owner.rs
-index 993628bfb91bda826f14a2221e6de69d42cb04d9..02e2041230e7efca7efded21e8559f19da28f11d 100644
+index 993628b..02e2041 100644
 --- a/crates/hp2-engine/src/sound_owner.rs
 +++ b/crates/hp2-engine/src/sound_owner.rs
 @@ -26,6 +26,76 @@ const SOUND: ClassOps = {
@@ -6061,7 +6140,7 @@ index 993628bfb91bda826f14a2221e6de69d42cb04d9..02e2041230e7efca7efded21e8559f19
          if sound.is_null() {
              return Err(error("Canonical Sound data has no owner"));
 diff --git a/crates/hp2-engine/src/texture_image_owner.rs b/crates/hp2-engine/src/texture_image_owner.rs
-index a2fb461993f80b2d5c843acb0451a1875e0e60a1..d72f38ccb1e7e7db59ad73b0ffd92fc52ae7566c 100644
+index a2fb461..d72f38c 100644
 --- a/crates/hp2-engine/src/texture_image_owner.rs
 +++ b/crates/hp2-engine/src/texture_image_owner.rs
 @@ -85,6 +85,10 @@ fn path_from_string(access: CoreAccess<'_>, value: *const TArrayRaw) -> RuntimeR
@@ -6076,7 +6155,7 @@ index a2fb461993f80b2d5c843acb0451a1875e0e60a1..d72f38ccb1e7e7db59ad73b0ffd92fc5
      Ok(if path.is_absolute() {
          path
 diff --git a/crates/hp2-engine/src/url_owner.rs b/crates/hp2-engine/src/url_owner.rs
-index 9527837b9e1b446ae8126330beac734500caddc6..955a90d865f8609c6053a12ba96b7ea344a2c8e4 100644
+index 9527837..955a90d 100644
 --- a/crates/hp2-engine/src/url_owner.rs
 +++ b/crates/hp2-engine/src/url_owner.rs
 @@ -675,7 +675,7 @@ unsafe fn fstring_data(value: *mut TArrayRaw) -> usize {
@@ -6089,7 +6168,7 @@ index 9527837b9e1b446ae8126330beac734500caddc6..955a90d865f8609c6053a12ba96b7ea3
      if raw.num <= 1 || raw.data.is_null() { Vec::new() }
      else { unsafe { std::slice::from_raw_parts(raw.data.cast::<u32>(), raw.num as usize - 1) }.to_vec() }
 diff --git a/crates/hp2-engine/src/wind.rs b/crates/hp2-engine/src/wind.rs
-index 49f35e995ce22c3bacc211f01107f9b944729c0c..adef247af472132bd85ca628b83b4462c79f0199 100644
+index 49f35e9..adef247 100644
 --- a/crates/hp2-engine/src/wind.rs
 +++ b/crates/hp2-engine/src/wind.rs
 @@ -26,6 +26,7 @@ const SPATIAL_FLUC: f32 = 1.0;
@@ -6101,7 +6180,7 @@ index 49f35e995ce22c3bacc211f01107f9b944729c0c..adef247af472132bd85ca628b83b4462
      table: [u8; 256],
      initialized: u8,
 diff --git a/crates/hp2-engine/src/wind_owner.rs b/crates/hp2-engine/src/wind_owner.rs
-index 452eb30627897aab13b92b51eac58b1cf402549d..502c189f633ee5cbdd3e436a88c7acdab5dbfef8 100644
+index 452eb30..502c189 100644
 --- a/crates/hp2-engine/src/wind_owner.rs
 +++ b/crates/hp2-engine/src/wind_owner.rs
 @@ -97,14 +97,26 @@ pub unsafe fn get_wind(
@@ -6164,7 +6243,7 @@ index 452eb30627897aab13b92b51eac58b1cf402549d..502c189f633ee5cbdd3e436a88c7acda
  ///
  /// # Safety
 diff --git a/crates/hp2-engine/tests/console_ini_retail_numeric_enum.rs b/crates/hp2-engine/tests/console_ini_retail_numeric_enum.rs
-index 7c7eb30f433a60206b4c8874d6994120f5cda082..7f88b51f90dfae32fa81d8e4400a607627e886bf 100644
+index 7c7eb30..7f88b51 100644
 --- a/crates/hp2-engine/tests/console_ini_retail_numeric_enum.rs
 +++ b/crates/hp2-engine/tests/console_ini_retail_numeric_enum.rs
 @@ -13,7 +13,7 @@ fn retail_menu_numeric_enum_values_use_loaded_vm_and_survive_reload() {
@@ -6188,7 +6267,7 @@ index 7c7eb30f433a60206b4c8874d6994120f5cda082..7f88b51f90dfae32fa81d8e4400a6076
      }
      second.shutdown().unwrap();
 diff --git a/crates/hp2-engine/tests/console_ini_retail_restart.rs b/crates/hp2-engine/tests/console_ini_retail_restart.rs
-index b4c414ce3ca36c05ccf61fa74b1cc0ef66bd4be3..b74eb060f2feb3c26789bef72adb22d889e7b2f1 100644
+index b4c414c..b74eb06 100644
 --- a/crates/hp2-engine/tests/console_ini_retail_restart.rs
 +++ b/crates/hp2-engine/tests/console_ini_retail_restart.rs
 @@ -47,15 +47,15 @@ fn all_six_retail_menu_controls_survive_new_owner_and_package_reload() {
@@ -6211,7 +6290,7 @@ index b4c414ce3ca36c05ccf61fa74b1cc0ef66bd4be3..b74eb060f2feb3c26789bef72adb22d8
          let name = access.intern_str(key, FindName::Find).unwrap();
          let property = unsafe { access.find_field(harry.cast(), name, access.native_class("Core.Property").unwrap()).cast::<UProperty>() };
 diff --git a/crates/hp2-engine/tests/console_ini_transactional_runtime.rs b/crates/hp2-engine/tests/console_ini_transactional_runtime.rs
-index f2a39389599676000e0989f18bc4a76f7dfc1cb4..12a6a05cd15732d8c9b32626f4195b04f6d767a2 100644
+index f2a3938..12a6a05 100644
 --- a/crates/hp2-engine/tests/console_ini_transactional_runtime.rs
 +++ b/crates/hp2-engine/tests/console_ini_transactional_runtime.rs
 @@ -24,8 +24,8 @@ fn runtime_transactional_actor_accepts_stock_menu_command_without_manager() {
@@ -6235,7 +6314,7 @@ index f2a39389599676000e0989f18bc4a76f7dfc1cb4..12a6a05cd15732d8c9b32626f4195b04
      assert_eq!(unsafe { address.cast::<u32>().read_unaligned() } & mask, 0, "live actor changed after failed preflight");
      access.set_transactions(None);
 diff --git a/crates/hp2-game/Cargo.toml b/crates/hp2-game/Cargo.toml
-index 7fd5d6abe938911e55d19f50c039f81eeb251b34..0aecfb1b662c35e46c429336efb6d188f1179e65 100644
+index 7fd5d6a..0aecfb1 100644
 --- a/crates/hp2-game/Cargo.toml
 +++ b/crates/hp2-game/Cargo.toml
 @@ -9,10 +9,15 @@ publish.workspace = true
@@ -6256,7 +6335,7 @@ index 7fd5d6abe938911e55d19f50c039f81eeb251b34..0aecfb1b662c35e46c429336efb6d188
  hp2-platform = { workspace = true, features = ["native-window"] }
  hp2-wgpu.workspace = true
 diff --git a/crates/hp2-game/src/boot_services.rs b/crates/hp2-game/src/boot_services.rs
-index 3bafe8510c1276ceb1d3b51a171c49000240f468..2d22c558b0f3f0fa60ec2070dd2ebd1a587df27b 100644
+index 3bafe85..2d22c55 100644
 --- a/crates/hp2-game/src/boot_services.rs
 +++ b/crates/hp2-game/src/boot_services.rs
 @@ -10,6 +10,11 @@ use std::{ffi::c_void, fs, io::Write, path::PathBuf, ptr};
@@ -6469,7 +6548,7 @@ index 3bafe8510c1276ceb1d3b51a171c49000240f468..2d22c558b0f3f0fa60ec2070dd2ebd1a
          access,
          failure: None,
 diff --git a/crates/hp2-game/src/main.rs b/crates/hp2-game/src/main.rs
-index 275c18544f1179a647c1cbc05aa02438eb04485e..395ddad5adc18e11a42be1c61b037ef5c7b487fe 100644
+index 275c185..395ddad 100644
 --- a/crates/hp2-game/src/main.rs
 +++ b/crates/hp2-game/src/main.rs
 @@ -1,3 +1,6 @@
@@ -6502,7 +6581,7 @@ index 275c18544f1179a647c1cbc05aa02438eb04485e..395ddad5adc18e11a42be1c61b037ef5
      };
      let mut host = Box::new(BootHost::new(args));
 diff --git a/crates/hp2-game/src/main_loop_services.rs b/crates/hp2-game/src/main_loop_services.rs
-index d39af577d0f7f8e64eff02dcfea62ac4f174e8a1..5c800a197326e369a9d7ce0a7cca12b5a8156284 100644
+index d39af57..5c800a1 100644
 --- a/crates/hp2-game/src/main_loop_services.rs
 +++ b/crates/hp2-game/src/main_loop_services.rs
 @@ -18,6 +18,8 @@ struct Context {
@@ -6617,7 +6696,7 @@ index d39af577d0f7f8e64eff02dcfea62ac4f174e8a1..5c800a197326e369a9d7ce0a7cca12b5
              unsafe {
                  hp2_core::unix_clock::sleep(delay);
 diff --git a/crates/hp2-platform/Cargo.toml b/crates/hp2-platform/Cargo.toml
-index ba85959bb826b1c8fa110bc591eea65e45e32c32..191dac9ed953ab4010da7fe83e350de5b9110ea0 100644
+index ba85959..191dac9 100644
 --- a/crates/hp2-platform/Cargo.toml
 +++ b/crates/hp2-platform/Cargo.toml
 @@ -9,6 +9,7 @@ publish.workspace = true
@@ -6629,7 +6708,7 @@ index ba85959bb826b1c8fa110bc591eea65e45e32c32..191dac9ed953ab4010da7fe83e350de5
  
  [dependencies]
 diff --git a/crates/hp2-platform/src/crash_reporter.rs b/crates/hp2-platform/src/crash_reporter.rs
-index 4e9209d6d38c48e1af762a478986231e677daf3c..2de498c1839069eefb0fa1d6aae426bbb0dd117e 100644
+index 4e9209d..2de498c 100644
 --- a/crates/hp2-platform/src/crash_reporter.rs
 +++ b/crates/hp2-platform/src/crash_reporter.rs
 @@ -41,6 +41,9 @@ const REPORT_PATH_CAPACITY: usize = 1152;
@@ -6643,7 +6722,7 @@ index 4e9209d6d38c48e1af762a478986231e677daf3c..2de498c1839069eefb0fa1d6aae426bb
  const WATCHED_SIGNALS: [c_int; 5] = [
      libc::SIGSEGV,
 diff --git a/crates/hp2-platform/src/crash_reporter/log.rs b/crates/hp2-platform/src/crash_reporter/log.rs
-index 479abcb3bf3506fdb545874113b524edbf1b7603..77178248b18383c444c31a028d9b3967d6bc0095 100644
+index 479abcb..7717824 100644
 --- a/crates/hp2-platform/src/crash_reporter/log.rs
 +++ b/crates/hp2-platform/src/crash_reporter/log.rs
 @@ -3,8 +3,8 @@
@@ -6758,7 +6837,7 @@ index 479abcb3bf3506fdb545874113b524edbf1b7603..77178248b18383c444c31a028d9b3967
              "reason: crash.signal",
              "message: fatal signal 11 (SIGSEGV)",
 diff --git a/crates/hp2-platform/src/window_lifecycle.rs b/crates/hp2-platform/src/window_lifecycle.rs
-index a891d92d5ca17016a061cbf347427f13a0a4ef4f..1e25283e81a35aa442f0bdd16c0e0d9e77c4340e 100644
+index a891d92..1e25283 100644
 --- a/crates/hp2-platform/src/window_lifecycle.rs
 +++ b/crates/hp2-platform/src/window_lifecycle.rs
 @@ -57,7 +57,8 @@ pub fn create_window(width: i32, height: i32, flags: u32) -> *mut NativeWindow {
@@ -6772,7 +6851,7 @@ index a891d92d5ca17016a061cbf347427f13a0a4ef4f..1e25283e81a35aa442f0bdd16c0e0d9e
  #[cfg(feature = "native-window")]
  pub fn create_launcher_window(title: &std::ffi::CStr, width: i32, height: i32) -> *mut NativeWindow {
 diff --git a/crates/hp2-render/src/scene_pipeline.rs b/crates/hp2-render/src/scene_pipeline.rs
-index d0aa4fec8896fdae380780f10bde776935a6ae97..eb02e5dd04bcc2914529c35c6093ee5cba27b1d3 100644
+index d0aa4fe..eb02e5d 100644
 --- a/crates/hp2-render/src/scene_pipeline.rs
 +++ b/crates/hp2-render/src/scene_pipeline.rs
 @@ -2759,6 +2759,25 @@ pub mod helper_frames {
@@ -6861,7 +6940,7 @@ index d0aa4fec8896fdae380780f10bde776935a6ae97..eb02e5dd04bcc2914529c35c6093ee5c
      /// Native ABI adapter for the shared complete scene draw policy.
      ///
 diff --git a/crates/hp2-wgpu/src/lib.rs b/crates/hp2-wgpu/src/lib.rs
-index 8a8685f52f5ad2163326e57d1d37d5a99b998fec..62a87cf11bfa81d93cbe27cf4dcd18dd1883924f 100644
+index 8a8685f..62a87cf 100644
 --- a/crates/hp2-wgpu/src/lib.rs
 +++ b/crates/hp2-wgpu/src/lib.rs
 @@ -292,6 +292,13 @@ pub struct CreatedDevice {

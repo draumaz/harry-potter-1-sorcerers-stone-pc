@@ -79,6 +79,11 @@ def resume(binary, root, path):
 
         output = fifth_book(binary, root, files)
         end = "mirror"
+    elif stage == "mirror":
+        from Hp1Vault import cloak_exit
+
+        output = cloak_exit(binary, root, files)
+        end = "fluffy"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())

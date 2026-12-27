@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot now reaches the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, then cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -9376,6 +9376,69 @@ See Testing/HP2/plan-baseline/Artifacts/mirror-control.log and
 hp1_campaign_resume/Artifacts/{startup-xvbnct_s,checkpoint-nvnt3law}
 under that build. The run starts at the fourth book.
 
+## Table collision and cloak exit
+
+From the fifth cloak book, `Tests/Hp1Weights.py` moves all four
+counterweights and triggers the distraction vase across the room. On
+the prior player `51ce8423`, `hp1_weights` passed in 359.90 s
+(`out/hp1-thorn/Testing/HP2/plan-baseline/Artifacts/weights-control.log`),
+but `hp1_table_collision` failed in 377.96 s (`startup-jau2h_gg`,
+`out/hp1-raven/Testing/HP2/plan-baseline/Artifacts/table-before-control.log`)
+because the spell hit `save0.Target6` instead of `save0.spellTrigger14`.
+HP1 can place a skeletal prop's pivot completely above its mesh, causing
+symmetric collision bounds to enclose empty space above the table.
+
+In `crates/hp2-engine/src/collision_owner.rs`, `hp1_shape_bounds` now
+traces the scaled local box for HP1 `CT_SHAPE` skeletal meshes whose
+`max.z < 0.0`, and `can_snapshot_line_cells` enables sparse line-cell
+snapshotting for the HP1 reference path (callbacks remain after the
+trace). `Tests/Hp1Potions.py` maps `HarryL0` to `hub5.harryl502`,
+`Tests/Hp1Vault.py` verifies the cloak exit, card trade, lift and
+travel save into `Lev5_fluffy`, and `Tests/Hp1Resume.py` registers the
+`mirror` -> `fluffy` segment. `Build/CMake/HP2Targets.cmake` registers
+`hp1_weights`, `hp1_table_collision` and `hp1_cloak_exit`.
+
+Intermediate compatibility checks caught a chest-drop regression
+(`out/hp1-raven/Testing/HP2/plan-baseline/Artifacts/table-compat-control.log`,
+`hp1_chest_collision` failed in 67.35 s) and two `hp1_table_collision`
+failures (`table-after-control.log` on `02324043`, 321.41 s;
+`top-plate-control.log` on `22742689`, 365.22 s). On the final player
+`out/hp1-oak/hp1-reference/release/hp2_game_rust`
+(SHA-256 `46d8fa712972e22ec90b1c1a9b6087c538e584757ad99bf5eac9cb2e1990c9d5`,
+129,567,056 bytes; Linux x86-64, experimental `data-hp1`, 640×480 at
+60 Hz with offline audio), the following passed:
+
+| Test | Tree | Time | Notes |
+| --- | --- | ---: | --- |
+| `hp1_chest_collision` | `out/hp1-raven` | 73.91 s | `oak-compat-control.log` |
+| `hp1_bookshelf` | `out/hp1-raven` | 92.33 s | `oak-compat-control.log` |
+| `hp1_mover_resume` | `out/hp1-raven` | 67.65 s | `oak-compat-control.log` |
+| `hp1_spell` | `out/hp1-raven` | 20.37 s | `oak-compat-control.log` |
+| `hp1_save_roundtrip` | `out/hp1-raven` | 24.23 s | `oak-compat-control.log` |
+| `hp1_weights` | `out/hp1-raven` | 710.39 s | Includes ~5 min external pause; `plategate-control.log` |
+| `hp1_table_collision` | `out/hp1-oak` | 714.38 s | Includes ~5 min external pause; `vasegate-control.log` |
+| `hp1_cloak_exit` | `out/hp1-arch` | 868.17 s | Includes ~5 min external pause; `cloak-exit-control.log` |
+| `engine_actcol_contracts` | `out/linux-x64` | 0.88 s | data-none |
+| `engine_physic_dispatch_contracts` | `out/linux-x64` | 0.42 s | data-none |
+
+`engine_world_collision_contracts` (`out/linux-x64`, 0.82 s) failed
+with the same 104 `skeletal_scene` ULP mismatches (108 extracted lines
+byte-identical to the untouched `1f8aa95` baseline).
+
+`hp1_cloak_exit` produced validated `fluffy` checkpoint
+`out/hp1-arch/Testing/HP2/hp1_cloak_exit/Artifacts/checkpoint-gjgqk_in/checkpoint.json`
+(`Save0.usa` 2,333,427 bytes, SHA-256 `757fbf09961800ceefb94dae219976fbeee0a1fa90a5d8cd3d9f5c2575e8fa4f`;
+`GameSaveInfo0` 29 bytes, SHA-256 `7094f817f9a662ae40d1d88556f05feab2d4f9100382c789e63acb1194524692`),
+matching title-menu probe `classnext234` byte for byte. On the stripped
+copy `out/hp1-elm/bin/hp2_game_rust` (24,564,392 bytes, SHA-256
+`90123daa2fc9981295e1bfa33b4123448732d3a9f2121c68b9c32b5403df3c1f`),
+`hp1_smoke` passed in 41.89 s (`desktop-coverage-control.log`). The
+paused `hp1_extended_smoke` run hit a pause-induced `process.timeout`
+on `Lev3_Lumos` (all 5 maps presented 120/120 frames, zero occluded;
+preserved in `out/hp1-elm/Testing/HP2/plan-baseline/Artifacts/desktop-coverage-control.log`).
+An unpaused rerun of `hp1_extended_smoke` passed in 99.83 s
+(`out/hp1-elm/Testing/HP2/plan-baseline/Artifacts/desktop-coverage-unpaused-control.log`).
+
 ## Changed files
 
 ```text
@@ -9437,8 +9500,10 @@ Tests/Hp1Stones.py
 Tests/Hp1Systems.py
 Tests/Hp1Tower.py
 Tests/Hp1Troll.py
+Tests/Hp1Vault.py
 Tests/Hp1Vines.py
 Tests/Hp1Wall.py
+Tests/Hp1Weights.py
 Tests/NativeFreeProducerTests.py
 crates/hp2-audio/Cargo.toml
 crates/hp2-audio/src/embedded_music.rs
