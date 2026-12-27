@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves reached the [second cloak book](#second-cloak-book) and the [upper gate](#bookcase-collision) in Lev4_Sneak. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot now reaches Lev4_Sneak2 with all four ingredients. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -2210,7 +2210,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-108 of 116 data-hp1 tests have passing evidence across the recorded Linux
+109 of 117 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2272,7 +2272,8 @@ All gates retain their original acceptance levels.
 | `hp1_troll` | Interrupted during New Game replay. Segment covered all nine running jumps and the save book before the bathroom |
 | `hp1_second_match` | Interrupted during New Game replay. Segment covered bathroom victory, second campaign win and arrival in Lev4_Sneak |
 | `hp1_sneak` | Registered for New Game through the first stealth book, full replay pending |
-| `hp1_campaign_resume` | Passed second_match to sneak and sneak to stacks. Requires an explicit checkpoint. |
+| `hp1_campaign_resume` | Passed second_match to sneak, sneak to stacks and library to tower. Requires an explicit checkpoint. |
+| `hp1_library` | Passed 72 samples from the second cloak book to the third, with 14 spell targets and both save files checked. |
 | `hp1_bookshelf` | Passed through the climb and lower gate from the second cloak book. Requires an explicit checkpoint. |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
@@ -8992,6 +8993,168 @@ Additional private diagnostics are under the managed campaign artifacts,
 beet956 through beet986, classnext209 through classnext211, shelf.gdb,
 flags.gdb and shelf-dev. The gate remains experimental.
 
+## Player checks after the shelf fix
+
+The Linux x86_64 Release reference player 51ce8423 must still reject a
+mixed data root, use a separate save directory and present the three
+entry maps. These runs use US data-hp1 under Xwayland, RADV NAVI10 on the
+Radeon RX 5600M. The desktop reported 1920×1080 at 59.88 Hz.
+
+```sh
+export DISPLAY="$(systemctl --user show-environment|sed -n 's/^DISPLAY=//p')" XAUTHORITY="$(systemctl --user show-environment|sed -n 's/^XAUTHORITY=//p')"
+test -n "$DISPLAY" && test -r "$XAUTHORITY" && xdpyinfo |grep 'dimensions:' || exit 1
+b=out/hp1-thorn
+for t in hp1_data_admission hp1_save_isolation hp1_smoke
+do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || exit 1
+done
+```
+
+All three passed in 1.11, 14.18 and 43.22 s. The driver presented
+120 frames each in startup, Entry and Lev_Tut1 with zero occluded.
+See Testing/HP2/plan-baseline/Artifacts/shelf-screen-control.log and
+hp1_smoke/Artifacts/wgpu-smoke-* in that tree.
+
+I also sampled the active 640×480 library replay in classnext213.
+The work directory w was startup-app254rn under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. The PID matched
+both that working directory and the 51ce8423 executable.
+
+```sh
+perf record -e cpu-clock:u -F 333 -p "$pid" -o "$w/shelf-samples.data" -- sleep 19
+perf record -e cpu-clock:u -F 333 -p "$pid" -o "$w/shelf-steady.data" -- sleep 41
+for label in shelf-samples shelf-steady
+do
+    perf report -i "$w/$label.data" --stdio --no-children --percentage absolute --percent-limit 0.32 --sort symbol >"$w/$label.txt"
+done
+```
+
+The two CPU profiles recorded 5,769 and 10,827 samples with zero lost.
+PNG deflate spent 12.93% and 10.83% in compress_inner. Actor cleanup
+spent 2.74% and 2.76% in cleanup_destroyed_direct. I selected fewer
+screenshots for exploratory route searches. Named tests kept their
+capture requirements. These are offscreen profiling samples during
+concurrent work. They establish neither display FPS nor GPU time.
+
+## Third cloak book
+
+Continue from the second book through the library using only the
+normal title slot, movement, jumps, aiming and spells. The guard must
+respond to the lower switch. Three trips over the tilted shelf and
+the Lumos platforms must open the remaining passages. Check the actual
+tower book, stored inventory and new save pair.
+
+Tests/Hp1Library.py reuses the mover and patrol checks in Hp1Shelf.
+Build/CMake/HP2Targets.cmake registers hp1_library alongside
+hp1_bookshelf. Tests/Hp1Resume.py also recognizes same-player stacks
+checkpoints. This run checks the older producer a01777fc and runs
+the candidate 51ce8423 on the original slot. The local checkpoint
+records the candidate, manifest, source receipt and both file hashes.
+
+```sh
+b=out/hp1-thorn
+cmake -S . -B "$b" -DHP1_TEST_STACKS_CHECKPOINT="$PWD/out/hp1-flame/Testing/HP2/hp1_campaign_resume/Artifacts/checkpoint-k3to5gn6/checkpoint.json" -DHP1_TEST_STACKS_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_library$'
+```
+
+First continuous attempts classnext215 and classnext216 missed the red
+carpet. The climb finished at yaw 16,383. At step 21,724 Harry was on
+the divider at (3058, −786, 428) and the next spell missed the switch.
+A five-unit horizontal mouse turn before the jump reached yaw 16,631
+and cleared the divider. No collision or script change was needed.
+The manual diagnostics beet987 through beet1078 and title attempts
+classnext212 through classnext217 are under the managed campaign
+artifacts. Quickloads and missed spells do not qualify the route.
+
+**hp1_library passed in 478.26 s** on Linux x86_64, experimental
+data-hp1 at 640×480, 60 Hz, offline audio. In startup-s0xuv_ir,
+34,878 steps and 34,880 offscreen draws reached the third book with
+14 exact spell targets, 68 beans, three stars, 217 points and all
+four ingredients. The 72 samples matched classnext217 on actors,
+camera, audio and animation. Both save files matched byte for byte.
+Save0.usa was 3,384,818 bytes (350b2ecb2269) and GameSaveInfo0 was
+28 bytes (e5097c013dc2), with SHA-256 prefixes in parentheses.
+See out/hp1-thorn/Testing/HP2/hp1_library/Artifacts, including
+checkpoint-i6unc2hq, and plan-baseline/Artifacts/library-control.log.
+This run starts from a local second book. It does not extend the
+verified replay from New Game.
+
+## Tower and return
+
+A verified third book must lead to the next level through normal travel.
+Tests/Hp1Tower.py and Tests/Hp1Resume.py add the library to tower segment.
+No slot renaming or direct map selection is involved. The
+first joined diagnostic beet1101 started its turn during a scene.
+After waiting for player control, the first title replay classnext218
+got caught. SneakFilch7 was already turning back as the player
+passed the arch and the game reloaded the old slot. Starting earlier
+and crossing straight ahead keeps the guard at the far patrol point.
+Short diagnostics beet1080 through beet1104 are in the managed campaign
+artifacts. They include interrupted movements and manual saves.
+
+```sh
+b=out/hp1-thorn
+cpfile="$PWD/out/hp1-thorn/Testing/HP2/hp1_library/Artifacts/checkpoint-i6unc2hq/checkpoint.json"
+cmake -S . -B "$b" -DHP1_TEST_CAMPAIGN_CHECKPOINT="$cpfile"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+**hp1_campaign_resume passed in 115.14 s** with 51ce8423, Linux
+x86_64, data-hp1, 640×480 at 60 Hz with offline audio. The slot led
+through the light platforms, bridge rotation, both patrols, tower lift,
+roof and the return to Lev4_Sneak2. The lift rose from 1,184 to 2,512.
+The new world had no old slot actors in the three arrival samples.
+Control returned, the guard resumed patrol and the save held 68 beans,
+three stars, 217 points and all four ingredients. The 11,156 steps
+required 11,159 offscreen draws. All 27 actor, camera, audio and
+animation samples and both save files matched classnext219.
+Save0.usa was 6,929,046 bytes (eb9729c1b056), GameSaveInfo0 was
+29 bytes (73ec4067402e). See Testing/HP2/plan-baseline/Artifacts/tower-control.log
+and hp1_campaign_resume/Artifacts/{startup-vkns637d,checkpoint-dp074v5g}
+in the same tree. The return patrol and subsequent books remain separate.
+
+## Local Linux player
+
+For local testing I removed unused symbols from a separate copy of the
+same Release reference player. The original remains available for debug
+symbols and checkpoint identity checks. HP2 build and install targets
+stay unchanged. The copy remains outside Git.
+
+```sh
+b=out/hp1-lantern
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+mkdir -p "$d"
+test ! -e "$b/bin/hp2_game_rust"
+mkdir -p "$b/bin"
+objcopy --strip-unneeded out/hp1-thorn/hp1-reference/release/hp2_game_rust "$b/bin/hp2_game_rust"
+sha256sum "$b/bin/hp2_game_rust" | tee "$d/player.sha256"
+stat -c '%n %s' out/hp1-thorn/hp1-reference/release/hp2_game_rust "$b/bin/hp2_game_rust"
+readelf -d "$b/bin/hp2_game_rust" >"$d/dynamic.txt"
+ldd "$b/bin/hp2_game_rust" >"$d/dependencies.txt";if grep -q 'not found' "$d/dependencies.txt";then exit 1; fi
+cmake -S . -B "$b" -DCMAKE_BUILD_TYPE=Release -DHP1_REFERENCE_PLAYER="$PWD/$b/bin/hp2_game_rust" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_TEST_DXT1_GPU=ON >"$d/configure.log" 2>&1 || { tail -12 "$d/configure.log";exit 1; }
+export DISPLAY="$(systemctl --user show-environment|sed -n 's/^DISPLAY=//p')" XAUTHORITY="$(systemctl --user show-environment|sed -n 's/^XAUTHORITY=//p')"
+test -n "$DISPLAY" && test -r "$XAUTHORITY" && xdpyinfo |grep 'dimensions:' || exit 1
+for t in hp1_data_admission hp1_save_isolation hp1_smoke hp1_extended_smoke hp1_desktop_sweep
+do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || exit 1
+done
+```
+
+The file shrank from 129,568,560 to 24,564,176 bytes.
+SHA-256 `6cec326ed49fddd5da414a3bbacdf577a0bf8d5703622f5200802b01135211f5`.
+All shared libraries resolved locally. The first four tests passed in
+0.18, 10.27, 42.04 and 102.04 s. The two smoke tiers cover ten maps.
+
+**hp1_desktop_sweep passed in 612.76 s** with the separate copy.
+All 41 reports show data-hp1 and exactly 120 frames presented, zero
+occluded, zero outdated and zero other failures, a total of 4,920
+presentations on RADV NAVI10. See Testing/HP2/plan-baseline/Artifacts
+in this tree for local-binary-control.log, the hash and dependency
+reports. Per-map wgpu-smoke-report.json files are under each named
+test's Artifacts/wgpu-smoke-* directories. This measures desktop map
+startup. The file is still the experimental interpreter and depends on
+the host libraries and user-provided data. No player was published.
+
 ## Changed files
 
 ```text
@@ -9031,6 +9194,7 @@ Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
 Tests/Hp1Herbology.py
 Tests/Hp1Incendio.py
+Tests/Hp1Library.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Lumos.py
 Tests/Hp1LumosExit.py
@@ -9048,6 +9212,7 @@ Tests/Hp1Sneak.py
 Tests/Hp1Stacks.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
+Tests/Hp1Tower.py
 Tests/Hp1Troll.py
 Tests/Hp1Vines.py
 Tests/Hp1Wall.py

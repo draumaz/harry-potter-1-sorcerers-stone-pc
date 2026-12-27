@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The [bookcase is moving again](Docs/HP1_PORT_STATUS.md#bookcase-collision).** From the [second stealth book](Docs/HP1_PORT_STATUS.md#second-cloak-book), Harry can cast Flipendo, climb the tilted shelf and open the lower gate. The longest verified [New Game replay](Docs/HP1_PORT_STATUS.md#stones-from-new-game) now reaches the fourth dungeon book and recovers from defeat in 51 launches.
+**Harry can now [get past the bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) and [reach the next map](Docs/HP1_PORT_STATUS.md#tower-and-return).** From a verified campaign save, the Linux player cleared the library, climbed the tower and entered `Lev4_Sneak2` with 68 beans, 217 points and all four ingredients. The longest verified [New Game replay](Docs/HP1_PORT_STATUS.md#stones-from-new-game) reaches the fourth dungeon book and recovers from defeat in 51 launches.
 
 ### Campaign progress
 
@@ -81,8 +81,12 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [First cloak patrol](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) | Get caught, reload automatically, wait for the patrol and open the first gate. Both attempts matched all 21 checkpoints and both save files. |
 | [Second cloak patrol](Docs/HP1_PORT_STATUS.md#second-cloak-book) | Hit both switches, hide in the recess and reach the second book. All 23 checkpoints and both save files matched an independent replay. |
 | [Moving bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) | The case completes its swing after a spell hit. Climb it, grab two ledges and activate the switch across the room. |
+| [Third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) | Hit 14 spell targets, cross the Lumos platforms and open the tower door. All 72 samples and both save files matched a separate replay. |
+| [Tower and return](Docs/HP1_PORT_STATUS.md#tower-and-return) | Rotate the bridge, pass both guards and ride the tower lift. The rooftop scene hands control back in `Lev4_Sneak2`. |
 
 ### Rendering and timing
+
+The [local 24.6 MB Linux player](Docs/HP1_PORT_STATUS.md#local-linux-player) presented 120 frames in each of the 41 maps. This experimental build still requires your own game data and Linux libraries.
 
 | Check | What passed |
 | --- | --- |
@@ -112,7 +116,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[108 of 116 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[109 of 117 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -139,7 +143,7 @@ ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 env -u WAYLAND_DISPLAY out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal" -window
 ```
 
-To follow the campaign from a new game, run one of these tests in the assembled tree. Each starts with a private save directory. The long routes include the earlier sections.
+The long campaign tests start from New Game with a private save directory and include the earlier sections. The last three tests use local checkpoints. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.
 
 | CTest | Last checkpoint |
 | --- | --- |
@@ -166,15 +170,17 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_gargoyles` | [Three challenge books, recovery after death and a win against Peeves from New Game](Docs/HP1_PORT_STATUS.md#three-lumos-books-from-new-game) |
 | `hp1_lumos_exit` | [Fourth book, challenge award and travel to `Lev3_Dungeon` from New Game](Docs/HP1_PORT_STATUS.md#lumos-exit-from-new-game) |
 | `hp1_potions` | [Classroom, first ingredient and two dungeon books from New Game](Docs/HP1_PORT_STATUS.md#potions-from-new-game) |
-| `hp1_stones` | Third and fourth dungeon books and recovery after defeat, full run in progress |
-| `hp1_bark` | Second ingredient, three pressure plates and travel to `Lev3_DungeonB`, full run in progress |
-| `hp1_wall` | First two books in `Lev3_DungeonB` and the third star, full run in progress |
-| `hp1_gallery` | Third ingredient, recovery from a fall and fourth book in `Lev3_DungeonB`, full run in progress |
-| `hp1_dittany` | Last ingredient, return to the classroom and travel to `Lev3_Troll`, full run in progress |
-| `hp1_troll` | Nine jumps and the chase book, full run in progress |
-| `hp1_second_match` | Bathroom fight, second Quidditch win and first patrol in `Lev4_Sneak`, full run in progress |
-| `hp1_sneak` | First cloak patrol and book from New Game, full run pending |
-| `hp1_campaign_resume` | [Check just the next segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) using a local checkpoint. The second-match save through the first cloak book passed. |
+| `hp1_stones` | [Four dungeon books and recovery after defeat from New Game](Docs/HP1_PORT_STATUS.md#stones-from-new-game) |
+| `hp1_bark` | Second ingredient, three pressure plates and travel to `Lev3_DungeonB`, full run interrupted |
+| `hp1_wall` | First two books in `Lev3_DungeonB` and the third star, full run interrupted |
+| `hp1_gallery` | Third ingredient, recovery from a fall and fourth book in `Lev3_DungeonB`, full run interrupted |
+| `hp1_dittany` | Last ingredient, return to the classroom and travel to `Lev3_Troll`, full run interrupted |
+| `hp1_troll` | Nine jumps and the chase book, full run interrupted |
+| `hp1_second_match` | Bathroom fight, second Quidditch win and first patrol in `Lev4_Sneak`, full run interrupted |
+| `hp1_sneak` | First cloak patrol and book from New Game, full replay pending |
+| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Verified through the first two cloak books and from the third book to the next map. |
+| `hp1_bookshelf` | [Moving bookcase regression](Docs/HP1_PORT_STATUS.md#bookcase-collision) from the second cloak book |
+| `hp1_library` | [Second to third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) through the library and tower door |
 
 ```sh
 env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_potions$'

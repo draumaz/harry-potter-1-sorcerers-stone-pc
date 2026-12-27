@@ -24,6 +24,7 @@ Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
 Tests/Hp1Herbology.py
 Tests/Hp1Incendio.py
+Tests/Hp1Library.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Lumos.py
 Tests/Hp1LumosExit.py
@@ -41,6 +42,7 @@ Tests/Hp1Sneak.py
 Tests/Hp1Stacks.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
+Tests/Hp1Tower.py
 Tests/Hp1Troll.py
 Tests/Hp1Vines.py
 Tests/Hp1Wall.py
