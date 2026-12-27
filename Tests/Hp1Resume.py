@@ -74,6 +74,11 @@ def resume(binary, root, path):
 
         output = fourth_book(binary, root, files)
         end = "return_book"
+    elif stage == "return_book":
+        from Hp1Mirror import fifth_book
+
+        output = fifth_book(binary, root, files)
+        end = "mirror"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())

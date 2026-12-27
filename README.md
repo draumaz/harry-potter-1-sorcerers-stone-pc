@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**Harry can now [get past the bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) and [reach the fourth stealth book](Docs/HP1_PORT_STATUS.md#fourth-cloak-book).** From a verified campaign save, the Linux player cleared the library, climbed the tower and crossed the upper shelves in `Lev4_Sneak2` with 70 beans, 217 points and all four ingredients. The longest verified [New Game replay](Docs/HP1_PORT_STATUS.md#stones-from-new-game) reaches the fourth dungeon book and recovers from defeat in 51 launches.
+**Harry can now [get past the bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) and [reach the fifth stealth book](Docs/HP1_PORT_STATUS.md#fifth-cloak-book).** From a verified campaign save, the Linux player cleared the library, climbed the tower and returned from the mirror in `Lev4_Sneak2` with 74 beans, 217 points and all four ingredients. The longest verified [New Game replay](Docs/HP1_PORT_STATUS.md#stones-from-new-game) reaches the fourth dungeon book and recovers from defeat in 51 launches.
 
 ### Campaign progress
 
@@ -83,6 +83,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Moving bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) | The case completes its swing after a spell hit. Climb it, grab two ledges and activate the switch across the room. |
 | [Third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) | Hit 14 spell targets, cross the Lumos platforms and open the tower door. All 72 samples and both save files matched a separate replay. |
 | [Tower and return](Docs/HP1_PORT_STATUS.md#tower-and-return) | Rotate the bridge, pass both guards and ride the tower lift. The rooftop scene hands control back in `Lev4_Sneak2`. |
+| [Fifth cloak book](Docs/HP1_PORT_STATUS.md#fifth-cloak-book) | Follow the ghost across the balcony, visit the mirror and walk through the moving shelves. The new save and all 96 checkpoints matched a second run. |
 | [Fourth cloak book](Docs/HP1_PORT_STATUS.md#fourth-cloak-book) | Climb the second tilted bookcase, wait for the cat to jump and cross the upper shelves. The game saved two more beans and kept all four ingredients. |
 
 ### Rendering and timing
@@ -180,7 +181,7 @@ The long campaign tests start from New Game with a private save directory and in
 | `hp1_troll` | Nine jumps and the chase book, full run interrupted |
 | `hp1_second_match` | Bathroom fight, second Quidditch win and first patrol in `Lev4_Sneak`, full run interrupted |
 | `hp1_sneak` | First cloak patrol and book from New Game. [Interrupted](Docs/HP1_PORT_STATUS.md#interrupted-stealth-replay) on launch 31 of 64. |
-| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Verified through the first two cloak books and from the third book through the fourth. |
+| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Verified through the first two cloak books and from the third book through the fifth. |
 | `hp1_bookshelf` | [Moving bookcase regression](Docs/HP1_PORT_STATUS.md#bookcase-collision) from the second cloak book |
 | `hp1_bookshelf_timing` | [The same five casts and two ledge climbs](Docs/HP1_PORT_STATUS.md#bookcase-timing) at 30, 60 and 240 Hz. Requires `HP1_TEST_HIGH_REFRESH=ON`. |
 | `hp1_library` | [Second to third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) through the library and tower door |

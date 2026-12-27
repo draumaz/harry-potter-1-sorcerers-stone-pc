@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot now reaches the [fourth cloak book](#fourth-cloak-book) in Lev4_Sneak2 with all four ingredients. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot now reaches the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -2272,7 +2272,7 @@ All gates retain their original acceptance levels.
 | `hp1_troll` | Interrupted during New Game replay. Segment covered all nine running jumps and the save book before the bathroom |
 | `hp1_second_match` | Interrupted during New Game replay. Segment covered bathroom victory, second campaign win and arrival in Lev4_Sneak |
 | `hp1_sneak` | Interrupted in process 31 of 64. First 30 matched the hp1_stones run. No full verdict. |
-| `hp1_campaign_resume` | Passed second_match to sneak, sneak to stacks, library to tower and tower to return_book. Requires an explicit checkpoint. |
+| `hp1_campaign_resume` | Passed second_match to sneak, sneak to stacks, library to tower, tower to return_book and return_book to mirror. Requires an explicit checkpoint. |
 | `hp1_library` | Passed 72 samples from the second cloak book to the third, with 14 spell targets and both save files checked. |
 | `hp1_bookshelf` | Passed through the climb and lower gate from the second cloak book. Requires an explicit checkpoint. |
 | `hp1_bookshelf_timing` | Passed at 30, 60 and 240 Hz with 43 equal-time samples. Requires the same checkpoint and HP1_TEST_HIGH_REFRESH. |
@@ -9341,6 +9341,41 @@ the respective test's Artifacts directory. At 30 Hz each host frame
 includes two simulation updates and both draws. These are fixed-clock
 640×480 offscreen tests. For live measurements see [frame pacing](#local-player-frame-pacing).
 
+## Fifth cloak book
+
+From a return_book checkpoint, the player must clear the balcony,
+open both doors, enter and leave the mirror scene, pass the closing
+shelves and save all four ingredients in the same slot. Tests/Hp1Mirror.py
+checks the route and Tests/Hp1Resume.py issues the mirror checkpoint.
+Build/feature-gates.json, Docs/OPERATIONS.md and Docs/BEHAVIOR_MATRIX.md
+record segment evidence for the experimental profile.
+
+The classnext229 title run in the managed hp1_campaign artifacts stopped
+at the downstairs railing. At local step 29,023 Harry was at
+(2399, −3857, 940) and the spell selected a generic target. Shortening
+the right turn from 34 steps to 33 cleared the railing. In classnext230
+the spell hit spellTrigger1, both shelves opened, and the fifth book
+was gone by local step 30,010. No collision rules changed.
+
+```sh
+b=out/hp1-thorn
+cpfile="$PWD/out/hp1-thorn/Testing/HP2/hp1_campaign_resume/Artifacts/checkpoint-fc91o9ao/checkpoint.json"
+cmake -S . -B "$b" -DHP1_TEST_CAMPAIGN_CHECKPOINT="$cpfile"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+**hp1_campaign_resume passed in 348.21 s** on Linux x86_64, 51ce8423,
+US data-hp1 at 640×480 and 60 Hz with offline audio. The controller
+log records a completed CTest run despite the outer shell later
+exiting with status 143. The 32,627 steps took 32,629 offscreen draws.
+All four spell targets, 74 beans, three stars, 217 points and the
+four ingredients were verified. All 96 actor, camera, animation and
+audio samples matched classnext230. So did Save0.usa (6,913,070 bytes,
+dfeb681c14b9) and GameSaveInfo0 (29 bytes, 28aa9393515a).
+See Testing/HP2/plan-baseline/Artifacts/mirror-control.log and
+hp1_campaign_resume/Artifacts/{startup-xvbnct_s,checkpoint-nvnt3law}
+under that build. The run starts at the fourth book.
+
 ## Changed files
 
 ```text
@@ -9385,6 +9420,7 @@ Tests/Hp1LowerHall.py
 Tests/Hp1Lumos.py
 Tests/Hp1LumosExit.py
 Tests/Hp1Menu.py
+Tests/Hp1Mirror.py
 Tests/Hp1Mucus.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Potions.py

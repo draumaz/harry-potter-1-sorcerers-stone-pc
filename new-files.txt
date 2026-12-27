@@ -29,6 +29,7 @@ Tests/Hp1LowerHall.py
 Tests/Hp1Lumos.py
 Tests/Hp1LumosExit.py
 Tests/Hp1Menu.py
+Tests/Hp1Mirror.py
 Tests/Hp1Mucus.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Potions.py
