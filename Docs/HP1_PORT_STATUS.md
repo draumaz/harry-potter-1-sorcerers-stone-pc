@@ -67,14 +67,16 @@ The [30-process run](#forest-exit-from-new-game) carried that slot through the f
 The [37-process run](#first-campaign-win-from-new-game) cleared the
 caves and won the first campaign match. The [39-process run](#lumos-from-new-game)
 completed all four Lumos rounds and entered Lev3_Lumos with 205 points.
-Four more menu loads reached [three Lumos books](#three-lumos-books),
-restored the second after a loss and saved five stars at the third.
+The [43-process run](#three-lumos-books-from-new-game) restored the
+second book after a loss and saved five stars at the third.
 Three more [cleared the challenge](#fourth-lumos-book-and-dungeon-entrance)
 and reached Lev3_Dungeon with 225 points. [Two dungeon books](#first-two-dungeon-books)
 recorded 220 points and the first ingredient. [Two more](#moving-stones-and-dungeon-recovery)
 saved one star and restored the floor and second star after defeat.
 Another [title load](#second-ingredient-and-dungeon-transfer) cleared the
-gnomes and saved both ingredients in Lev3_DungeonB.
+gnomes and saved both ingredients in Lev3_DungeonB. Two more crossed
+the [rotating platforms](#first-book-on-the-rotating-wall-platforms)
+and saved a third star at the [upper book](#upper-wall-and-third-star).
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2195,7 +2197,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-101 of 108 data-hp1 tests have passing evidence across the recorded Linux
+102 of 109 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2246,11 +2248,12 @@ All gates retain their original acceptance levels.
 | `hp1_campaign_match` | Passed from New Game through the catch, win, travel to Lev3_Intro and return of control |
 | `hp1_campaign_timing` | In progress, seven rates and five widths from the first campaign match slot |
 | `hp1_lumos` | Passed from New Game through the staircase book, four Lumos rounds and transfer to Lev3_Lumos |
-| `hp1_gargoyles` | In progress, three challenge books, death and recovery, then the Peeves win |
+| `hp1_gargoyles` | Passed from New Game through three challenge books, death and recovery, then the Peeves win |
 | `hp1_lumos_exit` | In progress, fourth book, platform ride, award and travel to Lev3_Dungeon |
 | `hp1_potions` | In progress, classroom, trapdoor, both sides of the pit and the first ingredient |
 | `hp1_stones` | In progress, two more dungeon books, collapsing floors and recovery after defeat |
 | `hp1_bark` | In progress, six gnomes, second ingredient, three levitations and transfer to Lev3_DungeonB |
+| `hp1_wall` | In progress, two more books, rotating platforms, two spells and the third star |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8331,6 +8334,96 @@ The local out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts directory
 holds campaign-28-probes.txt, classnext185 through classnext189 and
 barkbook. The ledger includes bproof, bkmat, bkcompare and bkstats.
 
+## Three Lumos books from New Game
+
+The [hp1_gargoyles command](#three-lumos-books) passed in 5253.95 s.
+The Linux x86_64 Release reference player a01777fc ran 43 processes,
+515,713 simulation steps and 515,857 offscreen draws on US data-hp1.
+All 1,202 samples and both files at every save through process 39
+matched hp1_lumos. The next four loads reached two more books, recovered
+the second book after death, defeated Peeves and saved five stars and
+205 points at the third book.
+
+All 162 remaining samples matched the independent menu replays in
+tick, actors, animation, camera and audio. Each 28-byte metadata file
+matched. Each world differed at 69 bytes, with five changed name
+positions. Imports, export order and all serialized export bodies
+matched. No save data was rewritten for comparison.
+
+| Stage | Process | Compared with | Samples | World bytes |
+| --- | --- | --- | ---: | ---: |
+| Book one | startup-am90ad6z | startup-6g68if_i | 52 | 4,812,881 |
+| Book two | startup-_6dw6lk0 | startup-g4e1rc7h | 57 | 4,806,162 |
+| Loss and recovery | startup-20bnhmot | startup-5fr9ny1v | 17 | 4,806,162 |
+| Book three | startup-i5f_7z6f | startup-18odio4s | 36 | 4,795,701 |
+
+See out/hp1-courtyard/Testing/HP2 under plan-baseline/Artifacts/gargoyles-control.log
+and hp1_gargoyles/Artifacts. The local ledger below includes
+gargoylesresults, gargoylesm, ggmat, ggfld, ggorder and ggbyte.
+The prefix comparison is in gargoyles-shared.txt. Build/feature-gates.json
+records this result under the experimental profile.
+
+## First book on the rotating wall platforms
+
+Tests/Hp1Potions.py lets the caller specify the exact pawn expected at
+each position, keeping Harry1 as the existing default. The wall route
+in the second dungeon map checks Harry0. The first approach fell when
+the wall folded. Jumping sooner missed the ledge, and jumping after
+running off the edge also fell. At the successful approach the player
+jumped from the outer edge while each floor was horizontal. The test
+checks the roll of all three movers and all four climbs.
+
+In the first comparison of the checkpoint table, the player position
+at step 1298 failed. The stored Y was −1702 in units of 1/1024, which
+rounds to −2. I had transcribed it as +2. The corrected check keeps
+exact equality. The last turn in two exploratory runs passed beside
+the book. A shorter turn reached it. The fresh metadata file was
+identical to the existing header. The saved world changed.
+
+The strict title load startup-loegtmbq matched startup-4znfu9tb in all
+26 shared samples and both files. Each load ran 4,504 steps and 4,506
+offscreen draws and saved two stars, 220 points, Moly and Wiggentree
+Bark in a 2,532,605-byte world with a 31-byte header.
+
+## Upper wall and third star
+
+Tests/Hp1Wall.py starts both sections from the menu. Lighting the
+gargoyle raises three platforms to the star. The second cast raises
+the central cage. Walking at the grate beside the star left the player
+against the wall. Returning to the first book instead lets the player
+climb the next three folding platforms. The checks cover both targets,
+platform positions, pickups, switch rotation, cage height and the
+disappearance of each book.
+
+The second strict load startup-kmi61bei matched startup-fhk6n462 in all
+37 samples, the 2,528,499-byte world and the 31-byte metadata file.
+Both ran 8,102 steps and 8,104 offscreen draws. Slot zero held three
+stars, 220 points and the same two ingredients. The first and second
+pairs logged 2,212 and 4,572 Accessed None messages per run respectively,
+plus four storybook texture misses each. These comparisons used
+Linux x86_64, Rust 1.99.1, US data-hp1, reference a01777fc at 640 × 480
+with a 60 Hz step and offline audio.
+
+Build/CMake/HP2Targets.cmake registers hp1_wall. Docs/OPERATIONS.md and
+Docs/BEHAVIOR_MATRIX.md describe its coverage. The 54-process run from
+New Game is in progress. No runtime code changed.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-courtyard
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_wall$'
+```
+
+The managed tree listed 108 tests. Live audio registers separately.
+See out/hp1-courtyard/Testing/HP2 under plan-baseline/Artifacts/wall-control.log
+and hp1_wall/Artifacts. The local out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts
+directory holds campaign-29-probes.txt, classnext190, wallbook,
+classnext191 and upperbook. The ledger includes floorproof, upperproof,
+flmat, flcmp, fwm, fwqc and fwstats.
+
 ## Changed files
 
 ```text
@@ -8379,6 +8472,7 @@ Tests/Hp1SchoolExit.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
 Tests/Hp1Vines.py
+Tests/Hp1Wall.py
 Tests/NativeFreeProducerTests.py
 crates/hp2-audio/Cargo.toml
 crates/hp2-audio/src/embedded_music.rs

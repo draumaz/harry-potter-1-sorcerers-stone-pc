@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The [New Game replay](Docs/HP1_PORT_STATUS.md#lumos-from-new-game) reaches the Lumos challenge.** In 39 launches it wins the first Quidditch match, passes all four Lumos rounds and saves with 205 points. Separate title-menu replays reach [the second dungeon map](Docs/HP1_PORT_STATUS.md#second-ingredient-and-dungeon-transfer) with two ingredients, two stars and 220 points.
+**The [New Game replay](Docs/HP1_PORT_STATUS.md#three-lumos-books-from-new-game) beats Peeves and saves five stars at the third Lumos book.** The 43 launches include a death and a successful reload. Separate title-menu replays reach [the second book in `Lev3_DungeonB`](Docs/HP1_PORT_STATUS.md#upper-wall-and-third-star) with two ingredients, three stars and 220 points.
 
 ### Campaign progress
 
@@ -69,6 +69,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Dungeon recovery](Docs/HP1_PORT_STATUS.md#moving-stones-and-dungeon-recovery) | Take the second star and lose the encounter. The game reloads book four, restores the floor and returns the second star to the map. |
 | [Six gnomes](Docs/HP1_PORT_STATUS.md#second-ingredient-and-dungeon-transfer) | Evade the ghost, stun all six gnomes and collect Wiggentree Bark. Both gates open after the last stun. |
 | [Second dungeon map](Docs/HP1_PORT_STATUS.md#second-ingredient-and-dungeon-transfer) | Use two blocks to operate three pressure plates. Slot 0 keeps both ingredients across the trip to `Lev3_DungeonB`. |
+| [Rotating wall platforms](Docs/HP1_PORT_STATUS.md#first-book-on-the-rotating-wall-platforms) | Jump between three folding platforms and climb to the first book. |
+| [Upper wall](Docs/HP1_PORT_STATUS.md#upper-wall-and-third-star) | Light the platforms, collect the third star and raise the cage. Return to the wall and cross three more platforms to the second book. |
 
 ### Rendering and timing
 
@@ -100,7 +102,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[101 of 108 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Six longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[102 of 109 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Six longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -151,14 +153,15 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_cave_return` | [Fifth cave book and arrival at campaign Quidditch from New Game](Docs/HP1_PORT_STATUS.md#cave-exit-from-new-game) |
 | `hp1_campaign_match` | [First campaign win and travel to `Lev3_Intro` from New Game](Docs/HP1_PORT_STATUS.md#first-campaign-win-from-new-game) |
 | `hp1_lumos` | [Staircase book, four grades and travel to the challenge from New Game](Docs/HP1_PORT_STATUS.md#lumos-from-new-game) |
-| `hp1_gargoyles` | Three challenge books, recovery after death and a win against Peeves, full run in progress |
+| `hp1_gargoyles` | [Three challenge books, recovery after death and a win against Peeves from New Game](Docs/HP1_PORT_STATUS.md#three-lumos-books-from-new-game) |
 | `hp1_lumos_exit` | Fourth book, challenge award and travel to `Lev3_Dungeon`, full run in progress |
 | `hp1_potions` | Classroom, first ingredient and two dungeon books, full run in progress |
 | `hp1_stones` | Third and fourth dungeon books and recovery after defeat, full run in progress |
 | `hp1_bark` | Second ingredient, three pressure plates and travel to `Lev3_DungeonB`, full run in progress |
+| `hp1_wall` | First two books in `Lev3_DungeonB` and the third star, full run in progress |
 
 ```sh
-env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_lumos$'
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_gargoyles$'
 ```
 
 After the opening menu, the campaign checks use a 60 Hz offscreen replay. The separate [`hp1_campaign_timing` test](Docs/HP1_PORT_STATUS.md#campaign-timing-contract) needs `-DHP1_TEST_HIGH_REFRESH=ON` on Linux. It replays the first match at seven rates and five aspect ratios. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, all seven rates matched the same 21 gameplay checkpoints and the next save. The test measures simulation consistency. Actual frame rates depend on the hardware. A later image check failed at 120 Hz because it counted frames incorrectly. After [aligning the capture times](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures), all 12 samples passed at each rate against the 60 Hz reference. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.

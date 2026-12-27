@@ -38,8 +38,8 @@ def xyz(actor):
     return tuple(round(v / 1024) for v in actor["location"])
 
 
-def player_at(work, step, actors, positions, states):
-    player = actors["save0.Harry1"]
+def player_at(work, step, actors, positions, states, *, pawn="Harry1"):
+    player = actors[f"save0.{pawn}"]
     if ((step in positions and xyz(player) != positions[step])
             or ((step in positions or step in states)
                 and player["state"] != states.get(step, "PlayerWalking"))):
