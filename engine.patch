@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..73ae3afcdf018a8320d6b0d6d6ce95c6b2e5a6ce 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..c510da1e97a6040febdbf7eaa0b8ed984c4f0c64 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..73ae3afcdf018a8320d6b0d6d6ce95c6
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,367 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,371 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -372,6 +372,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..73ae3afcdf018a8320d6b0d6d6ce95c6
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Wall.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
 +    set_tests_properties(hp1_wall PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 54000)
++    hp2_add_behavior_test(hp1_gallery "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Gallery.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_gallery PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 54000)
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -545,7 +549,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..73ae3afcdf018a8320d6b0d6d6ce95c6
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4780,7 @@ if(APPLE
+@@ -4367,7 +4784,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -1156,10 +1160,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..c9dc9f89d1dbde4b879a1baf5fd7afa53b1901d6 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..87fc4dffbcd1db3d8bead4c31a917055250de207 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,57 @@ data-prototype:
+@@ -3399,3 +3399,58 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1201,6 +1205,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..c9dc9f89d1dbde4b879a1baf5fd7afa5
 +| Dungeon platforms and recovery | Two more title loads reached books three and four with one star. A loss after taking the next star restored the fourth book, including the collapsing floor and second pickup. | Full `hp1_stones` run |
 +| Second ingredient | A menu load evaded the ghost, stunned all six gnomes and used two blocks to move three plates. Both replays saved Moly and Wiggentree Bark in Lev3_DungeonB. | Full `hp1_bark` run |
 +| Dungeon wall | Two title loads crossed six rotating platforms, raised the light platforms and the cage, then saved three stars and both ingredients at book two. | Full `hp1_wall` run |
++| Dungeon gallery | The third ingredient opened the gate. The lift reached the upper switch. An early jump led to a restore of book three. Riding the moving platform and switching between two vertical platforms reached the fourth book at 220 points. | Full `hp1_gallery` run |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
@@ -1218,10 +1223,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..c9dc9f89d1dbde4b879a1baf5fd7afa5
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..c02f800857beb2e09bb964e26b7cc17084a0184e 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..1c138629a743632dd58fb59af1318f5a780db721 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,257 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,260 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1357,6 +1362,9 @@ index 924d0a44f806706f4714f5d12023cd562998626f..c02f800857beb2e09bb964e26b7cc170
 +`hp1_wall` checks the two sets of rotating platforms and the climbs
 +between them. It verifies the star, the rising cage and the saved
 +ingredients at each of the first two books in this map.
++`hp1_gallery` takes the third ingredient, rides the lift and saves at
++book three. It checks a fatal fall, the automatic return to that book
++and the three moving light platforms on the way to book four.
 +These long offscreen replays use a 60 Hz step and offline audio.
 +
 +`hp1_broom_aspect` replays the whole timed trial at 60 Hz with a

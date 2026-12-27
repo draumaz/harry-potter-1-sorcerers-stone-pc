@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The [New Game replay](Docs/HP1_PORT_STATUS.md#three-lumos-books-from-new-game) beats Peeves and saves five stars at the third Lumos book.** The 43 launches include a death and a successful reload. Separate title-menu replays reach [the second book in `Lev3_DungeonB`](Docs/HP1_PORT_STATUS.md#upper-wall-and-third-star) with two ingredients, three stars and 220 points.
+**The [New Game replay](Docs/HP1_PORT_STATUS.md#three-lumos-books-from-new-game) beats Peeves and saves five stars at the third Lumos book.** Separate title-menu replays reach [book four in `Lev3_DungeonB`](Docs/HP1_PORT_STATUS.md#third-ingredient-and-gallery) with three ingredients, three stars and 220 points. A fall between the last two books restores the previous save.
 
 ### Campaign progress
 
@@ -71,6 +71,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Second dungeon map](Docs/HP1_PORT_STATUS.md#second-ingredient-and-dungeon-transfer) | Use two blocks to operate three pressure plates. Slot 0 keeps both ingredients across the trip to `Lev3_DungeonB`. |
 | [Rotating wall platforms](Docs/HP1_PORT_STATUS.md#first-book-on-the-rotating-wall-platforms) | Jump between three folding platforms and climb to the first book. |
 | [Upper wall](Docs/HP1_PORT_STATUS.md#upper-wall-and-third-star) | Light the platforms, collect the third star and raise the cage. Return to the wall and cross three more platforms to the second book. |
+| [Third ingredient](Docs/HP1_PORT_STATUS.md#third-ingredient-and-gallery) | Jump from the rim to collect Flobberworm Mucus. Ride the lift, hit the upper switch and cross to book three. |
+| [Gallery](Docs/HP1_PORT_STATUS.md#third-ingredient-and-gallery) | Reload after a missed jump, evade the patrol and ride three moving light platforms to book four. |
 
 ### Rendering and timing
 
@@ -102,7 +104,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[102 of 109 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Six longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[102 of 110 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -159,6 +161,7 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_stones` | Third and fourth dungeon books and recovery after defeat, full run in progress |
 | `hp1_bark` | Second ingredient, three pressure plates and travel to `Lev3_DungeonB`, full run in progress |
 | `hp1_wall` | First two books in `Lev3_DungeonB` and the third star, full run in progress |
+| `hp1_gallery` | Third ingredient, recovery from a fall and fourth book in `Lev3_DungeonB`, full run in progress |
 
 ```sh
 env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_gargoyles$'

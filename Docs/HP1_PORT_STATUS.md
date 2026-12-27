@@ -77,6 +77,8 @@ Another [title load](#second-ingredient-and-dungeon-transfer) cleared the
 gnomes and saved both ingredients in Lev3_DungeonB. Two more crossed
 the [rotating platforms](#first-book-on-the-rotating-wall-platforms)
 and saved a third star at the [upper book](#upper-wall-and-third-star).
+The [next three title loads](#third-ingredient-and-gallery) took a
+third ingredient, restored it after a fall and reached the fourth book.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2197,7 +2199,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-102 of 109 data-hp1 tests have passing evidence across the recorded Linux
+102 of 110 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2254,6 +2256,7 @@ All gates retain their original acceptance levels.
 | `hp1_stones` | In progress, two more dungeon books, collapsing floors and recovery after defeat |
 | `hp1_bark` | In progress, six gnomes, second ingredient, three levitations and transfer to Lev3_DungeonB |
 | `hp1_wall` | In progress, two more books, rotating platforms, two spells and the third star |
+| `hp1_gallery` | In progress, third ingredient, lift, death and recovery, then three light platforms |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8424,6 +8427,68 @@ directory holds campaign-29-probes.txt, classnext190, wallbook,
 classnext191 and upperbook. The ledger includes floorproof, upperproof,
 flmat, flcmp, fwm, fwqc and fwstats.
 
+## Third ingredient and gallery
+
+Tests/Hp1Mucus.py and Tests/Hp1Gallery.py use three more title loads
+on the same slot. No manual saves or changes to runtime behavior enter
+the tests. These checks used Linux x86_64, Rust 1.99.1, Release reference
+a01777fc, US data-hp1, 640 × 480 offscreen, 60 Hz and offline audio.
+
+| Stage | Menu check | Exploratory run | Samples | Steps | Draws | World bytes |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Third book | startup-n3g2wreh | startup-v_99zak1 | 47 | 8,828 | 8,830 | 2,525,807 |
+| Fall and reload | startup-ya_uadar | startup-w50rqqjl | 20 | 5,303 | 5,309 | 2,525,807 |
+| Fourth book | startup-gzau2zjk | startup-w55ot5b8 | 47 | 7,686 | 7,688 | 2,518,444 |
+
+All 114 shared actor, animation, camera and audio samples matched.
+The worlds and 31-byte metadata files also matched byte for byte.
+The saves held three stars, 220 points, Moly, Wiggentree Bark and
+Flobberworm Mucus. Dittany was still absent. The two books wrote new
+worlds and refreshed the unchanged header. The loss left the slot intact.
+The logs contain 5,879, 2,473 and 5,143 Accessed None messages per run
+respectively, and four storybook texture misses each.
+
+The third ingredient requires a second jump from the rim. The outer
+walkway leads through an arch to the first switch. Casts from the
+outside stopped at the wall. Riding the edge of the lift caught the
+ceiling at the upper opening. Centering the player before casting
+allowed the full ascent. The next switch starts the platform below
+the stairs. Stopping short at the top missed the book. Two exploratory
+falls from manually loaded slots reported a missing respawn slot.
+The title test uses the campaign's actual slot zero.
+
+The first approach to the gallery patrol took a hit. Waiting on the
+landing let it pass. An early jump missed the light platform and
+reloaded the third book. The test checks death, two loads of slot zero,
+the original player position, inactive gargoyle, returned platform and
+idle patrol. Taking off farther along the same ledge let the player
+ride across. The first check for the successful crossing assumed
+BloodyBaron1 still existed after the stairs. The capture showed that
+both it and DestroyTrigger0 disappeared between steps 3615 and 3644.
+The test now checks their presence before that crossing and their
+absence afterward. It follows both vertical platforms through their
+height change and checks the pull-up to the last stairs.
+
+Build/CMake/HP2Targets.cmake registers hp1_gallery. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md describe the boundary. The 57-process replay
+from New Game is in progress.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-aspect
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_gallery$'
+```
+
+The managed tree listed 109 tests. Live audio registers separately.
+See out/hp1-aspect/Testing/HP2 under plan-baseline/Artifacts/gallery-control.log
+and hp1_gallery/Artifacts. The local out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts
+directory holds campaign-30-probes.txt, classnext192 through classnext194,
+thirdbook, missbook and lightbook. The ledger includes mcproof, looseproof,
+libproof, mcm, mcqc, mcstats, gam, gaqc and gastats.
+
 ## Changed files
 
 ```text
@@ -8455,6 +8520,7 @@ Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Forest.py
 Tests/Hp1Fountain.py
+Tests/Hp1Gallery.py
 Tests/Hp1Gargoyles.py
 Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
@@ -8464,6 +8530,7 @@ Tests/Hp1LowerHall.py
 Tests/Hp1Lumos.py
 Tests/Hp1LumosExit.py
 Tests/Hp1Menu.py
+Tests/Hp1Mucus.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Potions.py
 Tests/Hp1Rain.py
