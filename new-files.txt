@@ -35,6 +35,7 @@ Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
+Tests/Hp1Troll.py
 Tests/Hp1Vines.py
 Tests/Hp1Wall.py
 crates/hp2-audio/src/embedded_music.rs

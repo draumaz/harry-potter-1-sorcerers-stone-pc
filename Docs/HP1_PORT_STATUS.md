@@ -81,6 +81,8 @@ The [next three title loads](#third-ingredient-and-gallery) took a
 third ingredient, restored it after a fall and reached the fourth book.
 [Two further loads](#dittany-and-the-troll-entrance) finished Potions
 and reached the troll chase with all four ingredients and 217 points.
+The [chase replay](#chase-save-book) cleared all nine jumps and saved
+61 beans at the book before the bathroom.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2201,7 +2203,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-103 of 111 data-hp1 tests have passing evidence across the recorded Linux
+104 of 112 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2250,7 +2252,7 @@ All gates retain their original acceptance levels.
 | `hp1_fire_seeds` | Passed from New Game through the third and fourth books with three and twelve seeds in slot 0 |
 | `hp1_cave_return` | Passed from New Game through the fifth book, final six pickups and travel to the first campaign match |
 | `hp1_campaign_match` | Passed from New Game through the catch, win, travel to Lev3_Intro and return of control |
-| `hp1_campaign_timing` | In progress, seven rates and five widths from the first campaign match slot |
+| `hp1_campaign_timing` | Passed from New Game, seven rates and five widths from the first campaign match slot |
 | `hp1_lumos` | Passed from New Game through the staircase book, four Lumos rounds and transfer to Lev3_Lumos |
 | `hp1_gargoyles` | Passed from New Game through three challenge books, death and recovery, then the Peeves win |
 | `hp1_lumos_exit` | Passed from New Game through the fourth book, platform ride, award and travel to Lev3_Dungeon |
@@ -2260,6 +2262,7 @@ All gates retain their original acceptance levels.
 | `hp1_wall` | In progress, two more books, rotating platforms, two spells and the third star |
 | `hp1_gallery` | In progress, third ingredient, lift, death and recovery, then three light platforms |
 | `hp1_dittany` | In progress, fourth ingredient, return to the classroom and entry into Lev3_Troll |
+| `hp1_troll` | In progress, all nine running jumps and the save book before the bathroom |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8051,7 +8054,7 @@ HP1_TEST_HIGH_REFRESH. Docs/OPERATIONS.md and Docs/BEHAVIOR_MATRIX.md
 record the scope of this check. The new comparator read all eleven
 recorded runs and matched all 26 samples per case, the random trace
 and both saves. It checked twelve captures per rate at 640 × 480.
-The named 47-process replay from New Game is in progress.
+The [47-process replay from New Game passed](#campaign-timing-from-new-game).
 
 ```sh
 cmake -S . -B out/hp1-managed
@@ -8578,6 +8581,89 @@ directory holds campaign-31-probes.txt, classnext195, classnext196,
 lastleaf and chasedoor. The ledger includes ditproof, preproof, ditm,
 ditqc and ditstats.
 
+## Campaign timing from New Game
+
+The [hp1_campaign_timing command](#campaign-timing-contract) passed
+in 7140.69 s on Linux x86_64 with Rust 1.99.1, Release reference
+a01777fc and US data-hp1. The first 36 loads matched hp1_cave_return
+in all 1,109 samples and both save files at every step. They covered
+430,227 steps and 430,348 offscreen draws.
+
+Each replay from that match slot ran 13,160 simulation steps, won the
+match and returned walking control in Lev3_Intro. At all 26 checkpoints
+actors, animation, camera and offline audio matched. So did the random
+seed, first 400 outputs, call count of 11,398,786 and both slot files
+(4,920,922 and 28 bytes). All 47 processes together covered 574,987
+simulation steps and 675,815 offscreen draws including progress frames.
+
+| Width at 480 high | Requested Hz | Process | Draws | Largest mean channel error across 12 images |
+| ---: | ---: | --- | ---: | ---: |
+| 640 | 60 | startup-5vefilcr | 13,163 | Reference |
+| 640 | 30 | startup-fdllkk3v | 13,163 | 0 |
+| 640 | 90 | startup-o80for7p | 19,743 | 0.0000163 |
+| 640 | 120 | startup-32mfjvox | 26,323 | 0.5535710 |
+| 640 | 144 | startup-sjcf53p7 | 31,587 | 0.0000326 |
+| 640 | 165 | startup-l814iggm | 36,193 | 0.0000326 |
+| 640 | 240 | startup-xbf0aotp | 52,643 | 0.5535710 |
+| 854 | 60 | startup-xf1fg58a | 13,163 | State only |
+| 768 | 60 | startup-1qj9gbkf | 13,163 | State only |
+| 1120 | 60 | startup-yza5hutb | 13,163 | State only |
+| 1706 | 60 | startup-r2yd_b38 | 13,163 | State only |
+
+The image limit was 1.0. The 30 Hz case requested 6,580 output ticks.
+The engine also drew intermediate simulation steps offscreen. These
+counts do not measure sustained FPS or physical scanout.
+
+See out/hp1-canter/Testing/HP2 under plan-baseline/Artifacts/campaign_timing-control.log
+and hp1_campaign_timing/Artifacts/campaign-timing.json. The local probe
+ledger below includes campaign_timingresults, campaign_timingm and
+ctdetail. See also campaign_timing-shared.txt. Build/feature-gates.json
+records the pass without promotion.
+
+## Chase save book
+
+Tests/Hp1Troll.py continues hp1_dittany through the title menu. The
+route holds forward, jumps nine times and steers through the bends
+during the last four jumps. It checks takeoff, flight and landing,
+the pursuing actor's position, the disappearance of the book and
+the saved counters. Reaching the book saved 61 beans, three stars,
+217 points and the four ingredients. Staying still beyond the book
+led to defeat in the longer diagnostic. The test ends with the
+player still ahead of the pursuer.
+
+Early runs missed the bends or landed short. Two runs that reached
+the book changed slot 99 unexpectedly in the diagnostic harness.
+The files passed the world check. Declaring the expected save in
+beet907 verified that transition. The title-menu test uses slot 0
+and normal movement only.
+
+On Linux x86_64 with Rust 1.99.1, Release reference a01777fc and US
+data-hp1 at 640 × 480, 60 Hz offscreen with offline audio, startup-4k5kn75p
+completed 6,740 steps and 6,742 draws. All 32 tick, actor, animation,
+camera and audio samples matched startup-14ycmeqc. The world and
+metadata matched byte for byte at 5,334,682 and 28 bytes. Both runs
+logged 37 Accessed None messages and four failed storybook texture
+lookups.
+
+Build/CMake/HP2Targets.cmake registers hp1_troll. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md describe the coverage. No runtime change
+was needed. The 60-process replay from New Game is in progress.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-canter
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_troll$'
+```
+
+The managed tree listed 111 tests, with live audio available separately.
+See out/hp1-canter/Testing/HP2 under plan-baseline/Artifacts/troll-control.log
+and hp1_troll/Artifacts. Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts
+see campaign-32-probes.txt, classnext197, racebook, beet905 through
+beet907 and the trproof, trm, trqc and trstats ledger entries.
+
 ## Changed files
 
 ```text
@@ -8628,6 +8714,7 @@ Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
+Tests/Hp1Troll.py
 Tests/Hp1Vines.py
 Tests/Hp1Wall.py
 Tests/NativeFreeProducerTests.py
