@@ -1,6 +1,7 @@
 Docs/HP1_PORT_STATUS.md
 Tests/Hp1Admission.py
 Tests/Hp1Bark.py
+Tests/Hp1Bathroom.py
 Tests/Hp1BindingReconciliation.py
 Tests/Hp1Bridges.py
 Tests/Hp1BroomSchool.py
@@ -33,6 +34,7 @@ Tests/Hp1Potions.py
 Tests/Hp1Rain.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
+Tests/Hp1SecondMatch.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
 Tests/Hp1Troll.py

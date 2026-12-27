@@ -70,8 +70,8 @@ completed all four Lumos rounds and entered Lev3_Lumos with 205 points.
 The [43-process run](#three-lumos-books-from-new-game) restored the
 second book after a loss and saved five stars at the third.
 The [46-process run](#lumos-exit-from-new-game) cleared the challenge
-and reached Lev3_Dungeon with 225 points. [Two dungeon books](#first-two-dungeon-books)
-recorded 220 points and the first ingredient. [Two more](#moving-stones-and-dungeon-recovery)
+and reached Lev3_Dungeon with 225 points. The [48-process replay](#potions-from-new-game)
+saved 220 points and the first ingredient at the second dungeon book. [Two more](#moving-stones-and-dungeon-recovery)
 saved one star and restored the floor and second star after defeat.
 Another [title load](#second-ingredient-and-dungeon-transfer) cleared the
 gnomes and saved both ingredients in Lev3_DungeonB. Two more crossed
@@ -83,6 +83,10 @@ third ingredient, restored it after a fall and reached the fourth book.
 and reached the troll chase with all four ingredients and 217 points.
 The [chase replay](#chase-save-book) cleared all nine jumps and saved
 61 beans at the book before the bathroom.
+[Two more title loads](#bathroom-and-second-campaign-match) defeated
+the troll, won the second match and returned walking control in
+Lev4_Sneak. A [direct match launch](#second-match-direct-launch)
+still leaves the broom below the pitch.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2203,7 +2207,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-104 of 112 data-hp1 tests have passing evidence across the recorded Linux
+105 of 113 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2256,13 +2260,14 @@ All gates retain their original acceptance levels.
 | `hp1_lumos` | Passed from New Game through the staircase book, four Lumos rounds and transfer to Lev3_Lumos |
 | `hp1_gargoyles` | Passed from New Game through three challenge books, death and recovery, then the Peeves win |
 | `hp1_lumos_exit` | Passed from New Game through the fourth book, platform ride, award and travel to Lev3_Dungeon |
-| `hp1_potions` | In progress, classroom, trapdoor, both sides of the pit and the first ingredient |
+| `hp1_potions` | Passed from New Game through the classroom, trapdoor, both sides of the pit and the first ingredient |
 | `hp1_stones` | In progress, two more dungeon books, collapsing floors and recovery after defeat |
 | `hp1_bark` | In progress, six gnomes, second ingredient, three levitations and transfer to Lev3_DungeonB |
 | `hp1_wall` | In progress, two more books, rotating platforms, two spells and the third star |
 | `hp1_gallery` | In progress, third ingredient, lift, death and recovery, then three light platforms |
 | `hp1_dittany` | In progress, fourth ingredient, return to the classroom and entry into Lev3_Troll |
 | `hp1_troll` | In progress, all nine running jumps and the save book before the bathroom |
+| `hp1_second_match` | In progress, bathroom victory, second campaign win and arrival in Lev4_Sneak |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8188,8 +8193,8 @@ both files matched the corresponding probe exactly. This includes both
 matched by tick. The two logs still recorded 2,718 and 8,639 Accessed None
 messages and four storybook texture misses each.
 
-Build/CMake/HP2Targets.cmake registers hp1_potions. The 48-process replay
-from New Game is in progress. Docs/BEHAVIOR_MATRIX.md and Docs/OPERATIONS.md
+Build/CMake/HP2Targets.cmake registers hp1_potions. The [48-process replay
+from New Game passed](#potions-from-new-game). Docs/BEHAVIOR_MATRIX.md and Docs/OPERATIONS.md
 record this boundary. The remaining dungeon crossings and ingredients
 are outside this test.
 
@@ -8664,6 +8669,122 @@ and hp1_troll/Artifacts. Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifact
 see campaign-32-probes.txt, classnext197, racebook, beet905 through
 beet907 and the trproof, trm, trqc and trstats ledger entries.
 
+## Potions from New Game
+
+The [hp1_potions command](#first-two-dungeon-books) passed in 6511.69 s.
+On Linux x86_64, US data-hp1, Release reference a01777fc, 640 × 480 with
+offline audio, the 48 processes covered 573,813 steps and 573,975
+offscreen draws. All 1,453 samples and both files at every save through
+process 46 matched hp1_lumos_exit. The next two launches reached both
+dungeon books with 220 points and saved the first ingredient.
+
+The last 67 samples matched the independent menu runs in tick, actor
+state, animation, camera and audio. The 30-byte metadata files matched.
+The world files differed by 40 bytes each, all in three name positions.
+Package summaries, import records, export order and every export body
+matched.
+
+| Book | Process | Compared with | Samples | World bytes | Names | Exports |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| First | startup-ggw86bam | startup-ia4uh36i | 29 | 2,887,657 | 3,106 | 1,022 |
+| Second | startup-u1gv7tnn | startup-5_r4qtou | 38 | 2,885,043 | 3,101 | 1,020 |
+
+See out/hp1-campaign/Testing/HP2 under plan-baseline/Artifacts/potions-control.log
+and hp1_potions/Artifacts. See potions-shared.txt and the ledger below
+for potionsresults, potionsm, ptmat, ptfld, ptorder and ptbyte.
+Build/feature-gates.json records the pass without promotion.
+
+## Bathroom and second campaign match
+
+Tests/Hp1Bathroom.py starts from the chase book and checks the return
+to the bathroom, fast spell projectiles, interruptions to the ally,
+the rising and moving club, its fall and the troll's Concussed state.
+The match save contains the broom pawn with 64 beans, three stars,
+217 points, full health and all four ingredients. Travel showed all
+three intro stages and then movement across the pitch.
+
+In direct diagnostics, stopping early or leaving long intervals
+between casts led to defeat and extra automatic reloads. Beet913 reached
+the match, but its diagnostic expected ten extra draws and measured
+seven. That run did not pass. The title-menu attempts classnext198
+through classnext200 lost the fight. The first menu win used short
+casts every 25 simulation steps. A second pattern with 33-step spacing
+also reached the match.
+
+A shorter input ending at the last visible spell (startup-y_th4te3)
+passed the 37 local assertions but differed from startup-2e4mmqec in
+five actor, eleven animation, one camera and six audio samples. Metadata
+matched. The world differed by 113 bytes in 30 export bodies, including
+the broom, Snitch, camera and bludgers. The input timelines differed
+during the scene change. Keeping the full input through the change
+reproduced both files byte for byte.
+
+Tests/Hp1SecondMatch.py uses the occupied slot from that fight. After
+two missed catch windows it recovers the Snitch and catches it in the
+third. The referee reaches GameWon. The victory lap and scenes lead to
+Lev4_Sneak, where the invisible pawn walks and the first guard starts
+patrolling. A local input diagnostic recorded a 190–120 win on this
+course. The ordinary player checks the win and travel states, not
+the numerical score. The 170 key assignments reproduce all the held
+keys from the diagnostic. No diagnostic player is needed by CTest.
+
+Both checks used Linux x86_64, Rust 1.99.1, Release reference a01777fc,
+US data-hp1, 640 × 480 at 60 Hz offscreen and offline audio. All shared
+actor, animation, camera and audio samples and both files at each save
+matched the runs with identical controls.
+
+| Destination | Test function | Compared with | Samples | Steps | Draws | World and metadata bytes |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| Lev3_Quid2 | startup-8x585tp7 | startup-2e4mmqec | 37 | 13,254 | 13,257 | 1,463,023 and 28 |
+| Lev4_Sneak | startup-4dpqr8dt | startup-q54omfjf | 26 | 13,260 | 13,263 | 3,403,710 and 28 |
+
+The test functions logged 8,603 and 2,104 Accessed None messages
+respectively, plus four failed storybook lookups each. The exploratory
+bathroom run continued another 945 steps and logged 9,548 Accessed None
+messages. Build/CMake/HP2Targets.cmake registers hp1_second_match.
+Docs/OPERATIONS.md and Docs/BEHAVIOR_MATRIX.md record coverage. The
+62-process replay from New Game is in progress.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-campaign
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_second_match$'
+```
+
+The managed configuration reported 112 HP1 tests. Live audio registers
+separately. See out/hp1-campaign/Testing/HP2 under plan-baseline/Artifacts/second_match-control.log
+and hp1_second_match/Artifacts. The local ledger is
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/campaign-33-probes.txt.
+See brproof, brorder, brbyte, brqc, brbigproof, brfm, brfqc, brfstats,
+qcourse4, qencode, qvalidate, qqproof, qqm, qqqc and qqstats. The
+instrumented input recorder is described in campaign-20-probes.txt.
+
+## Second match direct launch
+
+Launching Lev3_Quid2 directly and quickloading the diagnostic slot
+both left the player at (478, -1581, -1190). Forward input changed
+velocity without moving the broom. Two diagnostic pursuits stayed at
+zero progress. They also drew five loading frames against an initial
+estimate of four. The regular player then reproduced the blocked motion
+with and without a quickload (beet915 and beet916).
+
+A local movement trace showed GameIntro going straight to GameIntro3.
+At step 1667 the broom moved back from the flight path to z = -1093.
+At step 1668 MoveSmooth applied a 100-unit downward move while world
+collision was off. Collision resumed at step 1670 with the pawn below
+the BSP boundary at z = -1152. The campaign slot loaded via the title
+includes GameIntro2 and avoids this transition. No collision bypass,
+coordinate correction or script substitution was added.
+
+See the same ledger for q2geom, qall, altprobe, alt2, beet917, beet918,
+altorigin and qintro. The private altitude diagnostic builds 73125b93
+and 4f67a7f7 were made in the campaign artifact tree from the isolated
+source assembly at 6ba8eff. The trace is in Lev3_Quid2-c5jepwt5/menu.log.
+Direct entry remains unresolved.
+
 ## Changed files
 
 ```text
@@ -8680,6 +8801,7 @@ Docs/OPERATIONS.md
 Tests/CargoCachePolicyTests.py
 Tests/Hp1Admission.py
 Tests/Hp1Bark.py
+Tests/Hp1Bathroom.py
 Tests/Hp1BindingReconciliation.py
 Tests/Hp1Bridges.py
 Tests/Hp1BroomSchool.py
@@ -8712,6 +8834,7 @@ Tests/Hp1Potions.py
 Tests/Hp1Rain.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
+Tests/Hp1SecondMatch.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
 Tests/Hp1Troll.py
