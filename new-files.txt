@@ -7,6 +7,7 @@ Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Menu.py

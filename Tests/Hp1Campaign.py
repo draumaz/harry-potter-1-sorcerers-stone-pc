@@ -759,11 +759,12 @@ def mover_resume(binary, root):
         raise RuntimeError(f"Restored door motion {actual} differs from {expected} in {fresh}")
 
 
-def select_first_slot():
-    # Original 640x480 menu, already occupied. Select slot 0 and confirm.
-    return ("tick 0.016666667\nidle 1920\nmouse 331 372\nidle 2\npress LeftMouse\n"
-            "idle 150\nmouse 142 153\nidle 2\npress LeftMouse\n"
-            "idle 160\nmouse 311 419\nidle 2\npress LeftMouse\nidle 70\n")
+def select_first_slot(width=640):
+    # The original menu is centered at a fixed height of 480 in these runs.
+    left = (width - 640) // 2
+    return (f"tick 0.016666667\nidle 1920\nmouse {left + 331} 372\nidle 2\npress LeftMouse\n"
+            f"idle 150\nmouse {left + 142} 153\nidle 2\npress LeftMouse\n"
+            f"idle 160\nmouse {left + 311} 419\nidle 2\npress LeftMouse\nidle 70\n")
 
 
 def school_route():

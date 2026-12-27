@@ -50,7 +50,10 @@ Lev_Tut2 through the original menu slot. Later checks cover
 The [twelve-process replay](#three-books-from-new-game) reached
 Lev_Tut3b with 95 points. The [fourteen-process replay](#from-new-game-to-the-grounds)
 won both encounters in the lower hall and reached Lev2_HogFront on the
-same slot. These are offline checks.
+same slot. The [timed flight](#flight-at-seven-presentation-rates) reached
+Lev_Tut3 with identical saves at all seven tested rates. A [continuation
+from the garden book](#through-the-hedge-garden) entered Lev2_Inc_A.
+These are offline checks.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2168,7 +2171,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-83 of 86 data-hp1 tests have passing evidence across the recorded Linux
+84 of 88 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2204,7 +2207,9 @@ All gates retain their original acceptance levels.
 | `hp1_school_exit` | Passed from a new game through three books to Lev_Tut3b, twelve processes and 95 points |
 | `hp1_lower_hall` | Passed from New Game to Lev2_HogFront, fourteen processes and 95 points |
 | `hp1_grounds` | In progress, three snail lanes and the next book in Lev2_HogFront |
-| `hp1_broom_timing` | First run failed at 90 Hz, fixed-build probes match at 90 and 120 Hz, full run pending |
+| `hp1_greenhouse` | In progress, pressure plate and transition to Lev2_Inc_A |
+| `hp1_broom_aspect` | Five-width campaign flight in progress |
+| `hp1_broom_timing` | Passed all seven rates from New Game through the Lev_Tut3 autosave after fixing the first 90 Hz failure |
 | `hp1_frame_independence` | Passed |
 | `hp1_full_layout` | Failed |
 | `hp1_gameplay_timing` | Passed |
@@ -6302,6 +6307,164 @@ env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || ex
 done
 ```
 
+## Widescreen flight and skeletal animation
+
+The HP1 simulation must see the same mesh poses in the same order at
+every aspect ratio. At step 10,064 the narrow and wide Ring40 updates
+started with the same 72 particles and used the same random draws
+(5,180,252 through 5,182,323). The 214 newly emitted particles occupied
+different positions. An extra draw of BroomHoopStage152 on the preceding
+wide frame had advanced the emitter's animation history. Bounds diverged
+one tick later. The emitter became visible at a different time.
+
+An isolated copy of the wide pass fixed both save files and the random
+stream but left a HarryShadow1 difference at steps 14,060 and 14,520.
+The remaining difference came from the order of visible poses. The
+reference renderer now advances animation for visible skeletal meshes
+in the 4:3 traversal alongside the particle updates. It skips vertex
+skinning in that traversal. The wider draw uses temporary pose state,
+which is cleared when the pass ends. This path requires hp1-reference
+and the HP1 data profile.
+
+Changed crates/hp2-engine/src/core_owner.rs, render_world_owner.rs,
+render_actor_mesh_owner.rs, render_actor_lod_provider.rs and
+render_scene_draw_owner.rs. Tests/Hp1Campaign.py, Tests/Hp1Flipendo.py,
+Tests/Hp1BroomSchool.py and Build/CMake/HP2Targets.cmake add the
+five-width hp1_broom_aspect replay. Docs/OPERATIONS.md describes the
+test. The existing rate comparison keeps its own seven cases.
+
+Independent diagnostic runs at 640, 1120 and 1706 pixels wide matched
+at all 21 steps with 7,478,189 random draws, equal initial 400 draws,
+and identical world and slot metadata files. These were development
+runs on Linux x86_64 using the US profile and offline audio. Private
+traces in the hp1_campaign artifacts are excluded from the patch.
+
+```sh
+b=out/hp1-scope
+cmake --preset linux-x64 -B "$b" -DHP1_BUILD_REFERENCE_PLAYER=ON -DHP1_TEST_HIGH_REFRESH=ON -DHP1_TEST_DXT1_GPU=ON
+mkdir -p "$b/hp1-reference"
+cp -a --reflink=auto out/hp1-travel/hp1-reference/. "$b/hp1-reference/"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player
+sha256sum "$b/hp1-reference/release/hp2_game_rust"
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_aspect$'
+```
+
+The release build reused the local Cargo cache in a separate build
+directory. The executable SHA-256 is
+`811d4e33d73798f80e5e13d49d33306042d322e6add807dbe1d9ec7c06bed75c`.
+The comparison run used the previous 03e11de2 executable. See
+scope-build.log, flight-width-control.log and flight-width-before-control.log
+in the respective Testing/HP2/plan-baseline/Artifacts directories.
+
+```sh
+b=out/hp1-campaign
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-travel/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_aspect$'
+```
+
+On the shared Linux preset renderer_hp1_effect_state_contracts passed
+in 27.32 s and engine_actor_anim in 181.15 s. The next test, mesh_owner,
+failed in 29.47 s at mesh_owner.rs:620 on missing prototype metadata.
+No replacement data was used. The three independent data-none checks
+skeletal_owner, render_console_contracts and load_map_clock_contracts
+passed in 1.43, 0.25 and 0.44 s. The Rust formatting check also shows
+existing differences throughout the five files. No full-file reformat
+was applied. The missing HP2 data still prevents HP2 qualification.
+
+```sh
+b=out/linux-x64
+cmake -S . -B "$b"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in renderer_hp1_effect_state_contracts engine_actor_anim mesh_owner skeletal_owner render_console_contracts load_map_clock_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$" || break
+done
+for t in skeletal_owner render_console_contracts load_map_clock_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$" || break
+done
+for f in crates/hp2-engine/src/{render_world_owner,render_actor_mesh_owner,render_actor_lod_provider,render_scene_draw_owner,core_owner}.rs; do
+rustfmt --check --edition 2024 --config skip_children=true "$f"
+done
+```
+
+The shared logs are scope-shared.log and scope-shared-cont.log.
+The separate regression group on the new reference player uses
+scope-width-control.log in the out/hp1-aspect plan-baseline artifacts.
+
+```sh
+b=out/hp1-aspect
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-scope/hp1-reference/release/hp2_game_rust"
+for t in hp1_wide_effects hp1_wide_cutscene hp1_match_aspect hp1_wingardium hp1_wide_lesson hp1_widescreen_projection hp1_pawn_visibility hp1_frame_independence hp1_match_timing; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || break
+done
+```
+
+## Through the hedge garden
+
+The replay must restore the book beyond the three snail gates. In
+Tests/Hp1Greenhouse.py it lifts the block twice, verifies the first
+placement leaves the plate up, and observes the plate sink and the gate
+turn. It follows the conversation through the archway, checks the switch
+to Lev2_Inc_A and expects a fresh slot 0 containing 95 points. It stops
+while the classroom template is displayed. Build/CMake/HP2Targets.cmake
+registers hp1_greenhouse and Docs/OPERATIONS.md records its scope.
+
+A direct continuation from the book on the 811d4e33 build passed in
+startup-gcd90np1. The run checked 23 actor samples in 12,324 ticks and
+12,330 offscreen draws. The world (3,716,932 bytes) and the 28-byte
+metadata matched the earlier startup-1yaz891u continuation on b28c5881.
+Both used the original menu. Missed turns in the earlier attempts could
+leave the player against a hedge or a pillar. Adjusting the player inputs
+cleared the two openings. This changed no game code or save data.
+A separate exploratory run on the resulting slot in startup-sk9s2wfb
+passed all four Incendio rounds. It wilted both plants and opened both
+door panels. It did not reach the next book.
+
+```sh
+b=out/hp1-story
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-scope/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_greenhouse$'
+```
+
+See greenhouse-control.log in Testing/HP2/plan-baseline/Artifacts for
+the separate New Game run. The private exploratory commands, including
+the diagnostic builds and the continuation from the book, are indexed
+in campaign-10-probes.txt under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. Only source, input
+sequences, public identifiers and test outcomes belong in the port.
+
+## Flight at seven presentation rates
+
+On Linux x86_64 the corrected 03e11de2 interpreter passed hp1_broom_timing
+in 3328.22 s. The first 90 Hz failure and the change to the first draw
+after travel are recorded above. The exact CTest invocation was
+
+```sh
+b=out/hp1-travel
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_timing$'
+```
+
+Seven processes created the broom-school save from the stock menu.
+Another seven reloaded it at 640×480 for 14,600 simulation steps each.
+The runs at 30, 60, 90, 120, 144, 165 and 240 Hz matched the 21 actor,
+animation, camera and audio samples. All had 7,478,189 random draws,
+identical first 400 outputs, the same 3,174,819-byte world and the
+same 26-byte menu file. Across all 14 processes the driver requested
+319,260 frames and recorded 326,624 offscreen draws, including progress
+draws and the intermediate 30 Hz simulation renders. See broom-await-control.log
+in Testing/HP2/plan-baseline/Artifacts and broom-timing.json under
+Testing/HP2/hp1_broom_timing/Artifacts. Docs/BEHAVIOR_MATRIX.md and
+Build/feature-gates.json record the outcome. The profile stays experimental.
+
+This check compares simulation state. It makes no physical refresh or
+pixel identity claim. A separate comparison of the 12 PNGs per run found
+up to 23.679 mean absolute error in one 8-bit channel at 30 Hz. The capture
+counter includes loading pictures, uses zero-based indices and skips
+intermediate draws without a blit. At 2,260, 3,960 and 4,000 simulation
+steps the 30 Hz images matched the preceding 60 Hz image exactly. The
+time labels on the images need separate alignment. None of the simulation
+comparisons used these images.
+
 ## Changed files
 
 ```text
@@ -6324,6 +6487,7 @@ Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Menu.py
@@ -6406,6 +6570,7 @@ crates/hp2-engine/src/physic/walk.rs
 crates/hp2-engine/src/platform_owner.rs
 crates/hp2-engine/src/render_actor_dynamic_owner.rs
 crates/hp2-engine/src/render_actor_lod_provider.rs
+crates/hp2-engine/src/render_actor_mesh_owner.rs
 crates/hp2-engine/src/render_actor_owner.rs
 crates/hp2-engine/src/render_actor_particle_provider.rs
 crates/hp2-engine/src/render_actor_sprite_owner.rs

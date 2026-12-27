@@ -116,7 +116,7 @@ def broom_school(binary, root, files):
     return saved
 
 
-def broom_timing(binary, root, files):
+def compare_flights(binary, root, files, cases, report):
     # Compare only whole simulation boundaries at every tested rate. The
     # input timeline stays at 60 Hz, even for 30 Hz catch-up and 165 Hz.
     steps = [2260, 3000, 3960, 4000, 4560, 5180, 5600, 6500, 7820, 8800, 10000, 11200,
@@ -124,13 +124,13 @@ def broom_timing(binary, root, files):
     captures = (2260, 3960, 4000, 5600, 7820, 10000, 11660, 12260, 12560, 12660, 13560, 14060)
     reference = None
     results = []
-    for rate in (60, *(r for r in RATES if r != 60)):
+    for width, rate in cases:
         ticks = [step * rate // 60 for step in steps]
         work, saved, actors = from_menu(
             binary, root, files, "idle 12600\n", ticks, [t * rate // 60 for t in captures],
             14600 * rate // 60, (), (1, 0, 30, -1), keys=flight_controls(),
             map_metadata=b"\x09LEV_TUT3\0", pawn="BroomHarry save0.BroomHarry0",
-            progress_frames=6, rate=rate, trace_rng=True)
+            progress_frames=6, rate=rate, trace_rng=True, width=width)
         for step, phase in ((2260, "GameIntro"), (4000, "GameTrial"), (12560, "GameTrial"),
                             (12660, "GamePass"), (13560, "GameExit")):
             if actors[step * rate // 60]["save0.BroomPracticeReferee0"]["state"] != phase:
@@ -149,19 +149,23 @@ def broom_timing(binary, root, files):
             for step, left, right in zip(steps, original, records, strict=True):
                 for field in ("actors", "audio", "animation", "camera"):
                     if left[field] != right[field]:
-                        raise RuntimeError(f"{field} diverged at step {step}, {rate} Hz in {work}")
+                        raise RuntimeError(f"{field} diverged at step {step}, {width}x480 at {rate} Hz in {work}")
             if stream != rng_60 or saved != slot_60:
-                raise RuntimeError(f"Random trace or saved slot diverged at {rate} Hz in {work}")
-        results.append(dict(rate=rate, directory=work.name, checkpoints=len(steps),
+                raise RuntimeError(f"Random trace or saved slot diverged at {width}x480, {rate} Hz in {work}")
+        results.append(dict(rate=rate, width=width, directory=work.name, checkpoints=len(steps),
                             rng_calls=rng["call_count"], simulation_steps=14600))
-        (work.parent / "broom-timing.json").write_text(json.dumps(results, indent=2) + "\n")
+        (work.parent / report).write_text(json.dumps(results, indent=2) + "\n")
 
 
 if __name__ == "__main__":
     binary, root = map(Path, sys.argv[1:3])
     if sys.argv[3:] == ["--timing"]:
-        broom_timing(binary, root, through_challenge(binary, root))
+        cases = [(640, 60), *((640, r) for r in RATES if r != 60)]
+        compare_flights(binary, root, through_challenge(binary, root), cases, "broom-timing.json")
+    elif sys.argv[3:] == ["--aspect"]:
+        cases = [(w, 60) for w in (640, 1120, 854, 768, 1706)]
+        compare_flights(binary, root, through_challenge(binary, root), cases, "broom-aspect.json")
     elif len(sys.argv) == 3:
         broom_school(binary, root, through_challenge(binary, root))
     else:
-        raise SystemExit("Expected a player, data root and optional --timing")
+        raise SystemExit("Expected a player, data root and optional --timing or --aspect")

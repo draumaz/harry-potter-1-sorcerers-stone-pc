@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ab1ab0c1598fd1fd24e587b701bfafec4f38590d 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..7915bf7c7f2954cd338f7bbe1e1508d83a560f19 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ab1ab0c1598fd1fd24e587b701bfafec
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,280 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,287 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -268,6 +268,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ab1ab0c1598fd1fd24e587b701bfafec
 +    hp2_add_behavior_test(hp1_flipendo "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Flipendo.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
++    hp2_add_behavior_test(hp1_broom_aspect "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1BroomSchool.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --aspect
++    )
++    set_tests_properties(hp1_broom_aspect PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 10800)
 +    hp2_add_behavior_test(hp1_broom_school "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1BroomSchool.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
@@ -284,7 +288,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ab1ab0c1598fd1fd24e587b701bfafec
 +    hp2_add_behavior_test(hp1_grounds "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Grounds.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
-+    set_tests_properties(hp1_school_exit hp1_lower_hall hp1_grounds PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 7200)
++    hp2_add_behavior_test(hp1_greenhouse "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Greenhouse.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_school_exit hp1_lower_hall hp1_grounds hp1_greenhouse PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 7200)
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -458,7 +465,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ab1ab0c1598fd1fd24e587b701bfafec
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4693,7 @@ if(APPLE
+@@ -4367,7 +4700,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -468,10 +475,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ab1ab0c1598fd1fd24e587b701bfafec
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..ca0099a05569a7c3b612daade9ea884087a56188 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..40daafb339594ac8895de8157cbe6f72e80a6eae 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,34 @@
+@@ -2,6 +2,35 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -479,6 +486,7 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..ca0099a05569a7c3b612daade9ea8840
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz.",
 +        "Linux data-hp1 reached Lev2_HogFront with 95 points in hp1_lower_hall. Fourteen processes checked New Game through the lower book and firecracker duel.",
 +        "Linux data-hp1 reached Lev_Tut3b with 95 points in hp1_school_exit. Twelve processes checked a single slot from New Game through three Lev_Tut3 books and the courtyard exit.",
 +        "Linux data-hp1 reached the second Lev_Tut3 book with 85 points on slot 0. hp1_school_books covered ten processes from a new game at 60 Hz.",
@@ -1008,7 +1016,7 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..3a66491bfa4ab0e7dc4d09d6f846da260f37983a 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..f82f843b338de670c055566fab8b6836f4f5dc3c 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
 @@ -3399,3 +3399,36 @@ data-prototype:
@@ -1031,7 +1039,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..3a66491bfa4ab0e7dc4d09d6f846da26
 +| Quidditch | All nine variants possessed BroomHarry. Three presented 120 frames each in `hp1_extended_smoke`. `hp1_match_outcome` matched a miss, renewed pursuit, 240–70 victory and exit flight over 51 seconds at seven rates from 30 to 240 Hz. `hp1_match_aspect` reproduced the result at five widths. | Losses, campaign handoff and other opponents |
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
 +| Flipendo | `hp1_flipendo` continued a new game through three books in Lev_Tut1b. After a fall the original game scripts restored the second checkpoint. A second run from the same occupied slot rode all six moving platforms. The third book stored two beans, four stars and five points. The seventh process stunned three gnomes, collected a fifth star, entered Lev_Tut2 and advanced the first two hoops. | Optional stars and other routes |
-+| Broom school | `hp1_broom_school` replayed a new game through all 82 hoops at 60 Hz, checked the referee’s decision and continued into Lev_Tut3 with 30 points on the same slot. | Other render rates and failure branches |
++| Broom school | `hp1_broom_school` replayed a new game through all 82 hoops at 60 Hz, checked the referee’s decision and continued into Lev_Tut3 with 30 points on the same slot. `hp1_broom_timing` matched 21 checkpoints, the random trace and both saved files at seven rates from 30 to 240 Hz. | Widescreen flight and failure branches |
 +| Lower hall | `hp1_lower_hall` followed slot 0 from New Game, defeated Peeves, descended the stairs, saved, then reloaded to win the duel with three successful throws. The campaign reached Lev2_HogFront with 95 points. | Later grounds puzzles |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
@@ -1049,10 +1057,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..3a66491bfa4ab0e7dc4d09d6f846da26
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..b39060c0037eeb3f04b98842628e93a371a991b6 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..78bf5e428b101d0ed3fc9351329c91da65357efc 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,174 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,182 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1128,7 +1136,15 @@ index 924d0a44f806706f4714f5d12023cd562998626f..b39060c0037eeb3f04b98842628e93a3
 +landing, four throws in the duel and entry into Lev2_HogFront.
 +`hp1_grounds` continues through both conversations, the three snail
 +lanes and the book in the passage to the hedge garden.
++`hp1_greenhouse` checks both lifts of the block, the pressure plate,
++the gate opening, the last conversation and the transition to Lev2_Inc_A.
 +These long offscreen replays use a 60 Hz step and offline audio.
++
++`hp1_broom_aspect` replays the whole timed trial at 60 Hz with a
++480-pixel viewport height. It compares 640, 1120, 854, 768 and 1706
++pixels across. The test requires the same 21 simulation checkpoints,
++random trace and saved slot at each width. See broom-aspect.json in
++the test artifacts for each run's dimensions and directory.
 +
 +On Linux with HP1_TEST_HIGH_REFRESH, `hp1_broom_timing` starts from
 +New Game, reuses the resulting broom school slot and plays the whole trial
@@ -3053,7 +3069,7 @@ index c6e9cf2b106d4125ad50c5a8bd15a489165fa146..0c7b5060eb85e5617a7dd054c06934a5
      }
  }
 diff --git a/crates/hp2-engine/src/core_owner.rs b/crates/hp2-engine/src/core_owner.rs
-index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd313656a7f 100644
+index 0da16903278e7e3852fc575819c84bc3c9564bf3..e95c1bc3e9d85a96ae331acfed561379f71c3b8a 100644
 --- a/crates/hp2-engine/src/core_owner.rs
 +++ b/crates/hp2-engine/src/core_owner.rs
 @@ -170,6 +170,26 @@ pub(crate) struct EngineState {
@@ -3083,7 +3099,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd3
      pub(crate) sound_audio: Cell<Option<AudioBinding>>,
      pub(crate) platform: Rc<crate::platform_owner::PlatformOwnerState>,
      pub(crate) audio_resources: Rc<crate::audio_owner::AudioOwnerState>,
-@@ -201,6 +221,37 @@ pub(crate) struct EngineState {
+@@ -201,7 +221,42 @@ pub(crate) struct EngineState {
      pub(crate) memory: hp2_core::mem_owner::MemStackOwner,
  }
  
@@ -3107,9 +3123,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd3
 +pub(crate) fn reuse_world_effects(access: CoreAccess<'_>) -> bool {
 +    #[cfg(feature = "hp1-reference")]
 +    {
-+        access.is_hp1() && access.owner_context::<EngineState>().is_some_and(|state| {
-+            state.hp1_render_only.get() || state.hp1_wide_scene.get()
-+        })
++        access.is_hp1() && access.owner_context::<EngineState>().is_some_and(EngineState::hp1_visual_pass)
 +    }
 +    #[cfg(not(feature = "hp1-reference"))]
 +    {
@@ -3119,9 +3133,16 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd3
 +}
 +
  impl EngineState {
++    /// Extra presents and the wider pass both observe an already advanced world.
++    #[cfg(feature = "hp1-reference")]
++    pub(crate) fn hp1_visual_pass(&self) -> bool {
++        self.hp1_render_only.get() || self.hp1_wide_scene.get()
++    }
++
      fn new(fire_trace_observer: Option<FireTraceObserver>, flipendo_tuning: crate::gameplay::flipendo::FlipendoTuning) -> RuntimeResult<Self> {
          Ok(Self {
-@@ -215,6 +266,26 @@ impl EngineState {
+             flipendo_tuning,
+@@ -215,6 +270,26 @@ impl EngineState {
              bitmap_client: Cell::new(None),
              texture_lod_cache: Cell::new(None),
              stock_fps_menu: RefCell::new(crate::stock_fps_menu::State::default()),
@@ -3148,7 +3169,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd3
              sound_audio: Cell::new(None),
              platform: Rc::new(crate::platform_owner::PlatformOwnerState::default()),
              audio_resources: Rc::default(),
-@@ -362,6 +433,10 @@ enum ScriptMode {
+@@ -362,6 +437,10 @@ enum ScriptMode {
      #[cfg(any(test, feature = "script-reference"))]
      Reference,
      MetadataOnly,
@@ -3159,7 +3180,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd3
      #[cfg(any(test, feature = "script-reference"))]
      SyntheticFixtures,
  }
-@@ -433,6 +508,18 @@ impl EngineOwner {
+@@ -433,6 +512,18 @@ impl EngineOwner {
          Self::initialize(options, observer, ScriptMode::RetailBytecode, tuning)
      }
  
@@ -3178,7 +3199,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd3
      /// Initializes canonical metadata with script execution forbidden through teardown.
      ///
      /// # Errors
-@@ -491,6 +578,10 @@ impl EngineOwner {
+@@ -491,6 +582,10 @@ impl EngineOwner {
                  }
                  #[cfg(any(test, feature = "script-reference"))]
                  ScriptMode::Reference => CoreOwner::new_for_script_reference(options, NATIVE_CLASSES, Some(Box::new(context)))?,
@@ -3189,7 +3210,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd3
                  ScriptMode::MetadataOnly => CoreOwner::with_native_classes_and_context_for_metadata(options, NATIVE_CLASSES, context)?,
                  #[cfg(any(test, feature = "script-reference"))]
                  ScriptMode::SyntheticFixtures => CoreOwner::new_for_script_fixtures(options, NATIVE_CLASSES, Some(Box::new(context)))?,
-@@ -505,6 +596,11 @@ impl EngineOwner {
+@@ -505,6 +600,11 @@ impl EngineOwner {
          for catalog in crate::engine_vm_native::ENGINE_FRAME_FREE_CATALOGS {
              access.register_frame_free_natives(catalog)?;
          }
@@ -3201,7 +3222,7 @@ index 0da16903278e7e3852fc575819c84bc3c9564bf3..ca9964f82d58693f46e9df38432abdd3
          access.register_frame_free_references(&crate::engine_vm_native::ENGINE_FRAME_FREE_REFERENCES)?;
          access.system()?;
          Ok(Self { core })
-@@ -515,6 +611,20 @@ impl EngineOwner {
+@@ -515,6 +615,20 @@ impl EngineOwner {
          self.core.access()
      }
  
@@ -4328,7 +4349,7 @@ index 53954e348b5b91ddab437c2848898b40afcf809e..a108260f62f9e4fb77f41482e80f4754
      let view = unsafe { ptr::addr_of!((*viewport).actor).read_unaligned().cast::<APlayerPawn>() };
      let perspective = !matches!(unsafe { (*view).rend_map }, 13 | 14 | 15);
 diff --git a/crates/hp2-engine/src/render_actor_lod_provider.rs b/crates/hp2-engine/src/render_actor_lod_provider.rs
-index d6e331cf9d774bbb20e94687c57f994c9a37a2de..77e676c08ae085e9797686b142985f520bc5f0c8 100644
+index d6e331cf9d774bbb20e94687c57f994c9a37a2de..8e06c62c22436362231439323aebee3fd8ffe2bf 100644
 --- a/crates/hp2-engine/src/render_actor_lod_provider.rs
 +++ b/crates/hp2-engine/src/render_actor_lod_provider.rs
 @@ -65,6 +65,38 @@ fn trace_coords(hash: &mut u64, value: &FCoords) {
@@ -4375,7 +4396,7 @@ index d6e331cf9d774bbb20e94687c57f994c9a37a2de..77e676c08ae085e9797686b142985f52
  
      fn cache_get(&self, owner: *const AActor, item: &mut *mut c_void) -> crate::skeletal::SkelResult<*mut u8> {
 +        #[cfg(feature = "hp1-reference")]
-+        if self.engine.hp1_render_only.get() {
++        if self.engine.hp1_visual_pass() {
 +            *item = ptr::null_mut();
 +            if let Some(block) = self.engine.hp1_preview_poses.borrow_mut().get_mut(&(owner as usize)) {
 +                return Ok(block.as_mut_ptr().cast());
@@ -4386,10 +4407,10 @@ index d6e331cf9d774bbb20e94687c57f994c9a37a2de..77e676c08ae085e9797686b142985f52
          let Some(cache) = cache.as_mut() else { return Err(self.record(RuntimeError::new("Skeletal cache is unavailable"))); };
          match unsafe { cache.get(self.access, Self::cache_id(owner), 16) } {
 +            // Root-only queries and full poses share the same in-place tween
-+            // history. A draw between steps must be able to evaluate both
-+            // without writing through to the next simulation tick.
++            // history. Extra presents and the wider visibility pass need a
++            // copy so a newly visible pose cannot affect the next tick.
 +            #[cfg(feature = "hp1-reference")]
-+            Some((data, entry)) if self.engine.hp1_render_only.get() => {
++            Some((data, entry)) if self.engine.hp1_visual_pass() => {
 +                // SAFETY: get locks the canonical block through the copy. The
 +                // following linear entry marks its end, including alignment.
 +                let copy = unsafe {
@@ -4410,7 +4431,7 @@ index d6e331cf9d774bbb20e94687c57f994c9a37a2de..77e676c08ae085e9797686b142985f52
              return Err(self.record(RuntimeError::new("Skeletal cache allocation exceeds engine limits")));
          };
 +        #[cfg(feature = "hp1-reference")]
-+        if self.engine.hp1_render_only.get() {
++        if self.engine.hp1_visual_pass() {
 +            let mut block = Box::<[u128]>::new_zeroed_slice(bytes.div_ceil(16));
 +            let out = block.as_mut_ptr().cast();
 +            self.engine.hp1_preview_poses.borrow_mut().insert(owner as usize, block);
@@ -4425,13 +4446,63 @@ index d6e331cf9d774bbb20e94687c57f994c9a37a2de..77e676c08ae085e9797686b142985f52
  
      fn cache_flush(&self, owner: *const AActor) -> crate::skeletal::SkelResult<()> {
 +        #[cfg(feature = "hp1-reference")]
-+        if self.engine.hp1_render_only.get() {
++        if self.engine.hp1_visual_pass() {
 +            self.engine.hp1_preview_poses.borrow_mut().remove(&(owner as usize));
 +            return Ok(());
 +        }
          let mut cache = self.engine.cache.try_borrow_mut()
              .map_err(|_| self.record(RuntimeError::new("Skeletal cache is already borrowed")))?;
          let Some(cache) = cache.as_mut() else { return Err(self.record(RuntimeError::new("Skeletal cache is unavailable"))); };
+@@ -343,6 +412,36 @@ fn with_particle_skel_host<R>(
+     }
+ }
+ 
++/// Advance the same tween history as GetFrame without skinning vertices.
++///
++/// # Safety
++/// The simulation sprite owns a live actor and mesh for the call.
++#[cfg(feature = "hp1-reference")]
++pub(in crate::render_owner) unsafe fn advance_pose(
++    access: CoreAccess<'_>,
++    actor: *mut AActor,
++) -> RuntimeResult<()> {
++    const DT_MESH: u8 = 2;
++    // SAFETY: this is the live sprite selected by the 4:3 visibility pass.
++    let (draw_type, mesh) = unsafe { ((*actor).draw_type, (*actor).mesh) };
++    if draw_type != DT_MESH || mesh.is_null()
++        || !super::mesh_is(access, mesh, "Engine.SkeletalMesh")?
++    {
++        return Ok(());
++    }
++    with_particle_skel_host(access, "HP1 simulation pose", |host| {
++        // SAFETY: the owner follows the same rules as skeletal::get_frame.
++        unsafe {
++            let owner = if (*actor).b_anim_by_owner() && !(*actor).owner.is_null() {
++                (*actor).owner.cast()
++            } else {
++                actor
++            };
++            crate::skeletal::apply_anim(host, mesh.cast(), owner, ptr::null_mut(), false)
++        }
++    })
++}
++
+ /// `USkeletalMesh::GetRootMovement(Owner)` for canonical actor ticking.
+ pub(crate) unsafe fn skeletal_root_movement(
+     access: CoreAccess<'_>,
+diff --git a/crates/hp2-engine/src/render_actor_mesh_owner.rs b/crates/hp2-engine/src/render_actor_mesh_owner.rs
+index 275bfeab965866970ba247ed37476687bbc24794..d7b006ef38f39a5935ffacdade77c9b6778dd0e1 100644
+--- a/crates/hp2-engine/src/render_actor_mesh_owner.rs
++++ b/crates/hp2-engine/src/render_actor_mesh_owner.rs
+@@ -4,6 +4,8 @@ mod render_actor_mesh_provider;
+ #[path = "render_actor_lod_provider.rs"]
+ mod render_actor_lod_provider;
+ pub(crate) use render_actor_lod_provider::set_high_detail_models;
++#[cfg(feature = "hp1-reference")]
++pub(in crate::render_owner) use render_actor_lod_provider::advance_pose;
+ 
+ pub(crate) use render_actor_lod_provider::{
+     skeletal_adjust_root_movement, skeletal_bone_coords, skeletal_root_movement,
 diff --git a/crates/hp2-engine/src/render_actor_owner.rs b/crates/hp2-engine/src/render_actor_owner.rs
 index b1bde0ff57594cb2eff1936d47243c67eb729cb0..7b0ebf7977a856f05ae2a1357526708256d355f5 100644
 --- a/crates/hp2-engine/src/render_actor_owner.rs
@@ -4927,20 +4998,21 @@ index 9351ce489c5e1ffa3e12ef557ee98f18c35c848a..1edd007459b6e7ada391c0eea6f1aafb
                  let mut frand = || access.rand_range_float(0.0, 1.0);
                  let mut last_ticks = graph.random_last_ticks.get();
 diff --git a/crates/hp2-engine/src/render_scene_draw_owner.rs b/crates/hp2-engine/src/render_scene_draw_owner.rs
-index 057cad00ab0e9d7798da6eb9b5bbe0ad488d3415..51939e9b05fdaf890561ce003d7584505b16c4b5 100644
+index 057cad00ab0e9d7798da6eb9b5bbe0ad488d3415..40dba91aa9c06e16304cb536d9947fc41311c9d4 100644
 --- a/crates/hp2-engine/src/render_scene_draw_owner.rs
 +++ b/crates/hp2-engine/src/render_scene_draw_owner.rs
-@@ -46,7 +46,29 @@ pub(crate) unsafe fn draw_frame(
+@@ -46,7 +46,30 @@ pub(crate) unsafe fn draw_frame(
      Ok(())
  }
  
 +/// Visit the canonical sprite order without changing the device or submitting
-+/// a second picture. Only the simulation pass advances the live effects.
++/// a second picture. Both particle updates and the next frame's shadows
++/// can read the tween state left behind by an earlier mesh draw.
 +///
 +/// # Safety
 +/// The completed occlusion graph must remain live through traversal.
 +#[cfg(feature = "hp1-reference")]
-+pub(super) unsafe fn advance_particles(
++pub(super) unsafe fn advance_visible_actors(
 +    access: CoreAccess<'_>,
 +    render: *mut URender,
 +    frame: *mut PlainSceneNode,
@@ -4960,7 +5032,7 @@ index 057cad00ab0e9d7798da6eb9b5bbe0ad488d3415..51939e9b05fdaf890561ce003d758450
      access: CoreAccess<'a>,
      render: *mut URender,
      stacks: super::CoreSceneStackOps<'a>,
-@@ -60,6 +82,8 @@ impl<'a> CoreDrawOps<'a> {
+@@ -60,6 +83,8 @@ impl<'a> CoreDrawOps<'a> {
          Ok(Self {
              access,
              render,
@@ -4969,7 +5041,7 @@ index 057cad00ab0e9d7798da6eb9b5bbe0ad488d3415..51939e9b05fdaf890561ce003d758450
              stacks: super::CoreSceneStackOps::new(access)?,
              surface: super::surface::SurfaceState::new(access),
              corona: super::corona::CoronaState::new(access),
-@@ -115,7 +139,14 @@ impl<'a> CoreDrawOps<'a> {
+@@ -115,7 +140,14 @@ impl<'a> CoreDrawOps<'a> {
                      return Err(RuntimeError::new("Canonical draw frame is missing Model, Actor, or RenderDevice"));
                  }
                  let nodes = unsafe { ptr::read_unaligned(ptr::addr_of!((*model).nodes)) };
@@ -4985,7 +5057,7 @@ index 057cad00ab0e9d7798da6eb9b5bbe0ad488d3415..51939e9b05fdaf890561ce003d758450
                      return Err(RuntimeError::new("Canonical draw Model has no BSP nodes"));
                  }
                  let client = unsafe { (*view).outer.cast::<UClient>() };
-@@ -141,6 +172,20 @@ impl<'a> CoreDrawOps<'a> {
+@@ -141,6 +173,22 @@ impl<'a> CoreDrawOps<'a> {
              },
              DrawOperation::Actor => unsafe { self.actor_query(packet)?; },
              DrawOperation::DrawSprite => unsafe {
@@ -4996,17 +5068,19 @@ index 057cad00ab0e9d7798da6eb9b5bbe0ad488d3415..51939e9b05fdaf890561ce003d758450
 +                        return Err(RuntimeError::new("Invalid HP1 simulation sprite"));
 +                    }
 +                    let actor = (*sprite).actor;
-+                    if hp2_core::object_model::is_a(actor.cast(), class.cast())
-+                        && super::actor::particle_density(sprite)?
-+                    {
-+                        crate::particle_fx_owner::update(self.access, actor.cast(), 0.0)?;
++                    if hp2_core::object_model::is_a(actor.cast(), class.cast()) {
++                        if super::actor::particle_density(sprite)? {
++                            crate::particle_fx_owner::update(self.access, actor.cast(), 0.0)?;
++                        }
++                    } else {
++                        super::actor::mesh::advance_pose(self.access, actor.cast())?;
 +                    }
 +                    return Ok(());
 +                }
                  super::actor::draw_actor_sprite(
                      self.access,
                      self.render,
-@@ -183,6 +228,13 @@ impl<'a> CoreDrawOps<'a> {
+@@ -183,6 +231,13 @@ impl<'a> CoreDrawOps<'a> {
              | DrawOperation::Flare => unsafe {
                  self.corona.call(self.render, frame.cast(), op, packet)?;
              },
@@ -5062,9 +5136,18 @@ index 9460bb64625170adc64633f5ce5bb165eb1ae87b..2ee1dacfc17bf4fcc6a63bf585259ea6
      let flags = hp2_render::stats_presentation::RenderStatsPresentationState {
          fps: unsafe { ptr::addr_of!((*render).fps_stats).read_unaligned() != 0 },
 diff --git a/crates/hp2-engine/src/render_world_owner.rs b/crates/hp2-engine/src/render_world_owner.rs
-index 73e38f6d8a0149617c24c1af4ca237a3852aea22..bce2689cfca809bd06ac4f6e879c5fda4e1a0873 100644
+index 73e38f6d8a0149617c24c1af4ca237a3852aea22..aeb16f3993aadba97535bf1049e2cefd12928697 100644
 --- a/crates/hp2-engine/src/render_world_owner.rs
 +++ b/crates/hp2-engine/src/render_world_owner.rs
+@@ -5,7 +5,7 @@ use hp2_abi::engine::generated::{AActor, ALevelInfo, APlayerPawn, FSceneNode, UC
+ use hp2_core::core_access::{CoreAccess, RuntimeError, RuntimeResult};
+ use hp2_core::name_owner::FindName;
+ use hp2_render::scene_pipeline::helper_frames::{self, Hp2ScenePipelineHelperActor, WorldFrames, WorldOps};
+-use std::{cell::Cell, ffi::c_void, ptr};
++use std::{ffi::c_void, ptr};
+ 
+ const REN_DYN_LIGHT: i32 = hp2_abi::engine::generated::ENGINE_REN_DYN_LIGHT;
+ const SHOW_ACTORS: u32 = 0x8;
 @@ -57,6 +57,8 @@ unsafe fn draw_world_in_scope(
          graph,
          render,
@@ -5074,7 +5157,7 @@ index 73e38f6d8a0149617c24c1af4ca237a3852aea22..bce2689cfca809bd06ac4f6e879c5fda
      };
      let result = unsafe { helper_frames::world_with(&frames, &stacks, &mut ops, frame.cast()) };
      if let Some(error) = stacks.take_error() {
-@@ -103,6 +105,72 @@ struct CoreWorldOps<'a> {
+@@ -103,6 +105,74 @@ struct CoreWorldOps<'a> {
      graph: &'a RenderGraphState,
      render: *mut URender,
      overlay_flag_previous: Option<bool>,
@@ -5083,16 +5166,18 @@ index 73e38f6d8a0149617c24c1af4ca237a3852aea22..bce2689cfca809bd06ac4f6e879c5fda
 +}
 +
 +/// Keep the original 4:3 visibility decisions for script-owned shadows
-+/// and particle emissions. Wide visibility changes the order of the shared
++/// and particle emissions, including poses sampled from emitter meshes.
++/// Wide visibility changes the order of the shared
 +/// random stream as early as the second Quidditch step. Only the wider
 +/// projection is submitted to the device.
 +#[cfg(feature = "hp1-reference")]
-+struct WideScene<'a>(&'a Cell<bool>);
++struct WideScene<'a>(&'a crate::core_owner::EngineState);
 +
 +#[cfg(feature = "hp1-reference")]
 +impl Drop for WideScene<'_> {
 +    fn drop(&mut self) {
-+        self.0.set(false);
++        self.0.hp1_wide_scene.set(false);
++        self.0.hp1_preview_poses.borrow_mut().clear();
 +    }
 +}
 +
@@ -5139,15 +5224,15 @@ index 73e38f6d8a0149617c24c1af4ca237a3852aea22..bce2689cfca809bd06ac4f6e879c5fda
 +            crate::camera::compute_render_size_with(projection, |_, _| Ok(()))
 +                .map_err(|_| RuntimeError::new("Cannot project HP1 simulation view"))?;
 +            occlude_frame(self.access, self.render, projection)?;
-+            super::scene_draw::advance_particles(self.access, self.render, &mut view)?;
++            super::scene_draw::advance_visible_actors(self.access, self.render, &mut view)?;
 +        }
 +        engine.hp1_wide_scene.set(true);
-+        Ok(Some(WideScene(&engine.hp1_wide_scene)))
++        Ok(Some(WideScene(engine)))
 +    }
  }
  
  impl WorldOps for CoreWorldOps<'_> {
-@@ -181,11 +249,18 @@ impl WorldOps for CoreWorldOps<'_> {
+@@ -181,11 +251,18 @@ impl WorldOps for CoreWorldOps<'_> {
      }
  
      unsafe fn occlude_frame(&mut self, frame: *mut hp2_abi::render_scene::FSceneNode) -> RuntimeResult<()> {

@@ -25,6 +25,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Two lessons on the same slot](Docs/HP1_PORT_STATUS.md#two-lessons-on-the-same-campaign-slot) | Open the locks and mirror, collect the first book, complete four levitation rounds, cross the gate and save at the second book with 85 points. |
 | [Third book and courtyard](Docs/HP1_PORT_STATUS.md#third-book-and-the-courtyard-exit) | Clear both grates, levitate the blocks and save again. After a menu reload, ride two platforms, climb the ledge and reach `Lev_Tut3b`. |
 | [Lower hall](Docs/HP1_PORT_STATUS.md#lower-hall-and-the-first-grounds-save) | Defeat Peeves, descend the stairs and save at the lower book. After reloading, pick up four firecrackers and land three hits in the duel. The next autosave retains all 95 points. |
+| [Hedge garden](Docs/HP1_PORT_STATUS.md#through-the-hedge-garden) | From the garden book, lift a block onto a plate, open the gate and enter `Lev2_Inc_A`. The separate continuation passed all 23 checkpoints. |
+| [Flight timing](Docs/HP1_PORT_STATUS.md#flight-at-seven-presentation-rates) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs wrote identical saves in `Lev_Tut3`. |
 | [Walking and aiming](Docs/HP1_PORT_STATUS.md#walking-and-aiming-after-key-release) | Release the movement key, come to a full stop and aim upward. All 14 checkpoints matched across two maps at 30, 60 and 240 Hz. |
 | [Saving in motion](Docs/HP1_PORT_STATUS.md#door-motion-across-a-manual-save) | Save while a door swings open. Both panels now follow the same path after reloading as they do during uninterrupted play. |
 | [Quidditch](Docs/HP1_PORT_STATUS.md#widescreen-effects-and-the-second-catch) | In a standalone match, miss the first catch, recover and win 240–70. The same result held at five aspect ratios at 60 Hz and seven render rates at 4:3. |
@@ -47,7 +49,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[83 of 86 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The garden and flight timing tests are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[84 of 88 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The two longer garden routes and five-width flight test are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -84,11 +86,12 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_school_exit` | Entry into `Lev_Tut3b` |
 | `hp1_lower_hall` | First save in `Lev2_HogFront` |
 | `hp1_grounds` | [Book beyond the snail gates](Docs/HP1_PORT_STATUS.md#garden-gates-and-same-map-save), full run in progress |
+| `hp1_greenhouse` | [Entry into the Incendio lesson](Docs/HP1_PORT_STATUS.md#through-the-hedge-garden), full run in progress |
 
 ```sh
 env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_lower_hall$'
 ```
 
-After the opening menu, the campaign checks use a 60 Hz offscreen replay. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, separate 90 and 120 Hz replays matched 60 Hz through the next save. Widescreen flight still needs work. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.
+After the opening menu, the campaign checks use a 60 Hz offscreen replay. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, all seven rates matched the same 21 gameplay checkpoints and the next save. The test measures simulation consistency. Actual frame rates depend on the hardware. [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-flight-and-skeletal-animation) is under verification. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.
 
 The shared engine is MIT licensed. See [LICENSE](LICENSE). Game content and trademarks belong to their respective owners.

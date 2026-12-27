@@ -11,9 +11,9 @@ from Hp1Menu import check_world_save, run
 
 def from_menu(binary, root, files, route, steps, captures, limit, targets, metadata, *, keys=None,
               map_metadata=b"\x0aLEV_TUT1B\0", progress_frames=2,
-              pawn="Harry save0.Harry0", drag=(), same_info=False, rate=60, trace_rng=False):
-    script = select_first_slot() + route + "idle 180\n"
-    work, text = run(binary, root, "startup", script, limit, audio=True, size=(640, 480),
+              pawn="Harry save0.Harry0", drag=(), same_info=False, rate=60, trace_rng=False, width=640):
+    script = select_first_slot(width) + route + "idle 180\n"
+    work, text = run(binary, root, "startup", script, limit, audio=True, size=(width, 480),
                      render_rate=rate, checkpoints=steps, held_keys=keys, capture=captures,
                      slot_files=files, advance_slot=0, progress_frames=progress_frames, drag=drag,
                      timeout=1200, same_info=same_info, trace_rng=trace_rng)
