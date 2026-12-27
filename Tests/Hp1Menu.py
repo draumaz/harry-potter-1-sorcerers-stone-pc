@@ -194,6 +194,33 @@ def motion(binary, root, level, key, pawn, observations):
     verify_dialogue(work, text, 2, text, commentary=level == "Quid_HuffleA")
 
 
+def surface_lighting(binary, root):
+    from Hp1Display import image
+    from PIL import ImageStat
+
+    # During the opening camera move, sample the opaque door, gravel and
+    # grass in the unmagnified central 4:3 region, inside the letterbox.
+    views = {
+        120: ((91, 120, 205, 255), (142, 330, 230, 396), (32, 362, 87, 398)),
+        180: ((58, 105, 205, 265), (80, 323, 174, 397), (224, 297, 268, 312)),
+    }
+    for width in (640, 1120):
+        work, _ = run(binary, root, "Lev2_Inc_A", "tick 0.016666667\nidle 210\n", 200,
+                      size=(width, 480), render_rate=60, capture=tuple(views))
+        for tick, patches in views.items():
+            frame = image(work, tick)
+            if frame.size != (width, 480):
+                raise RuntimeError(f"Unexpected capture dimensions at {tick} in {work}")
+            left = (width - 640) // 2
+            center = frame.crop((left, 0, left + 640, 480))
+            for name, box in zip(("door", "gravel", "grass"), patches, strict=True):
+                stat = ImageStat.Stat(center.crop(box).convert("L"))
+                mean, spread = stat.mean[0], stat.stddev[0]
+                print(f"{tick} {width} {name} luminance={mean:.2f} stddev={spread:.2f}")
+                if mean < 8 or spread < 2:
+                    raise RuntimeError(f"Missing lit {name} texture at {tick} in {work}")
+
+
 def wide_cutscene(binary, root):
     from Hp1Display import ASPECTS, image
     from PIL import ImageChops, ImageStat
@@ -975,6 +1002,8 @@ def main() -> None:
             (10, "FlyingOnPath", 1), (30, "FlyingOnPath", 2), (60, "FlyingOnPath", 3),
             (100, "FlyingOnPath", 4), (119, "FlyingOnPath", 5), (210, "FlyingOnPath", 6),
             (250, "FlyingOnPath", 6), (255, "PlayerWalking", 7), (265, "PlayerWalking", 8)])
+    if sys.argv[3:] == ["--surface_lighting"]:
+        return surface_lighting(binary, root)
     if sys.argv[3:] == ["--wide_cutscene"]:
         return wide_cutscene(binary, root)
     if sys.argv[3:] == ["--cutscene"]:

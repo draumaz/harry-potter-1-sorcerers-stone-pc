@@ -52,10 +52,12 @@ Lev_Tut3b with 95 points. The [fourteen-process replay](#from-new-game-to-the-gr
 won both encounters in the lower hall and reached Lev2_HogFront on the
 same slot. The [next replay](#fifteen-processes-through-the-garden-gates)
 passed all three snail gates and saved beyond them. The [timed flight](#flight-at-seven-presentation-rates) reached
-Lev_Tut3 with identical saves at all seven tested rates. A [continuation
-from the garden book](#through-the-hedge-garden) entered Lev2_Inc_A.
+Lev_Tut3 with identical saves at all seven tested rates. A [sixteen-process run](#from-new-game-to-the-greenhouse)
+entered Lev2_Inc_A. The [new image comparison](#flight-image-regression-at-120-hz) failed at 120 Hz.
 [Further continuations](#three-greenhouse-books) reached its third
 book with 145 points and one star. These are offline checks.
+The [greenhouse lighting test](#greenhouse-doors-and-floors) now
+sees textured floors and doors at both 4:3 and 21:9.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2173,7 +2175,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-85 of 90 data-hp1 tests have passing evidence across the recorded Linux
+87 of 91 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2209,11 +2211,12 @@ All gates retain their original acceptance levels.
 | `hp1_school_exit` | Passed from a new game through three books to Lev_Tut3b, twelve processes and 95 points |
 | `hp1_lower_hall` | Passed from New Game to Lev2_HogFront, fourteen processes and 95 points |
 | `hp1_grounds` | Passed from New Game through all three snail lanes and the next save, 95 points |
-| `hp1_greenhouse` | In progress, pressure plate and transition to Lev2_Inc_A |
+| `hp1_greenhouse` | Passed the pressure plate and transition into Lev2_Inc_A, sixteen processes and 95 points |
 | `hp1_incendio` | In progress, four rounds and the first greenhouse book |
 | `hp1_herbology` | In progress, three gnomes, a star and two Doxies before the third book |
-| `hp1_broom_aspect` | Five-width campaign flight in progress |
-| `hp1_broom_timing` | Passed all seven rates from New Game through the Lev_Tut3 autosave after fixing the first 90 Hz failure |
+| `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
+| `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
+| `hp1_broom_timing` | Failed the additional 120 Hz image check at step 2260 after an earlier seven-rate state and save pass |
 | `hp1_frame_independence` | Passed |
 | `hp1_full_layout` | Failed |
 | `hp1_gameplay_timing` | Passed |
@@ -6560,6 +6563,206 @@ for hp1_match_aspect, 866.03 for hp1_wingardium, 52.88 for hp1_wide_lesson,
 See [Widescreen flight and skeletal animation](#widescreen-flight-and-skeletal-animation)
 for the commands. These measure offscreen behavior only.
 
+## Widescreen broom trial
+
+The 811d4e33 reference interpreter passed hp1_broom_aspect in
+2669.71 s on Linux x86_64. The [earlier command](#widescreen-flight-and-skeletal-animation)
+used the high-refresh build with data-hp1 at a fixed 60 Hz.
+The 12 processes requested 185,670 ticks and recorded 185,722
+offscreen draws. Each flight had the same 21 gameplay samples,
+audio, 7,478,189 random draws, first 400 outputs, 3,174,819-byte world
+and 26-byte slot metadata. This covers the previous 1120×480 failure.
+The five widths were 640, 1120, 854, 768 and 1706 pixels at 480 high.
+Screenshots at different widths naturally cover different horizontal
+areas. No cross-width pixel equality or physical refresh is claimed.
+
+See flight-width-control.log in out/hp1-scope/Testing/HP2/plan-baseline/Artifacts
+and broom-aspect.json under Testing/HP2/hp1_broom_aspect/Artifacts.
+Build/feature-gates.json and Docs/BEHAVIOR_MATRIX.md record this
+evidence. The reference profile remains experimental.
+
+## Greenhouse doors and floors
+
+On HP1, high shadow detail on an ordinary BSP surface must keep its
+base texture and lightmap. HP2 has its own spell visibility policy.
+The first hp1_surface_lighting run on 811d4e33 failed in 8.05 s.
+The 640×480 door at frame 120 had a mean luminance of 0.45 in
+Lev2_Inc_A-dwogqnos. The gravel and grass were black in both views.
+
+An instrumented build in the private hp1_campaign artifacts showed
+valid, nonzero texture and lightmap samples. Both the grass and the
+door had flag 0x00800000 and reached DrawComplexSurface with zero
+alpha. The shared draw code considered either bit in 0x00800040
+sufficient to enter the Lumos branch. The projection and texture
+decoder were working. In crates/hp2-engine/src/render_corona_owner.rs,
+the HP1 draw owner now identifies a Lumos surface only when the
+combined flag is present. The existing flags still reach ordinary
+drawing. The HP2 path keeps its previous eligibility and alpha policy.
+
+A local inspection of the largest world model in each map counted
+100,021 BSP surfaces. 733 on 23 maps carried the high shadow detail
+bit alone, including 170 on Lev2_Inc_A. Another 41 had only the
+modulated bit. None had both. This counts flags, not visible defects.
+The first diagnostic script attempted to print the maximum vertex
+index of Entry's empty model. Allowing an empty diagnostic index
+reported that model's zero rows and let the inspection cover all 41.
+
+Tests/Hp1Menu.py and Build/CMake/HP2Targets.cmake register the new
+data-hp1 test. It inspects the door, gravel and grass in two views
+during the original camera move. Each patch must have both brightness
+and texture contrast. The corrected reference player passed in 12.61 s.
+Both widths produced the following measurements in the central 4:3 area.
+These values report the run, with no new golden.
+
+| Frame | Door mean / deviation | Gravel | Grass |
+| ---: | ---: | ---: | ---: |
+| 120 | 158.54 / 58.51 | 88.17 / 21.50 | 16.01 / 3.95 |
+| 180 | 153.08 / 59.35 | 89.59 / 21.87 | 23.07 / 7.36 |
+
+Linux x86_64, Rust 1.99.1, release interpreter, US data-hp1, WGPU,
+60 Hz fixed input and presentation timeline, offscreen. The production
+test build has SHA-256
+`adf725d7db74fa971bc1dfbb979c701d9817f1a6d94e7848087b88a80f5a449c`.
+The new check samples 640×480 and 1120×480. See Lev2_Inc_A-90os3cqg
+and Lev2_Inc_A-asqetn72 in out/hp1-light/Testing/HP2/hp1_surface_lighting/Artifacts.
+The separate diagnostic captures remained private, including the
+same frame 826 in Lev2_Inc_A-hhvrvhuq and Lev2_Inc_A-aek48_4j
+before and after the fix. The latter shows the grass, benches and trunk.
+
+```sh
+b=out/hp1-courtyard
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-scope/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_surface_lighting$'
+
+b=out/hp1-light
+cmake --preset linux-x64 -B "$b" -DHP1_BUILD_REFERENCE_PLAYER=ON -DHP1_TEST_HIGH_REFRESH=ON -DHP1_TEST_DXT1_GPU=ON
+mkdir -p "$b/hp1-reference"
+cp -a --reflink=auto out/hp1-scope/hp1-reference/. "$b/hp1-reference/"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player
+sha256sum "$b/hp1-reference/release/hp2_game_rust"
+cmake -S . -B "$b"
+for t in hp1_surface_lighting hp1_wide_cutscene hp1_wide_lesson hp1_widescreen_projection hp1_wide_effects hp1_lesson_target hp1_smoke hp1_extended_smoke; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || break
+done
+
+b=out/linux-x64
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_TEST_DEBUG=0
+for t in render_lumos_contracts renderer_light_manager_contracts render_console_contracts renderer_hp1_effect_state_contracts engine_actor_anim; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$" || break
+done
+
+b=out/hp1-courtyard
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-light/hp1-reference/release/hp2_game_rust"
+for t in hp1_timeline_sweep hp1_desktop_sweep; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || break
+done
+```
+
+The five shared tests passed in order in 0.40, 100.35, 0.34, 29.83
+and 280.37 seconds. These use data-none. The new HP1 build also
+passed hp1_wide_cutscene in 49.35 s, hp1_wide_lesson in 68.47 s,
+hp1_widescreen_projection in 49.58 s and hp1_wide_effects in 47.38 s.
+The longer regressions and map sweeps have separate results.
+Logs in each build's Testing/HP2/plan-baseline/Artifacts are
+surface-before-control.log, light-build.log, surface-after-control.log,
+light-shared.log and lit-sweep-control.log. Private commands and probes
+are indexed in campaign-11-probes.txt and campaign-12-probes.txt in
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. Docs/OPERATIONS.md,
+Docs/BEHAVIOR_MATRIX.md and Build/feature-gates.json describe the new
+check. No HP2 data was supplied and no gate changed state.
+
+## From New Game to the greenhouse
+
+The 811d4e33 release interpreter passed hp1_greenhouse in 2992.86 s
+with US HP1 data on Linux x86_64. The [original command](#through-the-hedge-garden)
+requested 231,658 ticks and recorded 231,714 offscreen draws across
+16 processes at a fixed 60 Hz. The final process checked 23 samples,
+including the two lifts, the plate, the gate and arrival in Lev2_Inc_A.
+The 3,716,932-byte world and 28-byte menu file matched startup-gcd90np1
+exactly. See startup-5hpa8fnf in
+out/hp1-story/Testing/HP2/hp1_greenhouse/Artifacts and greenhouse-control.log
+under Testing/HP2/plan-baseline/Artifacts. The menu still shows 95 points.
+This result stops at the start of the lesson.
+
+## Shared and HP1 checks after the lighting change
+
+On adf725d7, hp1_lesson_target passed in 219.13 s, hp1_smoke
+in 44.40 s and hp1_extended_smoke in 104.83 s. The 41-map
+hp1_timeline_sweep passed in 325.52 s. The [lighting commands](#greenhouse-doors-and-floors)
+use separate builds for the two smoke tests and the sweeps. Each report
+showed data-hp1, a pass, and exactly the requested presented frames
+with zero occluded, outdated or failed frames. The three startup maps
+presented 360 frames, the seven extended maps presented 840 and the
+41-map timeline presented 9,840. The 41 unique names matched the
+retail map directory. See wgpu-smoke-report.json in each map's
+wgpu-smoke-* directory under that test's Artifacts. These counts
+do not measure physical refresh.
+
+The shared HP2 build completed hp2_verification_binaries. Its separate
+data-none run covers the 304 registered names, including the five
+already checked in light-shared.log. After importer_parity passed,
+the local result recorder tried to relativize an absolute path against
+a relative build directory. It kept the original test log, resolved the
+base path and continued with the next name. The first test failure was
+core_script_execution_disabled (0.47 s), the existing bootstrap
+declaration failure at script_execution_disabled.rs line 167. No
+authentication or declaration rule was relaxed. This is a build result
+and partial regression evidence. HP2 retail and prototype roots remain
+absent.
+
+```sh
+b=out/linux-x64
+CARGO_BUILD_JOBS=2 cmake --preset linux-x64
+CARGO_BUILD_JOBS=2 cmake --build "$b" --target hp2_verification_binaries --parallel 1
+sha256sum out/linux-x64/{hp2_import,hp2_game_rust,hp2_ucc_rust}
+ctest --test-dir "$b" --show-only=json-v1 -L '^data-none$'
+# One exact selection per remaining registered name, with t set by the local runner.
+CARGO_BUILD_JOBS=2 CARGO_PROFILE_TEST_DEBUG=0 env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+```
+
+Shared hashes begin 87284392 (import), 2f2dcc1d (game), 59dc3b88
+(UCC). See garden-hp2-build.log, light-shared.log and light-data-none.tsv
+under out/linux-x64/Testing/HP2/plan-baseline/Artifacts. Individual
+logs are in each test's Artifacts/light-data-none.log. The exact
+driver commands are indexed in campaign-11-probes.txt and
+campaign-12-probes.txt.
+
+The adf725d7 hp1_desktop_sweep passed in 603.47 s. All 41 maps
+presented 120 frames each with no failures, occlusion or outdated
+frames (4,920 total). The script compared the names against the
+US map directory. See lit-sweep-control.log in
+out/hp1-courtyard/Testing/HP2/plan-baseline/Artifacts.
+
+engine_world_collision_contracts failed in 3.91 s. The 104 skeletal
+differences were seven for apply_anim, eight for bounds, 86 for frame
+and three for root. The extracted 108 lines matched 1f8aa95 byte
+for byte, including the four summaries. No fixture changed.
+
+```sh
+set -eo pipefail
+b=out/linux-x64/Testing/HP2
+d="$b/plan-baseline/Artifacts"
+s="$b/engine_world_collision_contracts/Artifacts/light-data-none.log"
+grep -E '^case [0-9]+:|^[a-z_]+: [0-9]+ mismatching fields' "$s" > "$s.skeletal"
+wc -l "$s.skeletal"
+sha256sum "$s.skeletal"
+cmp "$d/shape-baseline.log.skeletal" "$s.skeletal" && echo 'Match to 1f8aa95'
+```
+
+## Flight image regression at 120 Hz
+
+The [strengthened hp1_broom_timing command](#matching-flight-captures-by-simulation-step)
+failed after 2381.23 s on 811d4e33. The first 120 Hz capture
+in startup-mk7lwcno had a worst channel mean absolute difference
+of 1.2851 at step 2260. The limit is 1.0. All 12 images matched
+at 30 Hz. The highest difference at 90 Hz was 0.0397. The check
+had already matched 21 simulation samples, RNG and the saved
+files at 120 Hz. Later rates were not run in this attempt. The
+earlier seven-rate gameplay evidence stands. The current test
+is counted as a failure until the image comparison also passes.
+See timed-images-control.log and the partial broom-timing.json
+in the pacing build. No limit or gameplay check changed.
+
 ## Changed files
 
 ```text
@@ -6671,6 +6874,7 @@ crates/hp2-engine/src/render_actor_mesh_owner.rs
 crates/hp2-engine/src/render_actor_owner.rs
 crates/hp2-engine/src/render_actor_particle_provider.rs
 crates/hp2-engine/src/render_actor_sprite_owner.rs
+crates/hp2-engine/src/render_corona_owner.rs
 crates/hp2-engine/src/render_device_owner.rs
 crates/hp2-engine/src/render_device_owner/content_texture_tests.rs
 crates/hp2-engine/src/render_owner.rs

@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..711ced8f901e926756d249f5600d276bdb86b087 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..82928b0f81234f0890cbd1863bd41511bb05bc7a 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -314,7 +314,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..711ced8f901e926756d249f5600d276b
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --match_timing
 +    )
 +    set_tests_properties(hp1_match_timing PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 3600)
-+    foreach(_hp1_case render_rng wide_cutscene lesson_target save_timing audio_timing wide_lesson lesson_timing spell_projection)
++    foreach(_hp1_case render_rng surface_lighting wide_cutscene lesson_target save_timing audio_timing wide_lesson lesson_timing spell_projection)
 +        hp2_add_behavior_test(hp1_${_hp1_case} "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" "--${_hp1_case}"
 +        )
@@ -483,10 +483,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..711ced8f901e926756d249f5600d276b
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..32fa3c6fe17aa357b692701806cc6ae35268fc61 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..866cba7106e7c199684464c01b6e01b2bed4b0fa 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,36 @@
+@@ -2,6 +2,39 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -494,7 +494,10 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..32fa3c6fe17aa357b692701806cc6ae3
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
-+        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz.",
++        "Linux data-hp1 hp1_surface_lighting checked door, gravel and grass textures in two Lev2_Inc_A views at 640x480 and 1120x480.",
++        "Linux data-hp1 hp1_broom_aspect matched campaign flight state, audio, RNG and the save at five viewport widths spanning 4:3 to 32:9 at 60 Hz.",
++        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz. The stronger image comparison subsequently failed at 120 Hz.",
++        "Linux data-hp1 hp1_greenhouse reached the Lev2_Inc_A classroom from New Game with 95 points and matching slot data after the garden levitation puzzle.",
 +        "Linux data-hp1 hp1_grounds continued from New Game past five snails and three gates to the next book with 95 points in fifteen processes.",
 +        "Linux data-hp1 reached Lev2_HogFront with 95 points in hp1_lower_hall. Fourteen processes checked New Game through the lower book and firecracker duel.",
 +        "Linux data-hp1 reached Lev_Tut3b with 95 points in hp1_school_exit. Twelve processes checked a single slot from New Game through three Lev_Tut3 books and the courtyard exit.",
@@ -1025,10 +1028,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..e7a712b3cdbe8667c43a5de2c5737f2c58a083a7 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..670c5b010d9deb5848ca30841dc730f4d485feb8 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,38 @@ data-prototype:
+@@ -3399,3 +3399,39 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1048,9 +1051,9 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..e7a712b3cdbe8667c43a5de2c5737f2c
 +| Quidditch | All nine variants possessed BroomHarry. Three presented 120 frames each in `hp1_extended_smoke`. `hp1_match_outcome` matched a miss, renewed pursuit, 240–70 victory and exit flight over 51 seconds at seven rates from 30 to 240 Hz. `hp1_match_aspect` reproduced the result at five widths. | Losses, campaign handoff and other opponents |
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
 +| Flipendo | `hp1_flipendo` continued a new game through three books in Lev_Tut1b. After a fall the original game scripts restored the second checkpoint. A second run from the same occupied slot rode all six moving platforms. The third book stored two beans, four stars and five points. The seventh process stunned three gnomes, collected a fifth star, entered Lev_Tut2 and advanced the first two hoops. | Optional stars and other routes |
-+| Broom school | `hp1_broom_school` replayed a new game through all 82 hoops at 60 Hz, checked the referee’s decision and continued into Lev_Tut3 with 30 points on the same slot. `hp1_broom_timing` matched 21 checkpoints, the random trace and both saved files at seven rates from 30 to 240 Hz. | Widescreen flight and failure branches |
++| Broom school | `hp1_broom_school` replayed a new game through all 82 hoops at 60 Hz, checked the referee’s decision and continued into Lev_Tut3 with 30 points on the same slot. `hp1_broom_timing` matched 21 checkpoints, the random trace and both saved files at seven rates from 30 to 240 Hz. A subsequent image check failed at 120 Hz in the intro. `hp1_broom_aspect` also matched at five widths from 4:3 through 32:9 at 60 Hz. | Failed trials and physical refresh |
 +| Lower hall | `hp1_lower_hall` followed slot 0 from New Game, defeated Peeves, descended the stairs, saved, then reloaded to win the duel with three successful throws. The campaign reached Lev2_HogFront with 95 points. | Later duels |
-+| Garden gates | `hp1_grounds` started at New Game and passed the gates in Lev2_HogFront. It checked five stuns and a changed world with the same score of 95. | Campaign runs beyond the book |
++| Garden gates | `hp1_grounds` started at New Game and passed the gates in Lev2_HogFront. It checked five stuns and a changed world with the same score of 95. `hp1_greenhouse` continued from New Game through the pressure plate and reached Lev2_Inc_A with 95 points. | Later return visits |
 +| Incendio and greenhouse | Direct slot continuations passed all four rounds, wilted both plants, stunned three gnomes and defeated two Doxies. The third book preserved one star and 145 points. | Full `hp1_incendio` and `hp1_herbology` runs, then the tree crossing |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
@@ -1061,6 +1064,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..e7a712b3cdbe8667c43a5de2c5737f2c
 +| Widescreen | `hp1_widescreen_projection` verified Hor+ at eight sizes through 4K. `hp1_ui_alignment` and `hp1_mouse_accuracy` verified the main page and Options click at five ratios. `hp1_wide_lesson` verified the first-round trace and label dimensions up to 21:9. `hp1_lesson_target` checked one learned spell hit through 32:9. `hp1_wide_cutscene` checked letterbox framing and subtitles at five aspect ratios. | Other levels and remaining overlays |
 +| Timing | `hp1_frame_independence` matched walking motion at seven render rates. `hp1_gameplay_timing` matched wand, broom, Quidditch path and cutscene motion and animation at 30, 60 and 240 FPS. `hp1_high_refresh` measured nine pacing configurations. `hp1_realtime_gameplay` measured elapsed level time during movement in eleven virtual Xwayland configurations through 4K, with a maximum 16.32 ms drift after warmup. `hp1_jump_timing` covered takeoff, landing, a drop and blocking contact. `hp1_audio_timing` compared six seconds of dialogue, music and offline mixer output. `hp1_render_rng` compared RNG calls and initial world records at seven rates. `hp1_target_timing` compared combat, animation, audio and camera samples at 30, 60 and 240 Hz through 122.5 simulated seconds. | Sustained play, interpolation and high-refresh physical scanout |
 +| Rendering | `hp1_smoke` presented 120 X11 frames each on startup, Entry (camera) and Lev_Tut1. `hp1_desktop_sweep` presented 120 frames per map on all 41. `hp1_timeline_sweep` presented 240 frames per map on all 41 with two frames per simulation step. `hp1_map_sweep` captured the third offscreen frame on each. | Wayland, sustained gameplay and visual parity |
++| Surface lighting | `hp1_surface_lighting` checks the door, gravel and grass twice during the opening Lev2_Inc_A camera move at 4:3 and 21:9. The original build drew the door black. The corrected build passed all twelve measurements. | Other materials and camera positions |
 +| Textures | `hp1_texture_contract` validated 3516 P8 chains and decoded 30 DXT1 chains. All 41 maps uploaded P8. `hp1_dxt1_gpu` drew both formats for each of the 30 dual-format exports and checked GPU readback. The reference player logged both P8 and DXT1 uploads in Lev_Tut3 and Lev3_Intro. | Pixel parity across adapters |
 +| Editor | `hp1_editor_brush` ran ten retail default builders and checked local polygon geometry | Level insertion and editor UI |
 +| Network | `hp1_internet_link` checked reflected argument chains and native address helpers. `hp1_udp_link` exchanged loopback packets and checked port release on actor destruction | TCP, automatic receive events, full IpDrv and UWeb loading |
@@ -1068,10 +1072,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..e7a712b3cdbe8667c43a5de2c5737f2c
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..4ce31ded5d55e63966b0793b5aff914e08c32497 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..c74187d044bd6f5067ed1805ea82e6eb48de54f3 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,190 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,196 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1170,6 +1174,12 @@ index 924d0a44f806706f4714f5d12023cd562998626f..4ce31ded5d55e63966b0793b5aff914e
 +difference of one 8-bit level in each channel. The test records these
 +differences in broom-timing.json. A real display is
 +needed to assess physical refresh and scanout.
++
++`hp1_surface_lighting` checks for visible texture on the greenhouse door,
++gravel and grass during the opening camera move. It samples two frames
++at 640×480 and 1120×480. The test log includes mean luminance and
++standard deviation for each region. Use the local capture directories
++to inspect the images.
 +
 +`hp1_pawn_visibility` samples third-person idle and movement.
 +`hp1_release_aim` walks, stops and aims upward in Lev_Tut3 and
@@ -4742,6 +4752,26 @@ index 60fd26ba7b8af2d476b4ab4d9d386197cb08294f..8ff8c8680f201ec2be89b129d912256f
              access, render: ptr::null_mut(), frame: ptr::addr_of_mut!(frame).cast(),
              sprite: ptr::addr_of_mut!(sprite), error: RefCell::new(None),
              poly_scope: RefCell::new(0), editor_hack: RefCell::new(0),
+diff --git a/crates/hp2-engine/src/render_corona_owner.rs b/crates/hp2-engine/src/render_corona_owner.rs
+index 9359ca3d5d9ca4a2bc327c69e8c0ecedebe6e406..e4b8ccefb3346b3899e185bb04eb6506adcaa24c 100644
+--- a/crates/hp2-engine/src/render_corona_owner.rs
++++ b/crates/hp2-engine/src/render_corona_owner.rs
+@@ -191,7 +191,14 @@ impl<'a> CoronaState<'a> {
+                 let surf = unsafe { (*node).i_surf };
+                 let surfs = unsafe { (*model).surfs };
+                 if surf < 0 || surf >= surfs.array_num || surfs.data.is_null() { return Err(RuntimeError::new("Invalid Lumos BSP surface")); }
+-                packet.n[0] = unsafe { (*surfs.data.cast::<hp2_abi::render_scene::FBspSurf>().add(surf as usize)).poly_flags as i32 };
++                let flags = unsafe { (*surfs.data.cast::<hp2_abi::render_scene::FBspSurf>().add(surf as usize)).poly_flags };
++                packet.n[0] = flags as i32;
++                // HP1 uses high shadow detail on ordinary opaque surfaces. Only
++                // the combined flag identifies a Lumos surface in this profile.
++                if self.access.is_hp1() {
++                    let lumos = hp2_abi::poly_flags::LUMOS_AFFECTED;
++                    packet.n[1] = i32::from(flags & lumos == lumos);
++                }
+             }
+             1 => {
+                 let class = self.access.native_class("Engine.PlayerPawn")?;
 diff --git a/crates/hp2-engine/src/render_device_owner.rs b/crates/hp2-engine/src/render_device_owner.rs
 index 344090aadea86086e7fc84dce995f344914aac3f..780253447971d18d9cc742989636b0aa8a0c3b89 100644
 --- a/crates/hp2-engine/src/render_device_owner.rs
