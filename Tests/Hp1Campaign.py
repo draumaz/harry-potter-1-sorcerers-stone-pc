@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from Hp1Display import image
-from Hp1Menu import check_world_save, cold_load, run
+from Hp1Menu import check_world_save, cold_load, opening_save, run
 
 
 def checkpoints(work, ticks):
@@ -16,6 +16,53 @@ def checkpoints(work, ticks):
     if [record["tick"] for record in records] != ticks:
         raise RuntimeError(f"Incomplete campaign checkpoints in {work}")
     return records
+
+
+def climb_inputs():
+    # Begin in the save written by the first empty menu slot. The three
+    # climbs use the normal forward alias, including the short shelf step.
+    return ("tick 0.016666667\nidle 120\npress F9\nidle 69\nidle 3872\n"
+            "hold Up 292\nidle 980\nhold Right 9\nidle 9\nhold Up 324\n"
+            "idle 21\nhold Left 40\nidle 12\nhold Up 391\nidle 2450\n"
+            "hold Up 310\nidle 40\nhold Up 60\nidle 20\nhold Right 43\n"
+            "idle 15\nhold Up 299\nidle 175\nhold Up 112\nidle 27\n"
+            "hold Right 43\nidle 14\nhold Up 206\nidle 31\nhold Left 43\n"
+            "idle 16\nhold Up 264\nidle 1300\n")
+
+
+def climb(binary, root):
+    _, files = opening_save(binary, root)
+    # These samples straddle the nested enum in the station data used
+    # when the patrol finishes. A failed copy used to abort during Sleep.
+    floors = {4050: -292, 4995: -36, 8220: 92, 9220: 221, 9545: 316,
+              10195: 349, 11250: 348, 11723: 348}
+    climbing = (8765, 9415, 9610)
+    steps = sorted([*floors, *climbing, 10530, 10910])
+    work, text = run(binary, root, "Lev_Tut1", climb_inputs() + "idle 200\n", 11724,
+                     audio=True, render_rate=60, checkpoints=steps, size=(640, 480),
+                     capture=(4050, 8220, 8765, 9415, 9610, 10530, 11250),
+                     slot_files=files, bindings=("F9=LOADGAME 0",), progress_frames=5,
+                     timeout=1200)
+    if "Possessed PlayerPawn: Harry Save0.harry0" not in text or "Saving game... filename:" in text:
+        raise RuntimeError(f"Did not resume the first menu slot in {work}")
+    for point in checkpoints(work, steps):
+        step = point["tick"]
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        player = actors["Save0.harry0"]
+        ghost = actors["Save0.tut1peeves0"]
+        expected = "MountFinish" if step in climbing else "PlayerWalking"
+        if step in (10530, 10910):
+            expected = "CutIdleing"
+        if player["state"] != expected:
+            raise RuntimeError(f"Incorrect traversal state at {step} in {work}")
+        if step in floors and abs(player["location"][2] - floors[step] * 1024) > 1024:
+            raise RuntimeError(f"Unexpected floor at {step} in {work}")
+        phase = "waitforTrigger" if step < 10195 else "patrol" if step < 10910 else "waitforTrigger2"
+        if ghost["state"] != phase:
+            raise RuntimeError(f"Incorrect patrol state at {step} in {work}")
+        if step >= 10910 and (ghost["location"][1] <= -3000 * 1024
+                              or player["location"][0] < 1750 * 1024):
+            raise RuntimeError(f"Station sequence did not finish at {step} in {work}")
 
 
 def pawn_visibility(binary, root):
@@ -354,7 +401,7 @@ def compare_lesson_frames(work, width, reference):
             raise RuntimeError(f"Wingardium alignment drift at step {step} in {work}")
 
 
-def wingardium_run(binary, root, files, width, rate, reference=None):
+def wingardium_route():
     # Four successive rounds followed by turning, aiming, raising the
     # block, steering it to the pedestal and releasing the spell.
     drag = lesson_stroke([(310, 182), (319, 196), (448, 612), (519, 183),
@@ -364,6 +411,11 @@ def wingardium_run(binary, root, files, width, rate, reference=None):
     actions += ("idle 2810\nhold Right 34\nidle 20\naxis MouseY -18\nidle 44\n"
                 "hold LeftMouse 180\nidle 128\nhold Left 97\nhold Up 42\n"
                 "idle 23\npress LeftMouse\n")
+    return actions, drag * 4
+
+
+def wingardium_run(binary, root, files, width, rate, reference=None):
+    actions, drag = wingardium_route()
     lesson = {step: state for times in ((1060, 1860, 2360), (3060, 3560, 4160),
                                         (4860, 5360, 5960), (6560, 7060, 7560))
               for step, state in zip(times, ("Template", "Draw", "Judge"), strict=True)}
@@ -375,7 +427,7 @@ def wingardium_run(binary, root, files, width, rate, reference=None):
     work, text, points = resume_checkpoint(
         binary, root, files, steps, 11640, [1860, 4160, 5960, 7560, 9260, 10260,
                                             10460, 10620, 10760, 11560],
-        actions=actions, rate=rate, drag=drag * 4, width=width)
+        actions=actions, rate=rate, drag=drag, width=width)
     if reference is not None:
         compare_lesson_frames(work, width, reference)
     grades = re.findall(r"^Playing sound spell_trace_(incorrect|correct)\s*$", text, re.M)
@@ -424,9 +476,82 @@ def wingardium_timing(binary, root):
     compare_rates(lambda rate: wingardium_run(binary, root, files, 640, rate))
 
 
+def advance_challenge(binary, root):
+    # Reach both books in order. Save99 is written by the level twice.
+    # Only the first restore uses an extra key binding.
+    initial = write_checkpoint(binary, root)
+    actions, drag = wingardium_route()
+    crossing = ("idle 1005\nhold Right 56\nidle 15\nhold Up 190\nhold Right 5\n"
+                "hold Up 338\nidle 30\nhold Right 42\nidle 22\nhold Up 226\nidle 6\n"
+                "axis MouseY -20\nidle 2\nhold LeftMouse 64\nidle 331\n"
+                "hold Right 49\nidle 12\nhold Up 60\nhold Left 5\nhold Up 355\nidle 1000\n")
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Up 136\n"
+              + actions + crossing)
+    steps = [10760, 11560, 12425, 12600, 12650, 12700, 12750, 12800, 12900, 12950,
+             13200, 13350, 13724]
+    work, text = run(binary, root, "Lev_Tut3", script, 13725, audio=True,
+                     checkpoints=steps, size=(640, 480), render_rate=60,
+                     capture=(10760, 11560, 12600, 12700, 12800, 13200, 13350),
+                     bindings=("F9=LOADGAME 99",), slot_files=initial, advance_slot=99,
+                     progress_frames=6, drag=drag, timeout=1200)
+    targets = [t for t in re.findall(r"^The Target is (\S+)", text, re.M) if t != "None"]
+    if (targets != ["Save99.WingardiumBlock3", "Save99.spellTrigger12"]
+            or text.count("SavePointStuff: Save to slot:99") != 1
+            or text.count("Saving game... filename:") != 1):
+        raise RuntimeError(f"Unexpected classroom, switch or checkpoint sequence in {work}")
+    for point in checkpoints(work, steps):
+        step = point["tick"]
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        player = actors["Save99.Harry1"]
+        gate = actors["Save99.Mover31"]["location"][2]
+        switch = actors["Save99.Mover42"]["rotation"][1] % 65536
+        if step == 12650 and (player["state"] != "playeraiming" or "Save99.spellFlip0" not in actors):
+            raise RuntimeError(f"Missing Flipendo at step {step} in {work}")
+        if step <= 12650 and (switch != 16384 or gate != 800 * 1024):
+            raise RuntimeError(f"Premature activation at step {step} in {work}")
+        if step == 12800 and (player["state"] != "CutIdleing" or not 800 * 1024 < gate < 984 * 1024):
+            raise RuntimeError(f"Missing gate sequence in {work}")
+        if step >= 12900 and (switch != 49152 or gate != 984 * 1024):
+            raise RuntimeError(f"Incorrect gate or switch position at step {step} in {work}")
+        if (("Save99.Star1" in actors) != (step < 13200)
+                or ("Save99.savepoint8" in actors) != (step < 13350)):
+            raise RuntimeError(f"Incorrect star or book lifetime at step {step} in {work}")
+    slot = check_world_save(work, 99)
+    info = slot.with_name("GameSaveInfo99")
+    if info.read_bytes() != struct.pack("<4i", 0, 1, 55, -1) + b"\x09Lev_Tut3\0":
+        raise RuntimeError(f"Unexpected second save book metadata in {work}")
+    return {p.name: p.read_bytes() for p in (slot, info)}
+
+
+def challenge_save(binary, root):
+    files = advance_challenge(binary, root)
+    steps = [195, 270, 370, 445, 545, 620]
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Right 44\n"
+              "idle 22\nhold Up 314\nidle 180\n")
+    work, text = run(binary, root, "Lev_Tut3", script, 706, audio=True, size=(640, 480),
+                     bindings=("F9=LOADGAME 99",), slot_files=files, progress_frames=5,
+                     checkpoints=steps, render_rate=60, capture=(195, 370, 620))
+    if "Possessed PlayerPawn: Harry Save99.Harry1" not in text or "Saving game... filename:" in text:
+        raise RuntimeError(f"Second checkpoint did not restore normally in {work}")
+    for point in checkpoints(work, steps):
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        player = actors["Save99.Harry1"]
+        if ({"Save99.savepoint7", "Save99.savepoint8", "Save99.Star1"} & actors.keys()
+                or actors["Save99.Mover31"]["location"][2] != 984 * 1024
+                or actors["Save99.Mover42"]["rotation"][1] % 65536 != 49152
+                or player["state"] != "PlayerWalking"):
+            raise RuntimeError(f"Reverted challenge state at step {point['tick']} in {work}")
+        _, y, z = player["location"]
+        if point["tick"] == 195 and (y >= -9200 * 1024 or not 620 * 1024 <= z < 621 * 1024):
+            raise RuntimeError(f"Incorrect book position in {work}")
+        if point["tick"] == 620 and (y <= -8300 * 1024 or not 476 * 1024 <= z < 477 * 1024):
+            raise RuntimeError(f"Failed to descend the stairs after restoring in {work}")
+
+
 if __name__ == "__main__":
     checks = {"pawn_visibility": pawn_visibility, "alohomora": alohomora,
               "alohomora_timing": alohomora_timing, "chest_collision": chest_collision,
               "savepoint": savepoint, "pickup": pickup,
-              "wingardium": wingardium, "wingardium_timing": wingardium_timing}
+              "wingardium": wingardium, "wingardium_timing": wingardium_timing,
+              "challenge_save": challenge_save, "climb": climb}
     checks[sys.argv[3]](Path(sys.argv[1]), Path(sys.argv[2]))

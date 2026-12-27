@@ -33,7 +33,13 @@ def overlay_keys(frames, changes):
 def run(binary, root, level, script, ticks, audio=False, checkpoints=(), *,
         slot_files=None, timeout=240, bindings=(), progress_frames=0, live_audio=False,
         drag=(), size=None, render_rate=None, capture=(), trace_rng=False, trace_match=False,
-        held_keys=None):
+        held_keys=None, advance_slot=None):
+    if advance_slot is not None:
+        replaced = {f"Save{advance_slot}.usa", f"GameSaveInfo{advance_slot}"}
+        if not slot_files or not replaced.issubset(slot_files):
+            raise ValueError("Advancing a save requires the initial world and its metadata")
+    else:
+        replaced = set()
     if any(t <= 0 or t >= ticks for t in checkpoints):
         raise ValueError("Fidelity checkpoints must be positive and precede the tick limit")
     tick, frames = parse_fixture(script)
@@ -128,8 +134,11 @@ def run(binary, root, level, script, ticks, audio=False, checkpoints=(), *,
         raise RuntimeError(f"Expected {draws} offscreen frames, see {log}")
     if slot_files:
         for name, payload in slot_files.items():
-            if (user / "Save" / name).read_bytes() != payload:
-                raise RuntimeError(f"Reading slot metadata changed {name}")
+            changed = (user / "Save" / name).read_bytes() != payload
+            if changed != (name in replaced):
+                raise RuntimeError(f"Unexpected save change for {name} in {work}, changed={changed}")
+        if advance_slot is not None:
+            check_world_save(work, advance_slot)
     return work, text
 
 
@@ -799,7 +808,7 @@ def tutorial(binary, root):
             raise RuntimeError(f"Player did not stop at tick {tick} in {work}")
 
 
-def new_game(binary, root):
+def opening_save(binary, root):
     # Start Game, first empty slot, then no further input. HPConsole owns
     # the story, server travel, slot save and progress draw.
     select = ("tick 0.10\nidle 320\nmouse 530 595\nidle 2\npress LeftMouse\n"
@@ -831,9 +840,13 @@ def new_game(binary, root):
         if pawns != [f"{level}.Harry0"]:
             raise RuntimeError(f"Unexpected player at tick {point['tick']} in {work}")
 
+    return select, {snapshot.name: snapshot.read_bytes(), "GameSaveInfo0": info}
+
+
+def new_game(binary, root):
     # Resume the same slot in a fresh profile with only the two game files.
+    select, files = opening_save(binary, root)
     resume = select + "idle 40\nmouse 498 670\nidle 2\npress LeftMouse\nidle 220\n"
-    files = {snapshot.name: snapshot.read_bytes(), "GameSaveInfo0": info}
     fresh, log = run(binary, root, "startup", resume, 500, audio=True, slot_files=files, progress_frames=1)
     if "ChangePage Transient.FEStoryBookPage" in log or "Saving game... filename:" in log:
         raise RuntimeError(f"Occupied slot restarted or overwrote the opening in {fresh}")

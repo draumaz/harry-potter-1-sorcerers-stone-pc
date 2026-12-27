@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..d6fb38ddc1c7d9c3958f704d6899bc3e4298b7c4 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..7ecdba8753496dc448bd58413cfc0d460edacc1b 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -237,7 +237,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..d6fb38ddc1c7d9c3958f704d6899bc3e
 +        set_tests_properties(hp1_live_audio PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 260)
 +    endif()
 +    foreach(_hp1_campaign IN ITEMS pawn_visibility alohomora alohomora_timing chest_collision savepoint pickup
-+                                    wingardium wingardium_timing)
++                                    wingardium wingardium_timing challenge_save climb)
 +        hp2_add_behavior_test(hp1_${_hp1_campaign} "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Campaign.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" "${_hp1_campaign}"
 +        )
@@ -426,10 +426,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..d6fb38ddc1c7d9c3958f704d6899bc3e
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..5a5c0b3928bea34fdae5cf6748d2ecbbd10ff134 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..d135fc87891e653d33247fb49c5ca63b022f262e 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,23 @@
+@@ -2,6 +2,25 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -437,6 +437,8 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..5a5c0b3928bea34fdae5cf6748d2ecbb
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 traversed three climbs and completed the first patrol in Lev_Tut1 after reloading the opening menu save.",
++        "Linux data-hp1 advanced a standalone Lev_Tut3 save through two books. The third process restored the open gate and consumed star, then descended the stairs.",
 +        "Linux data-hp1 completed four Wingardium rounds and the first levitation puzzle after loading the save book. Twenty-three checkpoints matched at 30, 60 and 240 Hz.",
 +        "Linux data-hp1 opened a chest, collected a bean and continued walking. Fourteen pickup checkpoints matched at 30, 60 and 240 Hz. A direct-map save book wrote a v76 checkpoint and another process resumed it in the classroom.",
 +        "Linux data-hp1 verified visible walking pawns and an Alohomora lock interaction at 4:3, 16:9 and 21:9. At 30, 60 and 240 Hz, 16 checkpoints matched through the lesson and door traversal.",
@@ -955,7 +957,7 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..c2d3006141f648f9fc7afa9193a89fe89286ce89 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..5aea97fc44235fcbba1e7f63009b3a0e63c84792 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
 @@ -3399,3 +3399,31 @@ data-prototype:
@@ -978,7 +980,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..c2d3006141f648f9fc7afa9193a89fe8
 +| Quidditch | All nine variants possessed BroomHarry. Three presented 120 frames each in `hp1_extended_smoke`. `hp1_match_outcome` matched a miss, renewed pursuit, 240–70 victory and exit flight over 51 seconds at seven rates from 30 to 240 Hz. `hp1_match_aspect` reproduced the result at five widths. | Losses, campaign handoff and other opponents |
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
-+| Levels | Tut1 through Tut3, Hub2 through Hub5 and Hog1 and Hog2 have direct map imports. `hp1_tutorial` climbed and descended stairs with the stock Up and Down aliases. | Further transitions and campaign history |
++| Levels | Tut1 through Tut3, Hub2 through Hub5 and Hog1 and Hog2 have direct map imports. `hp1_tutorial` climbed and descended stairs with the stock Up and Down aliases. `hp1_climb` started from a new menu save, traversed three climbs and regained control after the first patrol. | Further transitions and campaign history |
 +| Menu | `hp1_title` reached the stock UWindow main page with bitmap text at tick 360. Main to Options replay passed in `hp1_menu_input`. `hp1_new_game` followed the slot page through 14 timed clips to Lev_Tut1, the first autosave and Load Game in a fresh process. | Remaining pages and full campaign |
 +| Audio | `hp1_rust_package_audit` checks 174 RIFF sounds. `hp1_layer2` decoded 3313 compressed sounds and 94 music exports. `hp1_music` tested one-shot and loop control. `hp1_title_music` mixed 170449 nonzero frames before any click. `hp1_level_audio` observed stereo ambience, mono dialogue and both playback modes in Lev_Tut2. `hp1_live_audio` submitted nonzero 48 kHz stereo frames via PulseAudio. | Listening quality, fade timing and section changes |
 +| Widescreen | `hp1_widescreen_projection` verified Hor+ at eight sizes through 4K. `hp1_ui_alignment` and `hp1_mouse_accuracy` verified the main page and Options click at five ratios. `hp1_wide_lesson` verified the first-round trace and label dimensions up to 21:9. `hp1_lesson_target` checked one learned spell hit through 32:9. `hp1_wide_cutscene` checked letterbox framing and subtitles at five aspect ratios. | Other levels and remaining overlays |
@@ -988,13 +990,13 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..c2d3006141f648f9fc7afa9193a89fe8
 +| Editor | `hp1_editor_brush` ran ten retail default builders and checked local polygon geometry | Level insertion and editor UI |
 +| Network | `hp1_internet_link` checked reflected argument chains and native address helpers. `hp1_udp_link` exchanged loopback packets and checked port release on actor destruction | TCP, automatic receive events, full IpDrv and UWeb loading |
 +| Class loading | `hp1_map_class_bind` loaded 1157 classes from 21 packages reached by map class imports | Dynamic references and complete IpDrv and UWeb binding |
-+| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
++| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..25ba1492939280fbcb5559f0e465dd2fa946106d 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..101daa8a48ed654bd3e33605a404f121b6b18646 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,130 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,135 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1046,7 +1048,9 @@ index 924d0a44f806706f4714f5d12023cd562998626f..25ba1492939280fbcb5559f0e465dd2f
 +The option defaults to off. See [HP1 port status](HP1_PORT_STATUS.md)
 +for exact commands and limitations.
 +
-+With the Linux reference player, `hp1_pawn_visibility` samples third-person
++With the Linux reference player, `hp1_climb` starts a new game, reloads
++the resulting menu slot and crosses the stairs and three climbs. It checks
++that the patrol completes and player control returns. `hp1_pawn_visibility` samples third-person
 +idle and movement. `hp1_alohomora` tests the lock lesson, a control miss and
 +the resulting door movement. `hp1_alohomora_timing` compares simulation
 +checkpoints at 30, 60 and 240 Hz. `hp1_chest_collision` continues through
@@ -1060,6 +1064,9 @@ index 924d0a44f806706f4714f5d12023cd562998626f..25ba1492939280fbcb5559f0e465dd2f
 +checks the centered wand and puzzle interaction at five aspect ratios and
 +observes the next door opening. `hp1_wingardium_timing` compares 23 states
 +over 194 simulated seconds at 30, 60 and 240 presentations per second.
++`hp1_challenge_save` continues the lesson route, opens the next gate,
++collects the star and reaches a second save book. A fresh process reloads
++the new slot and checks the gate, consumed actors and descent.
 +`hp1_slot_palette` creates indexed thumbnails in its private test home. These are deterministic offscreen
 +checks. They do not measure physical display refresh.
 +
@@ -1811,6 +1818,22 @@ index d9ace7a9476a0b043952b3062f3d821e4b6cbd3d..7b25144f92cdba3a6fc1a7559a390285
      fn version(&self) -> i32 { self.archive.flags().version as i32 }
      fn tell(&self) -> RuntimeResult<i32> {
          if self.archive.mode() == ArchiveMode::MemoryCount { return Ok(-1); }
+diff --git a/crates/hp2-core/src/core_property.rs b/crates/hp2-core/src/core_property.rs
+index 86f17b523844bf478e11f2b4d0a65e762c16ba63..2c4ddca9b6853913f31f943b708fd29bb6310ee8 100644
+--- a/crates/hp2-core/src/core_property.rs
++++ b/crates/hp2-core/src/core_property.rs
+@@ -214,6 +214,11 @@ impl PropertyValueOps for DirectValueOps<'_, '_, '_> {
+         if object.is_null() { return Err(RuntimeError::new("Null property pointer source")); }
+         let result = unsafe { match field {
+             ValueSuper => (*object.cast::<hp2_abi::engine::generated::UField>()).super_field,
++            // A v76 struct can declare an enum alongside its properties.
++            // Fields::seek needs the UProperty base for its IsA filter.
++            // Testing each child against its own class also accepts enums,
++            // which have no property offset or value storage.
++            ValuePropertyClass if self.access.is_hp1() => self.access.native_class("Property")?.cast(),
+             ValuePropertyClass => (*object.cast::<UObject>()).class,
+         }};
+         Ok(result)
 diff --git a/crates/hp2-core/src/core_reflection.rs b/crates/hp2-core/src/core_reflection.rs
 index e8c60da6fc5052e7d265105accf3a95e48585328..c5dc7bfa08a205b3d319b5cf8f95f94c83fee11d 100644
 --- a/crates/hp2-core/src/core_reflection.rs

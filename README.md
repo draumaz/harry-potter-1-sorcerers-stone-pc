@@ -6,16 +6,18 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The Linux reference player boots the original menu and renders all 41 maps.** Campaign testing has reached a working save book, two spell lessons and a levitation puzzle in `Lev_Tut3`. These routes use the original scripts and player controls. A continuous playthrough from a new game is still open.
+**The Linux reference player boots the original menu and renders all 41 maps.** Starting from the menu, the player can reload the opening autosave, climb three ledges and get past the first patrol in `Lev_Tut1`. A separate `Lev_Tut3` route now reaches a second save book and resumes beyond the gate. Connecting these routes into a continuous playthrough is still open.
 
 ### Campaign progress
 
 | Route | What passed |
 | --- | --- |
+| [First school climb](Docs/HP1_PORT_STATUS.md#opening-save-and-first-three-climbs) | Start a new game, load the opening save, climb three ledges and regain control after the patrol. This route previously crashed during a script data copy. |
 | [Alohomora](Docs/HP1_PORT_STATUS.md#first-lock-and-timing-results) | Trace the spell, miss a target, open a lock and watch both door panels swing open. |
 | [Chest and pickup](Docs/HP1_PORT_STATUS.md#pickup-collision-cost) | Open a chest, collect a bean and keep walking. The same 14 checkpoints matched at 30, 60 and 240 Hz. |
 | [Save book](Docs/HP1_PORT_STATUS.md#standalone-save-book) | Reach the book, write a checkpoint, load it in a new process and enter the next class. |
 | [Wingardium Leviosa](Docs/HP1_PORT_STATUS.md#wingardium-lesson-and-puzzle) | Complete four rounds, lift a block onto its pedestal and open the door. The puzzle passed at five aspect ratios through 32:9. All 23 checkpoints matched at 30, 60 and 240 Hz. |
+| [Second save book](Docs/HP1_PORT_STATUS.md#second-challenge-checkpoint) | Hit the switch with Flipendo, open the gate, collect the star and save again. On reload, the gate stays open, the star stays collected and the player descends the stairs. |
 | [Quidditch](Docs/HP1_PORT_STATUS.md#widescreen-effects-and-the-second-catch) | In a standalone match, miss the first catch, recover and win 240–70. The same result held at five aspect ratios at 60 Hz and seven render rates at 4:3. |
 
 The bar counts ten equally weighted milestones. Progress within an open milestone appears in the table above.
@@ -36,7 +38,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[72 of 73 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The remaining failure is the full native layout check. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[74 of 75 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The remaining failure is the full native layout check. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 

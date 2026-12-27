@@ -17,6 +17,8 @@ The [standalone save](#standalone-save-book) restored in a fresh process
 and entered the next lesson. The [pickup](#pickup-collision-cost) matched
 at 14 checkpoints at 30, 60 and 240 Hz. The [Wingardium lesson](#wingardium-lesson-and-puzzle)
 and first levitation puzzle matched at 23 checkpoints at those rates.
+The [second book](#second-challenge-checkpoint) preserved the open gate
+and star collection in a third process.
 See [final timing results](#presentation-pose-isolation-and-final-clock-checks)
 and [test index](#named-hp1-tests).
 The [combat timing checks](#hp1-presentation-clock-and-random-draws) on
@@ -33,7 +35,8 @@ The 4:3 replay also won at all seven rates.
 across eleven configurations on a virtual 240 Hz Xwayland display.
 This includes 1080p, 1440p and 4K. Some caps were missed.
 The opening replay entered Lev_Tut1 through the stock menu, saved the
-world and resumed it in a fresh process. This is offline evidence.
+world and resumed it in a fresh process. The [climb replay](#opening-save-and-first-three-climbs)
+continued through the first patrol. This is offline evidence.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2151,7 +2154,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-72 of 73 data-hp1 tests have passing evidence across the recorded Linux
+74 of 75 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2169,8 +2172,10 @@ All gates retain their original acceptance levels.
 | `hp1_auxiliary_class_bind` | Passed |
 | `hp1_binding_reconciliation` | Passed |
 | `hp1_capture` | Passed |
+| `hp1_challenge_save` | Passed |
 | `hp1_chest_collision` | Passed |
 | `hp1_class_bind` | Passed |
+| `hp1_climb` | Passed |
 | `hp1_cutscene` | Passed |
 | `hp1_data_admission` | Passed |
 | `hp1_desktop_sweep` | Passed |
@@ -4944,6 +4949,158 @@ done | tee "$d/visual-render.log" >/dev/null
 rg 'test result:|Test #.+Passed' "$d/visual-render.log"
 ```
 
+## Second challenge checkpoint
+
+Linux x86_64, US data-hp1, reference interpreter 6834e93c, offscreen
+640×480, 60 Hz simulation and presentation with offline audio. Changes
+in Tests/Hp1Campaign.py, Tests/Hp1Menu.py and Build/CMake/HP2Targets.cmake.
+The same classroom route now continues into the switch room. Only a
+deliberate replacement of an existing slot may change the two loaded
+files. Both files must change in that case. All other loads keep the
+byte comparison, including reads of the second book in a third process.
+
+The first continuous input attempt ended at 13645 of 13646 expected
+draws. A hit changed the approach and the player stopped short of the
+book. A separate exploratory save to the loaded slot also correctly
+failed the default unchanged-file check. The final route corrects the
+heading after the hit. See book8long.log, book8longb.log, book8restore.log
+and sw10.log under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+The local campaign-2-probes.txt contains the commands through block1.
+The reproducible test requires no stored diagnostic saves or traces.
+
+```sh
+set -e
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/challenge-configure.log" 2>&1 || { tail -24 "$d/challenge-configure.log";exit 1; }
+tail -3 "$d/challenge-configure.log"
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_challenge_save; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/challenge.log"
+```
+
+hp1_challenge_save passed in 193.62 s. The first process reached
+savepoint7. The second loaded it, completed the lesson and first puzzle,
+cast Flipendo at spellTrigger12 and triggered the gate. The test checks
+the 180-degree switch rotation, the intermediate and final gate heights,
+consumption of Star1 and savepoint8, and updated slot 99 metadata.
+The third process reloaded those two files, retained the gate and
+consumed actors, and descended to the next room. Logs and captures
+are under out/hp1-campaign/Testing/HP2/hp1_challenge_save/Artifacts
+in Lev_Tut3-{9j9_dhka,ixzab8y_,0xivzpb6}. This route starts at a direct
+map launch. Windows save compatibility and travel from earlier maps
+remain open.
+
+## Nested enum in the first patrol
+
+Linux x86_64, US data-hp1 experimental interpreter. The first failure
+after the climbs in Lev_Tut1 was an invalid property class during an
+array and struct copy. The original route (Lev_Tut1-f39ltm4r) and a
+shorter reproduction from a fresh save (Lev_Tut1-1xb93gfm) both stopped.
+A temporary trace in Lev_Tut1-mhaqcsnh identified the copy from
+HPBase.baseStation.aiData at offset 47 of Tut1.tut1Peeves.atStation.
+An enum named EBehavior was accepted as a property of stationData.
+See act8.log, act8resume.log and the diagnostic commands in
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/campaign-2-probes.txt.
+
+In crates/hp2-core/src/core_property.rs the HP1 value iterator now tests
+field inheritance against the registered Property class. The prior
+comparison against the field's own class also accepted non-properties.
+The HP2 path is unchanged. No bind or copy failures were suppressed.
+The scratch release build passed the formerly aborting segment and
+continued to waitforTrigger2 in Lev_Tut1-0eg0oxha. From a real opening
+save the same code passed 11724 steps and five progress frames in
+Lev_Tut1-bp2n_fxd. The trace was removed before building the managed
+reference player.
+
+```sh
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in property_value_contracts property_archive_contracts property_link_contracts property_layout_contracts property_construction_contracts property_tag_contracts canonical_property_export_contracts vm_variable_contracts vm_state_contracts vm_dispatch_contracts vm_call_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" -V --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/property-hp1.log" >/dev/null
+rg 'test result:|Test #.+Passed' "$d/property-hp1.log"
+set -e
+cp -n out/hp1-managed/hp1-reference/release/hp2_game_rust out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/effects_v1
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/field-filter-configure.log" 2>&1 || { tail -24 "$d/field-filter-configure.log";exit 1; }
+tail -3 "$d/field-filter-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/field-filter-build.log" 2>&1 || { tail -30 "$d/field-filter-build.log"; exit 1; }
+tail -4 "$d/field-filter-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/field-filter-build.log"
+```
+
+All eleven HP2 data-none property and VM targets passed (155 Rust
+tests). No HP2 retail data was available. The managed Linux release
+build succeeded in 49.44 s. SHA-256
+`80ea40c309f77ef902ee5ba2f4c7878bd2eb45ff54186aef79058cbe15743140`.
+See property-hp1.log and field-filter-build.log in the corresponding
+Testing/HP2/plan-baseline/Artifacts directories.
+
+## Opening save and first three climbs
+
+Linux x86_64, US data-hp1 reference player 80ea40c3. Changes in
+Tests/Hp1Menu.py, Tests/Hp1Campaign.py and Build/CMake/HP2Targets.cmake.
+Build/feature-gates.json, Docs/OPERATIONS.md, Docs/BEHAVIOR_MATRIX.md
+and this report record the two new tests. The existing new game and
+climb tests share the same opening checks. The world and metadata
+must survive the second process unchanged. No fixture saves are used.
+
+```sh
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/climb-configure.log" 2>&1 || { tail -24 "$d/climb-configure.log";exit 1; }
+tail -3 "$d/climb-configure.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_climb hp1_new_game hp1_tutorial; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/climb.log"
+```
+
+The first CTest invocation stopped during the story in startup-g2d18twv.
+There was no CTest verdict or player error. The remaining commands in
+that loop did not run. The diagnostic invocation below isolates the
+process group and records termination and verbose CTest output. The
+cause of the original interruption remains unknown.
+
+```sh
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+trap 'date -u >> "$d/climb-term-event.log"; exit 143' TERM
+for t in hp1_climb; do
+setsid --wait env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done | tee "$d/climb-control.log" >/dev/null
+grep 'Passed\|Failed' "$d/climb-control.log"
+```
+
+hp1_climb passed in 297.89 s. The menu created slot 0 after the
+opening sequence. The next process loaded that slot, climbed the
+stairs and three ledges and returned control to the player after
+the patrol. The 13 samples in the 11724-step run cover floor heights,
+MountFinish, CutIdleing and patrol transitions. The second process
+presented at 60 Hz with offline audio. See climb.log and climb-control.log
+in out/hp1-managed/Testing/HP2/plan-baseline/Artifacts and the private
+startup-vr48ob29 and Lev_Tut1-q_3vl2xj directories in hp1_climb/Artifacts.
+The next series of jumps and the first inter-level transition are
+outside this test.
+
 ## Changed files
 
 ```text
@@ -4986,6 +5143,7 @@ crates/hp2-core/src/core_access.rs
 crates/hp2-core/src/core_config.rs
 crates/hp2-core/src/core_loader.rs
 crates/hp2-core/src/core_metadata.rs
+crates/hp2-core/src/core_property.rs
 crates/hp2-core/src/core_reflection.rs
 crates/hp2-core/src/core_save.rs
 crates/hp2-core/src/core_vm.rs
