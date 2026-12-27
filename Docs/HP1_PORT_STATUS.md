@@ -2181,7 +2181,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-95 of 98 data-hp1 tests have passing evidence across the recorded Linux
+96 of 99 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2225,8 +2225,9 @@ All gates retain their original acceptance levels.
 | `hp1_fountain` | Passed from New Game through the sixth star, four paddles and return to the grounds with 155 points |
 | `hp1_chase` | Passed from New Game through takeoff, chase win and transfer back to the grounds with 155 points |
 | `hp1_forest` | Passed from New Game through the log, crab, stump climbs and first book in Lev2_Fire2 |
-| `hp1_bridges` | In progress, second forest book, rotating log and transfer to Lev2_fire1 |
+| `hp1_bridges` | Passed from New Game through the second forest book, rotating log and transfer to Lev2_fire1 |
 | `hp1_fire_caves` | In progress, first two books in Lev2_fire1 after the pillars, gate and river crossing |
+| `hp1_fire_seeds` | In progress, third and fourth books with three and twelve seeds in slot 0 |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -7474,8 +7475,8 @@ matched the separate run in the final column byte for byte.
 | startup-mdbk_o8d | 35 | 8,452 | 8,458 | 5,341,372 and 28 | startup-iex_49_g |
 
 See stumpjump.log, firgate.log and campaign-17-probes.txt under
-out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. The 30-process
-test from New Game is in progress. See bridges-control.log in
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. The [30-process
+test from New Game passed](#forest-exit-from-new-game). See bridges-control.log in
 out/hp1-canter/Testing/HP2/plan-baseline/Artifacts.
 
 ```sh
@@ -7594,6 +7595,82 @@ cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
 env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_fire_caves$'
 ```
 
+## Forest exit from New Game
+
+The [30-process command](#second-forest-book-and-fire-seeds-travel)
+passed in 3,343.44 seconds. The Release reference interpreter a01777fc
+ran on Linux x86_64 with US data-hp1, 60 Hz simulation, offscreen
+rendering and offline audio. It completed 351,929 steps and 352,034
+draws. The first 28 processes matched hp1_forest at all 830 samples
+for tick, actors, camera, audio and animation. All 28 pairs of slot
+files were byte-identical. Processes 29 and 30 reached the second
+forest book and entered Lev2_fire1 with 155 points.
+
+Both final metadata files and all 64 samples matched the earlier
+direct continuations. Both world files differed in bytes. At the
+second book, startup-cdevxcdi and startup-1ybl2cix each had 714
+exports and 689 active actors. At travel, startup-pywg8jl6 and
+startup-mdbk_o8d each had 1,523 exports and 1,443 active actors.
+Total and active counts by class matched in both pairs.
+
+See out/hp1-canter/Testing/HP2, plan-baseline/Artifacts/bridges-control.log
+and hp1_bridges/Artifacts. Build/feature-gates.json records the passed
+route at the experimental level. The comparison scripts are branchcheck,
+brresults, brmatch and brfields in the local ledger below.
+
+## Third and fourth Fire Seeds books
+
+Tests/Hp1FireSeeds.py extends the verified menu calls from startup-soto_yh4.
+Three boulders, the first harvest and a gate lead to the waterfall book.
+Across the river ledges and upper chamber, three more plants yield nine
+seeds. A fourth boulder opens the crab passage. The test checks the target
+sequence, climbing, pickups, door movement, crab response, book lifetime
+and player inventory in each fresh slot 0 world. Both title continuations
+passed on the same reference player and settings as hp1_bridges. World
+and metadata bytes matched the respective independent continuation.
+
+| Process | Samples | Steps | Draws | World bytes | Seeds | Compared with |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| startup-x5m_dorg | 27 | 10,403 | 10,405 | 5,367,308 | 3 | startup-om9o91_t |
+| startup-xv9r230d | 38 | 15,229 | 15,231 | 5,348,042 | 12 | startup-7gtm7g9n |
+
+Classnext138 selected the forest exit by mistake. Early attempts beet426
+and beet427 stopped at the wall. The accepted path goes behind the
+waterfall. The direct calls used the draft module. The final shared
+pickup check passed on all 65 captured checkpoints in seedproof.
+
+The map property reader first lost alignment at offset 3,327 when
+reading beet416's saved player. Build/spell_interaction_audit.py now
+offers an explicit hp1_save mode. In these saves the Boolean tag carries
+the value and no payload follows, even for a declared one-byte size.
+Map reads retain their existing byte consumption. Synthetic true, false,
+map and invalid-size checks passed. The parser read 0, 3, 6, 12 and 4
+seeds in five saves and rejected the four-seed save when six were
+required. This is evidence for reference-player saves only.
+
+Build/CMake/HP2Targets.cmake registers hp1_fire_seeds. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md describe its scope. The 34-process run from
+New Game is in progress. The HP1 spell inventory passed before and after
+the reader change in 2.75 and 3.10 seconds. Its hp1_rust_package_audit
+fixture passed in 18.71 and 2.61 seconds. No HP2 retail data was present.
+
+```sh
+b=out/hp1-managed
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_spell_inventory$'
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-forest
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_fire_seeds$'
+```
+
+See plan-baseline/Artifacts/seeds-control.log under out/hp1-forest/Testing/HP2.
+Under out/hp1-managed/Testing/HP2 see hp1_spell_inventory/Artifacts for
+before-tag.log and after-tag.log. See hp1_campaign/Artifacts for
+mistbook.log, crabbook.log, canter-shared.txt and campaign-19-probes.txt
+with the commands, tagcases, seedproof, b3match and b4match.
+
 ## Changed files
 
 ```text
@@ -7617,6 +7694,7 @@ Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1FireCaves.py
+Tests/Hp1FireSeeds.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Forest.py

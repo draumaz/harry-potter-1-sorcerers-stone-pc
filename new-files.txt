@@ -8,6 +8,7 @@ Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1FireCaves.py
+Tests/Hp1FireSeeds.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Forest.py

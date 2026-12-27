@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..e2dba4643cf3c50ddf8e8a00cd7397e5f5c174d7 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..b3aaab7c94b321f5f0ff89cba16b98753e4e5d6d 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..e2dba4643cf3c50ddf8e8a00cd7397e5
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,323 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,327 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -328,6 +328,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..e2dba4643cf3c50ddf8e8a00cd7397e5
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1FireCaves.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
 +    set_tests_properties(hp1_fire_caves PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 25200)
++    hp2_add_behavior_test(hp1_fire_seeds "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1FireSeeds.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_fire_seeds PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 28800)
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -501,7 +505,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..e2dba4643cf3c50ddf8e8a00cd7397e5
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4736,7 @@ if(APPLE
+@@ -4367,7 +4740,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -511,10 +515,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..e2dba4643cf3c50ddf8e8a00cd7397e5
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..e0c195d907d05a971733f1a93359a8a08577120a 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..de2c6821c0d92925aa574ace9ef2bf52adcaf321 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,46 @@
+@@ -2,6 +2,47 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -525,6 +529,7 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..e0c195d907d05a971733f1a93359a8a0
 +        "Linux data-hp1 hp1_surface_lighting checked door, gravel and grass textures in two Lev2_Inc_A views at 640x480 and 1120x480.",
 +        "Linux data-hp1 hp1_broom_aspect matched campaign flight state, audio, RNG and the save at five viewport widths spanning 4:3 to 32:9 at 60 Hz.",
 +        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz. The aligned image test passed at all seven rates with a maximum channel error of 0.24027 or lower.",
++        "Linux data-hp1 hp1_bridges carried slot 0 from New Game through the second forest book into Lev2_fire1 with 155 points.",
 +        "Linux data-hp1 hp1_forest reached the first Lev2_Fire2 book from New Game with 155 points. All 50 saved snail trails were active actors.",
 +        "Linux data-hp1 hp1_chase won the chase from New Game through the stock menu. Both travel saves matched separate continuations, returning to Lev2_HogFront_3 with 155 points.",
 +        "Linux data-hp1 hp1_fountain reached Lev2_HogFront_2 with 155 points from New Game after the sixth star. The 24th process saved the same world and sidecar as the separate continuation.",
@@ -912,10 +917,52 @@ index 01a057efd067a332150f98592f4e777090d82ae7..28ecdf7dc2d20f8d5306deeb7d998249
              raise SmokeError(f"cannot parse class catalog package: {error}") from error
          for exported in package["exports"]:
 diff --git a/Build/spell_interaction_audit.py b/Build/spell_interaction_audit.py
-index 6870a22e465cf9431ed26f382c9585daa80cfda0..6c45779fe1583372b6b4963f078b8fb9332f59bd 100755
+index 6870a22e465cf9431ed26f382c9585daa80cfda0..b7e704e05b2dfc8763e48f03695c0b448cfdfbeb 100755
 --- a/Build/spell_interaction_audit.py
 +++ b/Build/spell_interaction_audit.py
-@@ -347,6 +347,69 @@ def audit_map(path: Path,rel: str,catalog: Catalog) -> tuple[dict[str,object],li
+@@ -43,8 +43,8 @@ def array_index(c: p79.Cursor) -> int:
+     return value
+ 
+ def tags(payload: bytes, names: list[dict[str,object]], rel: str, context: str,
+-         start: int=0) -> tuple[list[dict[str,object]],int]:
+-    """Detailed form of smoke_maps._tagged_properties, with identical wire rules."""
++         start: int=0, *, hp1_save: bool=False) -> tuple[list[dict[str,object]],int]:
++    """Decode map tags or the reference player’s HP1 save tags."""
+     c=p79.Cursor(payload,rel,start,context); out=[]
+     while True:
+         off=c.pos; ni=c.compact_index()
+@@ -66,6 +66,12 @@ def tags(payload: bytes, names: list[dict[str,object]], rel: str, context: str,
+             size=c.i32()
+             if size<0: fail(f"{rel}: offset {off}: negative {context}.{name} size")
+         boolean=bool(info&128) if kind==3 else None
++        if hp1_save and kind==3:
++            # The reference writer counts a BoolProperty byte, but payload_core
++            # stores the value entirely in the high bit of the tag.
++            if size not in (0, 1):
++                fail(f"{rel}: offset {off}: invalid saved Boolean size {size}")
++            size=0
+         index=array_index(c) if info&128 and kind!=3 else 0
+         out.append({"name":name,"kind":kind,"raw":c.take(size),"bool":boolean,
+                     "index":index,"struct":struct_name})
+@@ -122,14 +128,14 @@ def active_exports(data: bytes, package: dict[str,object], rel: str) -> list[dic
+         out.append(export)
+     return out
+ 
+-def overrides(data: bytes, package: dict[str,object], rel: str, export: dict[str,object]
+-             ) -> dict[tuple[str,int],object]:
++def overrides(data: bytes, package: dict[str,object], rel: str, export: dict[str,object],
++              *, hp1_save: bool=False) -> dict[tuple[str,int],object]:
+     serial=export["serial"]; payload=data[serial["offset"]:serial["end"]]
+     c=p79.Cursor(payload,rel,0,str(export["object_path"]))
+     if int(export["object_flags"])&HAS_STACK:
+         node=c.compact_index(); c.compact_index(); c.take(8); c.i32()
+         if node: c.compact_index()
+-    found,end=tags(payload,package["names"],rel,str(export["object_path"]),c.pos)
++    found,end=tags(payload,package["names"],rel,str(export["object_path"]),c.pos,hp1_save=hp1_save)
+     if end!=len(payload): fail(f"{rel}: {export['object_path']} has trailing custom data")
+     return dict(decode(item,package,rel) for item in found)
+ 
+@@ -347,6 +353,69 @@ def audit_map(path: Path,rel: str,catalog: Catalog) -> tuple[dict[str,object],li
  def sort_key(r: dict[str,object]) -> tuple[bytes,...]:
      fields=(r["map"],r["source_object"],r["mechanism"],-1 if r["spell_enum"] is None else r["spell_enum"],r["event"] or "",r["target_object"] or "",r["status"],r["reason"])
      return tuple(str(v).encode() for v in fields)
@@ -1063,10 +1110,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..33e6f65a81392488e53df41c477a2f2b0aa7bf8d 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..1bca7691278b070c8a69697030dd5251f136640a 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,46 @@ data-prototype:
+@@ -3399,3 +3399,47 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1095,8 +1142,9 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..33e6f65a81392488e53df41c477a2f2b
 +| Fountain | From the second book the player cleared the plant maze, picked up the sixth star, raised the fountain with four casts and returned to Lev2_HogFront_2 with 155 points. | Passed from New Game in `hp1_fountain` |
 +| Broom chase | Two menu continuations triggered the chase, won by bumping during pursuit and saved on Lev2_HogFront_3. The new scene began with 155 points. | Passed from New Game in `hp1_chase` |
 +| Forest | A slot 0 continuation reached Lev2_Fire2 and crossed the first clearing. After a save stack overflow, the new book save kept all 50 active trail actors and no expired ones. | Passed from New Game in `hp1_forest` |
-+| Forest bridges | Two menu continuations felled both trees, defeated three Doxies, crossed the posts and saved the second book. The player rotated the large log and entered Lev2_fire1 with 155 points. | Full `hp1_bridges` run |
-+| Fire Seeds caves | Two menu loads reached the first two books of Lev2_fire1 with 155 points. Checks cover the introduction, both Doxies, snail stun, ledges, gate height and log rotation. | Full `hp1_fire_caves` run, collecting seeds and returning to the grounds |
++| Forest bridges | Two menu continuations felled both trees, defeated three Doxies, crossed the posts and saved the second book. The player rotated the large log and entered Lev2_fire1 with 155 points. | Passed from New Game in `hp1_bridges` |
++| Fire Seeds caves | Two menu loads reached the first two books of Lev2_fire1 with 155 points. Checks cover the introduction, both Doxies, snail stun, ledges, gate height and log rotation. | Full `hp1_fire_caves` run |
++| Fire Seed inventory | Two more title loads crossed the waterfall and crab passage. The third and fourth books saved three and twelve seeds. A negative check rejected four seeds when six were expected. | Full `hp1_fire_seeds` run and return to the grounds |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
@@ -1114,10 +1162,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..33e6f65a81392488e53df41c477a2f2b
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..8f5a3f8d5bdf19223f413d9dc86b028cc8280e69 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..b65e97ab7a8a5bdbe2090ec334c63c446ed2f44a 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,215 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,219 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1219,6 +1267,10 @@ index 924d0a44f806706f4714f5d12023cd562998626f..8f5a3f8d5bdf19223f413d9dc86b028c
 +`hp1_fire_caves` follows the same slot into the first two cave books.
 +It checks control after the introduction, the pillars, the gate and the
 +log crossing. This test ends before the first Fire Seed plant.
++`hp1_fire_seeds` extends it through the waterfall and crab passage.
++It checks seed pickups, the two gates and the player’s saved inventory
++at the third and fourth books. The saved Boolean reader is opt-in for
++HP1 reference saves. Map audits keep the original property tag rules.
 +These long offscreen replays use a 60 Hz step and offline audio.
 +
 +`hp1_broom_aspect` replays the whole timed trial at 60 Hz with a
