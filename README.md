@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The third Lumos book now saves five stars and 205 points.** The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#cave-exit-from-new-game) clears all five cave books and reaches the first campaign Quidditch match after 430,227 simulation steps. Separate menu loads won the match, passed the Lumos lesson and reached the third challenge book.
+**The campaign slot now reaches the dungeon with 225 points.** The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#first-campaign-win-from-new-game) wins the first Quidditch match and reaches `Lev3_Intro` after 443,381 simulation steps. Separate title-menu loads cleared all four Lumos books and reached `Lev3_Dungeon`.
 
 ### Campaign progress
 
@@ -43,6 +43,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Lumos](Docs/HP1_PORT_STATUS.md#four-lumos-rounds) | Climb the spiral stairs, enter the classroom and trace the crescent four times. All four grades, the transfer to `Lev3_Lumos` and the return of walking control passed. |
 | [Lumos platforms](Docs/HP1_PORT_STATUS.md#three-lumos-books) | Light the bridges, catch the ledges, move the block onto the switch and ride the lift. The first two books saved two and four stars. |
 | [Peeves and the third book](Docs/HP1_PORT_STATUS.md#losing-and-winning-the-second-peeves-fight) | Lose the fight and recover the previous save automatically. On a winning run, land four hits, leave through the gates and save five stars. |
+| [Fourth Lumos book](Docs/HP1_PORT_STATUS.md#fourth-lumos-book-and-dungeon-entrance) | Defeat two Doxies, collect the sixth star on the lower island, raise the bridge and ride the lift back to the book. |
+| [Dungeon entrance](Docs/HP1_PORT_STATUS.md#fourth-lumos-book-and-dungeon-entrance) | Jump onto the moving platform and cross to the teacher. The award raised the score from 205 to 225. Both map changes saved in slot 0 and walking resumed in `Lev3_Dungeon`. |
 | [Greenhouse lighting](Docs/HP1_PORT_STATUS.md#greenhouse-doors-and-floors) | Textures and lightmaps now appear on the doors and ground at 4:3 and 21:9. |
 | [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-broom-trial) | Complete the timed trial at five aspect ratios from 4:3 to 32:9. Gameplay, audio and both save files matched. |
 | [Flight timing](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs matched 21 state samples, 12 image checks and both save files. |
@@ -69,7 +71,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[99 of 104 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Four longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[100 of 105 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Four longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -118,12 +120,13 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_fire_caves` | [First two Fire Seeds books from New Game](Docs/HP1_PORT_STATUS.md#river-crossing-from-new-game) |
 | `hp1_fire_seeds` | [Third and fourth books from New Game](Docs/HP1_PORT_STATUS.md#fire-seed-inventory-from-new-game) |
 | `hp1_cave_return` | [Fifth cave book and arrival at campaign Quidditch from New Game](Docs/HP1_PORT_STATUS.md#cave-exit-from-new-game) |
-| `hp1_campaign_match` | First campaign win and travel into `Lev3_Intro`, full run in progress |
+| `hp1_campaign_match` | [First campaign win and travel to `Lev3_Intro` from New Game](Docs/HP1_PORT_STATUS.md#first-campaign-win-from-new-game) |
 | `hp1_lumos` | Staircase book, four grades and travel to the challenge, full run in progress |
 | `hp1_gargoyles` | Three challenge books, recovery after death and a win against Peeves, full run in progress |
+| `hp1_lumos_exit` | Fourth book, challenge award and travel to `Lev3_Dungeon`, full run in progress |
 
 ```sh
-env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_cave_return$'
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_campaign_match$'
 ```
 
 After the opening menu, the campaign checks use a 60 Hz offscreen replay. The separate [`hp1_campaign_timing` test](Docs/HP1_PORT_STATUS.md#campaign-timing-contract) needs `-DHP1_TEST_HIGH_REFRESH=ON` on Linux. It replays the first match at seven rates and five aspect ratios. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, all seven rates matched the same 21 gameplay checkpoints and the next save. The test measures simulation consistency. Actual frame rates depend on the hardware. A later image check failed at 120 Hz because it counted frames incorrectly. After [aligning the capture times](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures), all 12 samples passed at each rate against the 60 Hz reference. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.

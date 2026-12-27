@@ -64,12 +64,13 @@ with three stars. Separate menu runs reached [two more books](#five-stars-in-the
 cleared [the fountain](#the-fountain-and-return-to-the-grounds) with 155 points,
 won [the broom chase](#the-broom-chase) and traveled to Lev2_HogFront_3.
 The [30-process run](#forest-exit-from-new-game) carried that slot through the forest.
-The [36-process run](#cave-exit-from-new-game) cleared the caves and
-entered campaign Quidditch. Direct title loads
-[won the first match](#winning-the-first-campaign-match) and completed
+The [37-process run](#first-campaign-win-from-new-game) cleared the
+caves and won the first campaign match. Direct title loads completed
 [all four Lumos rounds](#four-lumos-rounds) with a new slot at 205 points.
 Four more menu loads reached [three Lumos books](#three-lumos-books),
 restored the second after a loss and saved five stars at the third.
+Three more [cleared the challenge](#fourth-lumos-book-and-dungeon-entrance)
+and reached Lev3_Dungeon with 225 points.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2190,7 +2191,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-99 of 104 data-hp1 tests have passing evidence across the recorded Linux
+100 of 105 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2238,10 +2239,11 @@ All gates retain their original acceptance levels.
 | `hp1_fire_caves` | Passed from New Game through the first two books in Lev2_fire1 after the pillars, gate and river crossing |
 | `hp1_fire_seeds` | Passed from New Game through the third and fourth books with three and twelve seeds in slot 0 |
 | `hp1_cave_return` | Passed from New Game through the fifth book, final six pickups and travel to the first campaign match |
-| `hp1_campaign_match` | In progress, catch, win, travel to Lev3_Intro and regain control |
+| `hp1_campaign_match` | Passed from New Game through the catch, win, travel to Lev3_Intro and return of control |
 | `hp1_campaign_timing` | In progress, seven rates and five widths from the first campaign match slot |
 | `hp1_lumos` | In progress, staircase book, four Lumos rounds and transfer to Lev3_Lumos |
 | `hp1_gargoyles` | In progress, three challenge books, death and recovery, then the Peeves win |
+| `hp1_lumos_exit` | In progress, fourth book, platform ride, award and travel to Lev3_Dungeon |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -7782,7 +7784,7 @@ result is for the separate Quid_HuffleA test.
 
 Build/CMake/HP2Targets.cmake registers hp1_campaign_match.
 Docs/BEHAVIOR_MATRIX.md and Docs/OPERATIONS.md describe the boundary.
-The 37-process replay from New Game is in progress.
+The [37-process replay passed](#first-campaign-win-from-new-game).
 
 ```sh
 cmake -S . -B out/hp1-managed
@@ -8051,6 +8053,84 @@ campaign-24-probes.txt under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
 That local ledger includes hutresults, hmat, hfld, horder, hbyte, hutm
 and tmproof. See campaign-23-probes.txt for bytecheck and ordertest.
 
+## First campaign win from New Game
+
+The [hp1_campaign_match command](#winning-the-first-campaign-match)
+passed in 4360.29 s on Linux x86_64, Release reference player a01777fc,
+US data-hp1. New Game through the first campaign Quidditch win took
+443,381 simulation steps and 443,505 offscreen draws in 37 processes.
+Walking resumed in Lev3_Intro with the same slot selected at 155 points.
+The first 36 processes matched hp1_cave_return across 1,109 samples
+and both save files at every stage.
+
+The final process startup-vkffkhzw ran 13,154 steps and 13,157 draws.
+It matched the standalone title replay startup-r94nwze3 in ticks, actors,
+animation, camera and audio at all 19 samples. The 28-byte metadata file
+matched. Both worlds were 4,920,922 bytes. They differed at 115 bytes,
+with eight name positions different out of 3,607. The 462 import paths
+and 1,512 export paths stayed in order, with 1,464 active exports in each.
+No serialized export body differed. This comparison leaves both files
+unchanged and does not establish byte identity.
+
+See out/hp1-bark/Testing/HP2/plan-baseline/Artifacts/cup-control.log
+and hp1_campaign_match/Artifacts under the same Testing/HP2 directory.
+The local campaign-25-probes.txt described below includes cupresults,
+cupm, cumat, cufld, cuorder and cubyte. The 36 earlier comparisons are
+also in cup-shared.txt. Build/feature-gates.json records the result only
+for the experimental profile.
+
+## Fourth Lumos book and dungeon entrance
+
+Tests/Hp1LumosExit.py continues the original campaign slot via the
+stock title menu. Linux x86_64, Rust 1.99.1, Release reference player
+a01777fc, US data-hp1, offline audio, 640 × 480 offscreen and 60 Hz
+simulation. No runtime or shipping configuration changed in this slice.
+
+| Menu continuation | Result | Steps | Draws | Samples | World and metadata bytes |
+| --- | --- | ---: | ---: | ---: | --- |
+| Fourth book | Seven targeted casts, both Doxies, three gargoyles, the lower island and the upper lift, then six stars and 205 points | 19,551 | 19,553 | 46 | 4,777,479 and 28 |
+| Challenge exit | Ride the circulating platform, speak to the teacher and reach Lev3_PreDungeon with 225 points and zero current stars | 7,108 | 7,114 | 18 | 1,861,144 and 33 |
+| Dungeon entrance | Pass the table and stair scenes, open the doors and regain walking control in Lev3_Dungeon at 225 points | 8,126 | 8,132 | 25 | 2,881,953 and 30 |
+
+The second execution of each title route matched the exploratory run
+at all 89 shared ticks for actors, animation, camera and audio. Both
+files matched byte for byte at every save. The logs still contain
+14,074, 4,044 and 3,860 Accessed None messages respectively, plus
+the four known storybook texture lookups per run. These counts remain
+visible. The results do not qualify warning-free playback.
+
+On the way to the fourth book, jumping late lost the lift. Going
+upstairs before using the lower passage left the far crossing dark.
+The first full approach with all seven hits stopped at the railing
+near (4895, 407). A shorter return and a diagonal approach cleared it.
+In a diagnostic reload the next map drew five more frames than an
+estimate that omitted travel. The title route checks six extra draws
+including the initial load. In the next hall a turn at y = −1955
+stopped against the pillar. Crossing at y = −2018 reached the scene
+on the landing. No quick saves or state edits enter the test.
+
+Build/CMake/HP2Targets.cmake registers hp1_lumos_exit. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md describe the boundary. The 46-process run
+from New Game is in progress. It ends before the Potions classroom.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-bark
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_lumos_exit$'
+```
+
+The managed configuration listed 104 data-hp1 tests, plus live audio
+in a separate configuration. See out/hp1-bark/Testing/HP2 under
+plan-baseline/Artifacts/lumos_exit-control.log and hp1_lumos_exit/Artifacts.
+Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts see
+campaign-25-probes.txt, classnext177.log through classnext179.log,
+vaultbook.log, valeslot.log and sumpgate.log. The local ledger includes
+vproof, finishproof, baseproof, vaultmatch, valematch, basematch,
+vcompare, basecompare and vstats.
+
 ## Changed files
 
 ```text
@@ -8088,6 +8168,7 @@ Tests/Hp1Herbology.py
 Tests/Hp1Incendio.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Lumos.py
+Tests/Hp1LumosExit.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Rain.py
