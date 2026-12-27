@@ -7,7 +7,7 @@ from Hp1Flipendo import from_menu
 from Hp1LumosExit import lumos_exit
 
 
-def dungeon_save(work, stars, *, deduction=False):
+def dungeon_save(work, stars, *, deduction=False, pawn="Harry1"):
     from smoke_maps import _read_package
     from spell_interaction_audit import active_exports, overrides
 
@@ -16,7 +16,7 @@ def dungeon_save(work, stars, *, deduction=False):
     player, = (e for e in active_exports(raw, package, path.name)
                if e["class_path"].casefold() == "harrypotter.harry")
     values = overrides(raw, package, path.name, player, hp1_save=True)
-    if (player["object_path"] != "Save0.Harry1" or values.get(("numStars", 0)) != stars
+    if (player["object_path"] != f"Save0.{pawn}" or values.get(("numStars", 0)) != stars
             or values.get(("numHousePointsHarry", 0)) != 220
             or values.get(("numHousePointsGryffindor", 0)) != 220
             or (deduction and values.get(("numLastHousePointsHarry", 0)) != -5)):

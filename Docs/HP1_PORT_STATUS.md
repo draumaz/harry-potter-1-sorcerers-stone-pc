@@ -73,6 +73,8 @@ Three more [cleared the challenge](#fourth-lumos-book-and-dungeon-entrance)
 and reached Lev3_Dungeon with 225 points. [Two dungeon books](#first-two-dungeon-books)
 recorded 220 points and the first ingredient. [Two more](#moving-stones-and-dungeon-recovery)
 saved one star and restored the floor and second star after defeat.
+Another [title load](#second-ingredient-and-dungeon-transfer) cleared the
+gnomes and saved both ingredients in Lev3_DungeonB.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2193,7 +2195,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-101 of 107 data-hp1 tests have passing evidence across the recorded Linux
+101 of 108 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2248,6 +2250,7 @@ All gates retain their original acceptance levels.
 | `hp1_lumos_exit` | In progress, fourth book, platform ride, award and travel to Lev3_Dungeon |
 | `hp1_potions` | In progress, classroom, trapdoor, both sides of the pit and the first ingredient |
 | `hp1_stones` | In progress, two more dungeon books, collapsing floors and recovery after defeat |
+| `hp1_bark` | In progress, six gnomes, second ingredient, three levitations and transfer to Lev3_DungeonB |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8276,6 +8279,58 @@ holds campaign-27-probes.txt, classnext182 through classnext184 and the
 three title replays. The ledger includes the exact commands, d3proof,
 d4proof, d5proof, dmatch, dcompare, d5match, d5compare and dsstats.
 
+## Second ingredient and dungeon transfer
+
+Tests/Hp1Bark.py resumes the fourth book through the title menu.
+It checks the second star, the route past the ghost, the six gnomes,
+Wiggentree Bark and all three pressure plates. Tests/Hp1Potions.py
+now takes the exact expected pawn name for the saved world. It still
+defaults to Harry1. The second map uses Harry0. No runtime code changed.
+
+The first six-cast quick-load route opened both gates. The same route
+from the menu left a gate shut. The second cast selected a gnome near
+the statue but failed to stun it. It later hit the player. The new
+route keeps that interaction and stuns the gnome in the open. The test
+checks seven target selections, six knockbacks, six stuns and both
+gates opening together. An early turn during the camera sequence left
+the player facing the wall. Waiting for walking control fixed the angle.
+
+The two blocks must move three times. The first holds the switch below
+the second cage. The second raises the cage over the exit plate. Steering
+the first block directly past the lowering cage hit the bars. Pulling
+it closer before turning allowed the block to reach the last plate.
+The test checks the cage coming back down and the exit opening.
+
+On Linux x86_64, Rust 1.99.1, US data-hp1, Release reference a01777fc,
+640 × 480 offscreen with offline audio at 60 Hz, the strict menu replay
+startup-rwm_ae9m matched the exploratory startup-2sp129z0 in all 59
+shared actor, animation, camera and audio samples. Each ran 12,794 steps
+and 12,800 draws. Both wrote a byte-identical 2,527,645-byte world and
+31-byte metadata file to slot zero. The player had two stars, 220 points,
+Moly and Wiggentree Bark. The other two ingredient flags were clear.
+Walking resumed in Lev3_DungeonB. Both logs still recorded 11,072
+Accessed None messages and four storybook texture misses.
+
+Build/CMake/HP2Targets.cmake registers hp1_bark. The 52-process replay
+from New Game is in progress. Docs/OPERATIONS.md and Docs/BEHAVIOR_MATRIX.md
+describe this boundary.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-story
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_bark$'
+```
+
+The managed configuration listed 107 data-hp1 tests. Live audio has
+a separate registration. See out/hp1-story/Testing/HP2 under
+plan-baseline/Artifacts/bark-control.log and hp1_bark/Artifacts.
+The local out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts directory
+holds campaign-28-probes.txt, classnext185 through classnext189 and
+barkbook. The ledger includes bproof, bkmat, bkcompare and bkstats.
+
 ## Changed files
 
 ```text
@@ -8291,6 +8346,7 @@ Docs/HP1_PORT_STATUS.md
 Docs/OPERATIONS.md
 Tests/CargoCachePolicyTests.py
 Tests/Hp1Admission.py
+Tests/Hp1Bark.py
 Tests/Hp1BindingReconciliation.py
 Tests/Hp1Bridges.py
 Tests/Hp1BroomSchool.py
