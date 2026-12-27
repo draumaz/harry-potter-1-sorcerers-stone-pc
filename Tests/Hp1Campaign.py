@@ -294,20 +294,26 @@ def pickup_run(binary, root, files, rate):
     return result
 
 
-def savepoint_route(drag):
+def savepoint_route(drag, *, coast=False):
+    # The one-frame release changes the contact point within the book's
+    # trigger. Both routes press forward again before reaching it.
+    approach = "hold Up 130\nhold Up 135\n" if coast else "hold Up 266\n"
     return (mirror_route(drag)
             + "hold Right 63\nidle 23\naxis MouseY -24\nidle 42\nhold LeftMouse 58\n"
               "idle 290\nhold Up 200\nidle 122\nhold Left 36\nidle 25\n"
               "axis MouseY -11\nidle 44\nhold LeftMouse 58\nidle 285\n"
-              "hold Up 442\nidle 160\nhold Up 266\nidle 320\n")
+              "hold Up 442\nidle 160\n" + approach + "idle 320\n")
 
 
-def write_checkpoint(binary, root):
+def book_contact(binary, root, *, coast=False):
     # Direct map travel bypasses FESlotPage. The save book must commit the
     # script's standalone checkpoint without taking a numbered menu slot.
     drag = lock_drag()
-    ticks = [8110, 8380, 8750, 8900, 9140, 9470, 9600, 9930, 10100, 10250, 10400, 10550]
-    work, text = run(binary, root, "Lev_Tut3", savepoint_route(drag), 10600, audio=True,
+    pickup = 10125 if coast else 10124
+    ticks = [8110, 8380, 8750, 8900, 9140, 9470, 9600, 9930, 10100,
+             pickup - 1, pickup, 10250, 10400, 10550]
+    route = savepoint_route(drag, coast=coast)
+    work, text = run(binary, root, "Lev_Tut3", route, 10600, audio=True,
                      size=(640, 480), checkpoints=ticks, render_rate=60, drag=drag,
                      progress_frames=1, capture=(8750, 9470, 9600, 10100, 10250, 10400), timeout=900)
     if "SavePointStuff: Save to slot:99" not in text or "Saving game... filename:" not in text:
@@ -318,7 +324,9 @@ def write_checkpoint(binary, root):
     for point in checkpoints(work, ticks):
         step = point["tick"]
         actors = {a["id"]: a for a in point["actors"]["value"]}
-        for key, removed in (("PadLock2", 8750), ("PadLock1", 9470), ("savepoint7", 10250)):
+        if step == pickup:
+            contact = actors["Lev_Tut3.Harry1"]["location"]
+        for key, removed in (("PadLock2", 8750), ("PadLock1", 9470), ("savepoint7", pickup)):
             if (f"Lev_Tut3.{key}" in actors) != (step < removed):
                 raise RuntimeError(f"Unexpected {key} lifetime at {step} in {work}")
         if step in (8380, 8750, 9140, 9470):
@@ -334,7 +342,12 @@ def write_checkpoint(binary, root):
     if (info.read_bytes() != struct.pack("<4i", 0, 0, 5, -1) + b"\x09Lev_Tut3\0"
             or {p.name for p in slot.parent.iterdir()} != {slot.name, info.name}):
         raise RuntimeError(f"Incorrect direct-map save directory in {work}")
-    return {p.name: p.read_bytes() for p in (slot, info)}
+    return {p.name: p.read_bytes() for p in (slot, info)}, contact
+
+
+def write_checkpoint(binary, root):
+    files, _ = book_contact(binary, root)
+    return files
 
 
 def resume_checkpoint(binary, root, files, steps, limit, capture, *, actions="", rate=60,
@@ -353,7 +366,7 @@ def resume_checkpoint(binary, root, files, steps, limit, capture, *, actions="",
 
 
 def savepoint(binary, root):
-    files = write_checkpoint(binary, root)
+    files, contact = book_contact(binary, root, coast=True)
     cold_load(binary, root, files["Save99.usa"], position=99, pawn="Harry", actor="Harry1")
     steps = [120, 121, 160, 240, 320, 400, 920, 1040, 1440]
     work, _, points = resume_checkpoint(binary, root, files, steps, 1470, [121, 320, 920, 1440])
@@ -369,7 +382,7 @@ def savepoint(binary, root):
                 or {"savepoint7", "PadLock0", "PadLock1", "PadLock2"} & actors.keys()):
             raise RuntimeError(f"Restored removed actors at step {step} in {work}")
         if step in (121, 160):
-            if (player["state"] != "PlayerWalking"
+            if (player["state"] != "PlayerWalking" or player["location"] != contact
                     or math.dist(player["location"], (-3423 * 1024, -9536 * 1024, 749 * 1024)) > 2 * 1024):
                 raise RuntimeError(f"Incorrect player position on restore in {work}")
         if step in (160, 320):
@@ -491,12 +504,12 @@ def gate_crossing(recovery):
 def advance_challenge(binary, root):
     # Reach both books in order. Save99 is written by the level twice.
     # Only the first restore uses an extra key binding.
-    initial = write_checkpoint(binary, root)
+    initial, contact = book_contact(binary, root)
     actions, drag = wingardium_route()
     crossing = gate_crossing(323)
     script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Up 136\n"
               + actions + crossing)
-    steps = [10760, 11560, 12425, 12600, 12650, 12700, 12750, 12800, 12900, 12950,
+    steps = [121, 160, 10760, 11560, 12425, 12600, 12650, 12700, 12750, 12800, 12900, 12950,
              13200, 13350, 13724]
     work, text = run(binary, root, "Lev_Tut3", script, 13725, audio=True,
                      checkpoints=steps, size=(640, 480), render_rate=60,
@@ -512,6 +525,8 @@ def advance_challenge(binary, root):
         step = point["tick"]
         actors = {a["id"]: a for a in point["actors"]["value"]}
         player = actors["Save99.Harry1"]
+        if step in (121, 160) and (player["location"] != contact or player["state"] != "PlayerWalking"):
+            raise RuntimeError(f"Player moved away from the book on restore at {step} in {work}")
         gate = actors["Save99.Mover31"]["location"][2]
         switch = actors["Save99.Mover42"]["rotation"][1] % 65536
         if step == 12650 and (player["state"] != "playeraiming" or "Save99.spellFlip0" not in actors):

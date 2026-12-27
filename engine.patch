@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..5d70ce90d9e7292039bfc53dc0d96856adb86655 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..d2169c66762d5e6293db1399a6ddf4b8753c12f4 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..5d70ce90d9e7292039bfc53dc0d96856
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,311 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,315 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -316,6 +316,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..5d70ce90d9e7292039bfc53dc0d96856
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Chase.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
 +    set_tests_properties(hp1_chase PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 16200)
++    hp2_add_behavior_test(hp1_forest "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Forest.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_forest PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 18000)
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -489,7 +493,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..5d70ce90d9e7292039bfc53dc0d96856
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4724,7 @@ if(APPLE
+@@ -4367,7 +4728,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -499,10 +503,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..5d70ce90d9e7292039bfc53dc0d96856
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..b87044e02170b576638afe2614a0d90eb0bcac55 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..dc7ebfc6bc7d2e4d72e067fa8c668f35ee0d8d70 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,42 @@
+@@ -2,6 +2,44 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -512,7 +516,9 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..b87044e02170b576638afe2614a0d90e
 +      "promotion_evidence": [
 +        "Linux data-hp1 hp1_surface_lighting checked door, gravel and grass textures in two Lev2_Inc_A views at 640x480 and 1120x480.",
 +        "Linux data-hp1 hp1_broom_aspect matched campaign flight state, audio, RNG and the save at five viewport widths spanning 4:3 to 32:9 at 60 Hz.",
-+        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz. The stronger image comparison subsequently failed at 120 Hz.",
++        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz. The aligned image test passed at all seven rates with a maximum channel error of 0.24027 or lower.",
++        "Linux data-hp1 hp1_fountain reached Lev2_HogFront_2 with 155 points from New Game after the sixth star. The 24th process saved the same world and sidecar as the separate continuation.",
++        "Linux data-hp1 hp1_vines preserved both books in Lev2_Inc_B through the fifth star from New Game.",
 +        "Linux data-hp1 hp1_rain reached Lev2_Inc_B from New Game with three stars and 145 points. Both the fourth book and travel saves matched separate runs.",
 +        "Linux data-hp1 hp1_herbology continued from New Game to three Lev2_Inc_A books. All three saves matched the separate continuations byte for byte.",
 +        "Linux data-hp1 hp1_incendio completed four tracing rounds, wilted both plants and saved 145 points in the first classroom book from New Game.",
@@ -1047,10 +1053,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..8c09c3ea55332e3bbdd294ed6fa484961b760f03 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..4014c2834e4e721bfea0531d13ca9527dc022162 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,43 @@ data-prototype:
+@@ -3399,3 +3399,44 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1070,14 +1076,15 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..8c09c3ea55332e3bbdd294ed6fa48496
 +| Quidditch | All nine variants possessed BroomHarry. Three presented 120 frames each in `hp1_extended_smoke`. `hp1_match_outcome` matched a miss, renewed pursuit, 240–70 victory and exit flight over 51 seconds at seven rates from 30 to 240 Hz. `hp1_match_aspect` reproduced the result at five widths. | Losses, campaign handoff and other opponents |
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
 +| Flipendo | `hp1_flipendo` continued a new game through three books in Lev_Tut1b. After a fall the original game scripts restored the second checkpoint. A second run from the same occupied slot rode all six moving platforms. The third book stored two beans, four stars and five points. The seventh process stunned three gnomes, collected a fifth star, entered Lev_Tut2 and advanced the first two hoops. | Optional stars and other routes |
-+| Broom school | `hp1_broom_school` replayed a new game through all 82 hoops at 60 Hz, checked the referee’s decision and continued into Lev_Tut3 with 30 points on the same slot. `hp1_broom_timing` matched 21 checkpoints, the random trace and both saved files at seven rates from 30 to 240 Hz. A subsequent image check failed at 120 Hz in the intro. `hp1_broom_aspect` also matched at five widths from 4:3 through 32:9 at 60 Hz. | Failed trials and physical refresh |
++| Broom school | `hp1_broom_school` replayed a new game through all 82 hoops at 60 Hz, checked the referee’s decision and continued into Lev_Tut3 with 30 points on the same slot. `hp1_broom_timing` matched 21 checkpoints, the random trace and both saved files at seven rates from 30 to 240 Hz. After a failure at 120 Hz, all 12 aligned flight images per rate passed at the original tolerance. `hp1_broom_aspect` also matched at five widths from 4:3 through 32:9 at 60 Hz. | Failed trials and physical refresh |
 +| Lower hall | `hp1_lower_hall` followed slot 0 from New Game, defeated Peeves, descended the stairs, saved, then reloaded to win the duel with three successful throws. The campaign reached Lev2_HogFront with 95 points. | Later duels |
 +| Garden gates | `hp1_grounds` started at New Game and passed the gates in Lev2_HogFront. It checked five stuns and a changed world with the same score of 95. `hp1_greenhouse` continued from New Game through the pressure plate and reached Lev2_Inc_A with 95 points. | Later return visits |
 +| Incendio and greenhouse | `hp1_incendio` passed all four rounds from New Game, wilted both plants and saved 145 points. `hp1_herbology` continued from New Game through three gnomes, two locks and two Doxies. All three book saves matched, with one star at the third. | Optional collectibles |
 +| Tree and courtyard | `hp1_rain` started from New Game, crossed the platforms, picked up two more stars and stunned four gnomes. Three blocks activated the pistons. The switch and exit worked, saving in Lev2_Inc_B with 145 points. | Optional pickups |
-+| Second greenhouse | Two continuations reached the fourth and fifth stars. The checks cover the gnomes, plant, six bushes, two sliding blocks, switches, shaft jumps and both book saves. | Full `hp1_vines` run |
-+| Fountain | From the second book the player cleared the plant maze, picked up the sixth star, raised the fountain with four casts and returned to Lev2_HogFront_2 with 155 points. | Full `hp1_fountain` run |
++| Second greenhouse | Two continuations reached the fourth and fifth stars. The checks cover the gnomes, plant, six bushes, two sliding blocks, switches, shaft jumps and both book saves. | Passed from New Game in `hp1_vines` |
++| Fountain | From the second book the player cleared the plant maze, picked up the sixth star, raised the fountain with four casts and returned to Lev2_HogFront_2 with 155 points. | Passed from New Game in `hp1_fountain` |
 +| Broom chase | Two menu continuations triggered the chase, won by bumping during pursuit and saved on Lev2_HogFront_3. The new scene began with 155 points. | Full `hp1_chase` run and later maps |
++| Forest | A slot 0 continuation reached Lev2_Fire2 and crossed the first clearing. After a save stack overflow, the new book save kept all 50 active trail actors and no expired ones. | Full `hp1_forest` run, later books and exit |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
@@ -1095,10 +1102,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..8c09c3ea55332e3bbdd294ed6fa48496
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..6ba74a73be0a2834f706f7096a9ce89f51f6191f 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..4c1838b852dbfeae44eb214465688d0dfddacc52 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,207 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,210 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1192,6 +1199,9 @@ index 924d0a44f806706f4714f5d12023cd562998626f..6ba74a73be0a2834f706f7096a9ce89f
 +`hp1_chase` continues through the grounds, loads the chase through
 +the first menu slot and checks the bump, referee win, catch and
 +travel back to Lev2_HogFront_3.
++`hp1_forest` continues through the conversation and gate into Lev2_Fire2.
++It checks the log, two hits on the crab, stump climbs and first book.
++The saved trail actors must match the live set in the level actor array.
 +These long offscreen replays use a 60 Hz step and offline audio.
 +
 +`hp1_broom_aspect` replays the whole timed trial at 60 Hz with a
@@ -1791,7 +1801,7 @@ index 12e47d91138659e664c6023f2cf4dd7e6d7db0a2..e9ec718133595d3bd36f92f46d4ab3a6
  [dependencies]
  libc.workspace = true
 diff --git a/crates/hp2-core/src/core_access.rs b/crates/hp2-core/src/core_access.rs
-index 7c59a670825bfa8191248bcceaa70a38ecb2f62e..d849923d1a2cd8abf3e80df883491d7494f74361 100644
+index 7c59a670825bfa8191248bcceaa70a38ecb2f62e..5e86a8b6d4a97c525522adddcaffd7dbf559d633 100644
 --- a/crates/hp2-core/src/core_access.rs
 +++ b/crates/hp2-core/src/core_access.rs
 @@ -265,6 +265,8 @@ struct CoreState {
@@ -1916,6 +1926,23 @@ index 7c59a670825bfa8191248bcceaa70a38ecb2f62e..d849923d1a2cd8abf3e80df883491d74
          self.state.reflection_epoch.set(self.state.reflection_epoch.get().wrapping_add(1));
      }
  
+@@ -1835,6 +1910,16 @@ impl<'a> CoreAccess<'a> {
+         !object.is_null() && unsafe { (*self.state.objects.get()).index_of(object.cast()).is_some() }
+     }
+ 
++    /// Whether virtual Destroy has completed for a still-published allocation.
++    /// Its fields may no longer be inspected, even before final release.
++    #[cfg(feature = "hp1-metadata")]
++    pub fn has_completed_destroy<T>(self, object: *const T) -> bool {
++        // SAFETY: only lookup metadata is read on the engine thread. The object
++        // itself is never dereferenced and there are no callbacks.
++        let storage = unsafe { &*self.state.objects.get() };
++        storage.index_of(object.cast()).and_then(|index| storage.teardown_bucket(index)).is_some()
++    }
++
+     pub fn intern(self, text: &[u32], mode: FindName) -> RuntimeResult<i32> {
+         // SAFETY: name operations are direct and cannot invoke external hooks.
+         unsafe { (&mut *self.state.names.get()).intern(text, mode).map(|name| name.index) }
 diff --git a/crates/hp2-core/src/core_config.rs b/crates/hp2-core/src/core_config.rs
 index 24ce4c31ca7e68557f2b63f218f5c944ed9162b4..211645fa604b9acdff632f81942c39bcf1fb456d 100644
 --- a/crates/hp2-core/src/core_config.rs
@@ -3464,9 +3491,18 @@ index 2d3b325f6f416e94e401650fc7f86f1c4e82dc7c..fd854c03291f74b54048d1944d56ab7c
      Ok(unsafe { (*engine).g_level.cast() })
  }
 diff --git a/crates/hp2-engine/src/game_save_owner.rs b/crates/hp2-engine/src/game_save_owner.rs
-index 23ca13cde7867b6920b1c7ca354ce6e6f3a1da51..58b22027235ea5486ae8d61d082daf82df32447d 100644
+index 23ca13cde7867b6920b1c7ca354ce6e6f3a1da51..030f32883d5683a6f6dbfdf42860bbb9f3ee924c 100644
 --- a/crates/hp2-engine/src/game_save_owner.rs
 +++ b/crates/hp2-engine/src/game_save_owner.rs
+@@ -156,7 +156,7 @@ impl crate::game_save::SaveGameOps for CoreSaveGameOps<'_> {
+     }
+ 
+     unsafe fn level_cleanup_destroyed(&self, engine: *mut c_void) -> RuntimeResult<()> {
+-        unsafe { crate::level_lifecycle_owner::cleanup_destroyed(self.access, self.level(engine)?) }
++        unsafe { crate::level_lifecycle_owner::cleanup_destroyed_for_save(self.access, self.level(engine)?) }
+     }
+ 
+     unsafe fn level_save_package(&self, engine: *mut c_void, filename: *const u32) -> RuntimeResult<i32> {
 @@ -261,6 +261,37 @@ pub(crate) fn make_save_directories(access: CoreAccess<'_>) -> RuntimeResult<()>
      ops.create_save_directory(true)
  }
@@ -3755,6 +3791,58 @@ index 18af7dae4beaf4a43dde0025c45406e276bde722..992d78a16fa23cbc1e6162267a66f708
                      let mut error = empty_string();
                      let mut temp = empty_string();
                      let mut path = hp2_core::native_path::path_to_units(&self.slot_file(&format!("Save{slot}.usa"))?)?;
+diff --git a/crates/hp2-engine/src/level_lifecycle_owner.rs b/crates/hp2-engine/src/level_lifecycle_owner.rs
+index bf53a90e1de082cb96de46a3f4a2027f45f92168..d2ce16a87e4fbcb46dcd8d921237d8e6d307c428 100644
+--- a/crates/hp2-engine/src/level_lifecycle_owner.rs
++++ b/crates/hp2-engine/src/level_lifecycle_owner.rs
+@@ -663,6 +663,47 @@ unsafe fn cleanup_reference_property(
+     Ok(())
+ }
+ 
++/// Runs the forced cleanup before serializing a level.
++///
++/// # Safety
++/// `level` is a live Core-owned ULevel on the engine thread.
++pub(crate) unsafe fn cleanup_destroyed_for_save(
++    access: CoreAccess<'_>,
++    level: *mut ULevel,
++) -> RuntimeResult<()> {
++    unsafe { cleanup_destroyed(access, level)?; }
++    #[cfg(feature = "hp1-reference")]
++    if access.is_hp1() && !access.process_mode().is_editor {
++        // UnlinkAndDestroy runs virtual Destroy before enqueueing each actor.
++        // Only older packages can restore the queue as live, flagged actors.
++        // Validate that prefix without following fields after teardown.
++        let mut actor = unsafe { ptr::addr_of!((*level).first_deleted).read_unaligned() };
++        let mut remaining = access.object_count();
++        while !actor.is_null() && !access.has_completed_destroy(actor) {
++            if remaining <= 0 || !access.contains_object(actor) {
++                return Err(RuntimeError::new("Invalid HP1 level deletion queue"));
++            }
++            let actor_class = access.native_class("Engine.Actor")?;
++            // SAFETY: the allocation is published and we check its class before
++            // reading the deletion flag and link. No callbacks occur here.
++            unsafe {
++                if !hp2_core::object_model::is_a(actor, actor_class.cast())
++                    || !(*actor.cast::<AActor>()).b_delete_me()
++                {
++                    return Err(RuntimeError::new("Non-deleted actor in HP1 level deletion queue"));
++                }
++                actor = ptr::addr_of!((*actor.cast::<AActor>()).deleted).read_unaligned();
++            }
++            remaining -= 1;
++        }
++        // Stop the level from rooting retired actors in the saved package.
++        // Core retains the allocations until collection, including any still
++        // referenced by the script stack which requested the save.
++        unsafe { ptr::addr_of_mut!((*level).first_deleted).write_unaligned(ptr::null_mut()); }
++    }
++    Ok(())
++}
++
+ /// Removes references to deleted actors from the active level objects.
+ ///
+ /// # Safety
 diff --git a/crates/hp2-engine/src/level_player_owner.rs b/crates/hp2-engine/src/level_player_owner.rs
 index a8b20f3dfd56e4c65f084973d97d4da41a8e68d7..b21beabece0039dd03912afc5155945b8bd447c3 100644
 --- a/crates/hp2-engine/src/level_player_owner.rs

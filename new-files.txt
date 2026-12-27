@@ -8,6 +8,7 @@ Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1Forest.py
 Tests/Hp1Fountain.py
 Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py

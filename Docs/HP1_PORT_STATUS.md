@@ -53,7 +53,8 @@ won both encounters in the lower hall and reached Lev2_HogFront on the
 same slot. The [next replay](#fifteen-processes-through-the-garden-gates)
 passed all three snail gates and saved beyond them. The [timed flight](#flight-at-seven-presentation-rates) reached
 Lev_Tut3 with identical saves at all seven tested rates. A [sixteen-process run](#from-new-game-to-the-greenhouse)
-entered Lev2_Inc_A. The [new image comparison](#flight-image-regression-at-120-hz) failed at 120 Hz.
+entered Lev2_Inc_A. After the [120 Hz failure](#flight-image-regression-at-120-hz), the
+[aligned captures](#seven-rates-with-aligned-captures) passed at all seven rates.
 The [seventeenth process](#incendio-from-new-game) completed all four
 rounds and reached the first book with 145 points. The [nineteen-process replay](#all-three-books-from-new-game) reached the third book with one star.
 The [21-process run](#the-greenhouse-exit-from-new-game) reached Lev2_Inc_B
@@ -2180,7 +2181,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-90 of 95 data-hp1 tests have passing evidence across the recorded Linux
+93 of 96 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2220,12 +2221,13 @@ All gates retain their original acceptance levels.
 | `hp1_incendio` | Passed all four rounds and the first greenhouse book with 145 points in seventeen processes |
 | `hp1_herbology` | Passed from New Game through three gnomes, a star and two Doxies to the third book in nineteen processes |
 | `hp1_rain` | Passed from New Game through the tree and courtyard to Lev2_Inc_B with three stars and 145 points |
-| `hp1_vines` | In progress, two more books, the double switches and a fifth star above the shaft |
-| `hp1_fountain` | In progress, the sixth star, four paddles and return to the grounds with 155 points |
+| `hp1_vines` | Passed from New Game through two more books, the double switches and a fifth star above the shaft |
+| `hp1_fountain` | Passed from New Game through the sixth star, four paddles and return to the grounds with 155 points |
 | `hp1_chase` | In progress, takeoff, chase win and transfer back to the grounds |
+| `hp1_forest` | In progress, entry to Lev2_Fire2 and first book after the log, crab and stump climbs |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
-| `hp1_broom_timing` | Failed the additional 120 Hz image check at step 2260 after an earlier seven-rate state and save pass |
+| `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
 | `hp1_frame_independence` | Passed |
 | `hp1_full_layout` | Failed |
 | `hp1_gameplay_timing` | Passed |
@@ -7143,6 +7145,252 @@ See return-control.log in Testing/HP2/plan-baseline/Artifacts.
 The menu logs and campaign-15-probes.txt are under
 out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
 
+## Seven rates with aligned captures
+
+The corrected [hp1_broom_timing command](#counting-presented-images-in-broom-school)
+passed in 3456.22 s on Linux x86_64 with US data-hp1, adf725d7,
+offline audio and a 640 × 480 offscreen surface. All seven menu loads
+ran for 14,600 simulation steps each. The test matched 21 samples of
+actors, animation, audio and camera, the random trace with 7,478,189
+calls, the 3,174,819-byte world and the 26-byte metadata. All 12
+image comparisons at each rate passed the original limit of 1.0 on
+the maximum per-channel mean absolute difference against 60 Hz.
+
+| Requested rate in Hz | First image index | Largest difference |
+| ---: | ---: | ---: |
+| 30 | 1130 | 0 |
+| 60 | 2259 | 0 |
+| 90 | 3389 | 0.03071 |
+| 120 | 4519 | 0.15987 |
+| 144 | 5423 | 0.04640 |
+| 165 | 6214 | 0.04640 |
+| 240 | 9039 | 0.24026 |
+
+The maximum occurred at step 14060. These are fixed timeline tests.
+They do not measure achieved FPS or physical display refresh. See
+boundary-control.log in out/hp1-aspect/Testing/HP2/plan-baseline/Artifacts
+and broom-timing.json in Testing/HP2/hp1_broom_timing/Artifacts.
+Build/feature-gates.json and Docs/BEHAVIOR_MATRIX.md record the new
+evidence. HP1 remains experimental.
+
+## Five stars from New Game
+
+The [hp1_vines command](#five-stars-in-the-second-greenhouse) passed
+in 2897.35 s on Linux x86_64 with US data-hp1, adf725d7, 640 × 480
+offscreen, offline audio and a 60 Hz step. The shell that collected
+the output exited with status 143. The CTest record in
+out/hp1-flame/Testing/HP2/plan-baseline/Artifacts/vine-control.log
+shows the pass. The 23 player processes completed 292,104 steps
+and 292,178 draws. Under hp1_vines/Artifacts the last two processes
+startup-zqdcyw94 and startup-z4aizmc0 checked 30 and 79 samples.
+The 2,782,415 and 2,952,253 byte worlds and both 28-byte sidecars
+matched startup-rwthupeg and startup-q_lt4vnx byte for byte. See
+vinehits and vinetestmatch in campaign-16-probes.txt.
+
+## From the chase to the forest
+
+The first continuation in Tests/Hp1Forest.py must preserve the slot
+and wait for both parts of the conversation before taking control.
+Twenty samples check the three actors, the path to the gate, travel,
+the change of player package and the first rolling log settling into
+position. The exploratory quick load beet192 unexpectedly rewrote slot
+99 when the map changed. The qualified route instead loads slot 0
+through the title menu and requires that exact slot to advance once.
+
+On Linux x86_64 with US data-hp1, adf725d7, offline audio, 640 × 480
+offscreen and the 60 Hz interpreter, the direct continuation from
+startup-dreojbn9 in startup-v1z5g7rs passed with 8,602 simulation steps
+and 8,608 draws. The 1,954,412-byte Lev2_Fire2 world and 28-byte
+metadata with 155 points matched startup-i66jet5e. See edgepath.log,
+menu.log and campaign-16-probes.txt under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+
+## Forest save overflow
+
+A forest book must serialize the active level and allow the game
+to continue. On the same Linux build and profile as the chase,
+the first complete slot 0 route, classnext127, faulted in
+startup-r1gcurcf during the first Lev2_Fire2 book save. The private
+core and Logs/stack-full.txt showed a write 16 bytes outside the
+8 MiB main stack with 2,322 nested tag_export calls. For diagnosis
+only, oldstack repeated the same input with a 32 MiB stack. It
+completed 10,190 steps and 10,192 draws in startup-ybrwgftu.
+The 4,783,096 byte v76 package exported 2,727 snail trail collision
+actors, including 2,677 marked for deletion and linked through
+Deleted. Only 50 were in the level actor list. The new forest check
+rejected that package after matching the 47 input route samples.
+The diagnostic run does not count as a pass.
+
+While finding this route, beet193 fell and reloaded. The drawing
+count was 10 higher than the tick count instead of 5. The input
+for beet195 was invalid before launch. A discovery save replaced
+the input to beet220. Trials 225–227, 229 and 235 missed the book.
+The same-map pickup in 228 produced one additional draw instead of
+the two expected by that probe. Trial 236 wrote slot 99 and failed
+the file comparison. In classnext125 and 126 four hits and one
+hit respectively interrupted the approach. Draw counts of 9,299
+and 10,135 each fell one short of the expected total. No discovery
+save is an input to the New Game test.
+
+The direct lifecycle owner removed active references but retained
+the entire queue through ULevel.first_deleted. In
+crates/hp2-engine/src/game_save_owner.rs the synchronous save now
+uses the forced cleanup entry in level_lifecycle_owner.rs. Only an
+HP1 reference game outside the editor releases the level's queue
+root after the existing reference pass. UnlinkAndDestroy has
+already invoked Destroy. Core retains allocation ownership through
+collection. CoreAccess in crates/hp2-core/src/core_access.rs can
+check teardown state without reading a dead actor. For old saves,
+live queue entries must be published actors marked for deletion.
+A live cycle, invalid pointer or wrong class stops the save.
+This leaves ordinary ticks, HP2, stack sizes, tag traversal and
+serialization code unchanged.
+
+Tests/Hp1Forest.py and Build/CMake/HP2Targets.cmake add hp1_forest.
+After travel it checks the rolling log, crab, climbs, hit, recovery,
+consumed book and unconsumed next book. The exported trail objects
+must exactly match the 50 active ones. Commands for the fault,
+control, package inspection and replays are in campaign-16-probes.txt.
+Core images, saved worlds and frame captures stay private.
+
+## The fountain from New Game
+
+The [hp1_fountain command](#the-fountain-and-return-to-the-grounds)
+passed in 2832.50 s on Linux x86_64, US data-hp1, adf725d7, 640 × 480
+offscreen with offline audio. The test completed 303,045 simulation
+steps and 303,125 draws. The 24th process finished the maze, collected
+the sixth star, cleared the fountain and returned to the grounds
+with 155 points. All 49 samples passed. The 966,059-byte world and
+33-byte metadata matched the earlier slot 0 continuation in
+startup-vlxf6_5p byte for byte. See startup-mdg72z4y under
+out/hp1-pacing/Testing/HP2/hp1_fountain/Artifacts, canopy-control.log
+under Testing/HP2/plan-baseline/Artifacts and the fountaingatefacts
+and fountaincmp commands in campaign-16-probes.txt.
+Build/feature-gates.json records both this and the vines result
+without changing the experimental gate.
+
+## First forest book on the normal stack
+
+On Linux x86_64, Rust 1.99.1, US data-hp1, 640 × 480 offscreen and
+offline audio, the rebuilt interpreter a01777fc passed the direct
+climb_logs continuation from startup-v1z5g7rs. The process used
+the ordinary 8192 KiB stack. All 47 movement, encounter and book
+checkpoints matched the earlier diagnostic. startup-wuju6avc ran
+10,190 steps and drew 10,192 frames. The 1,979,857-byte world
+contained 50 live trail objects, no deleted ones and no links
+between deleted trail objects. The 28-byte sidecar still recorded
+155 points in Lev2_Fire2. Another process, startup-kr_60izu,
+loaded the saved slot through the menu, defeated three Doxies
+and triggered both log bridges. Its 6,328 steps and 6,329 draws
+are exploration evidence. See treetops.log, classnext128.log,
+cedarcount and the input commands in campaign-16-probes.txt under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+
+```sh
+b=out/hp1-cedar
+cmake --preset linux-x64 -B "$b" -DHP1_BUILD_REFERENCE_PLAYER=ON \
+    -DHP1_TEST_HIGH_REFRESH=ON -DHP1_TEST_DXT1_GPU=ON
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player
+sha256sum "$b/hp1-reference/release/hp2_game_rust"
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_forest$'
+```
+
+The complete 28-process route is in progress. See save-build.log,
+forest-control.log in Testing/HP2/plan-baseline/Artifacts and
+hp1_forest/Artifacts for each process. The HP2 data-none checks used
+the existing linux-x64 Unix Makefiles tree.
+
+```sh
+b=out/linux-x64
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in package_flow_contracts property_tag_contracts object_lifecycle_contracts content_saved_package_admission_contracts save_completion_contracts save_slot_recovery_contracts save_notification_contracts; do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+The first two checks before the edit passed in 0.25 and 0.19 s.
+Afterward all seven passed in 9.73, 8.38, 1.07, 21.84, 102.23,
+0.38 and 0.30 s respectively. See forest-before-control.log and
+forest-after-control.log in Testing/HP2/plan-baseline/Artifacts.
+HP2 retail and prototype gameplay remain untested on this host.
+
+## Classroom checkpoint position
+
+The new save path must restore the exact position at contact.
+On Linux x86_64 with US data-hp1, the a01777fc release interpreter,
+640 × 480 offscreen and offline audio, hp1_save_roundtrip passed
+in 24.55 s. hp1_savepoint failed in 108.79 s at the restore
+position check in Lev_Tut3-3pu86_08. The control run on adf725d7
+before the forest change failed at the same check in 118.30 s
+in Lev_Tut3-qeal0woc. The control also used the earlier, larger
+package. All 12 writer samples and nine restore samples matched
+across both builds for actors, animation, audio and camera.
+
+```sh
+b=out/hp1-canter
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+for t in hp1_save_roundtrip hp1_savepoint; do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-light --no-tests=error -V -R '^hp1_savepoint$'
+for t in hp1_save_timing hp1_challenge_save hp1_courtyard; do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+See canter-control.log, forest-before-control.log and
+canter-follow-control.log under the respective builds'
+Testing/HP2/plan-baseline/Artifacts. The independent follow-up
+started with passes for hp1_save_timing (28.74 s) and
+hp1_challenge_save (230.69 s) using their existing checks.
+
+The [earlier walking fix](#walking-and-aiming-after-key-release)
+removed residual motion on release. The previously passing
+caa99be8 run already differs at step 8900 while coasting,
+well before writing the book. At step 10100 Y moved from
+−9616.03 to −9618.05. The continuous approach in stridebook
+reproduced the 3,202,996-byte failed run's save byte for byte.
+At step 10124 the book disappeared. Its contact coordinates
+(−3505282, −9766969, 766841) in units of 1/1024 matched the
+restored coordinates at steps 121 and 160 exactly. That point
+was just outside the standalone test's two-unit radius.
+
+Tests/Hp1Campaign.py now samples the tick before and the tick
+of contact. A two-step release in coastbook still missed the
+desired spot. A single step of coasting in tapbook placed
+contact at step 10125, Y −9535.697. The standalone test uses
+that approach with the original time budget, position target,
+two-unit limit, locked door checks and lesson deadline. It also
+requires exact agreement with the contact coordinates. The
+challenge route retains uninterrupted input and checks exact
+agreement at the same two restore steps. No simulation, timing,
+fixture or golden changed. See savepositions, writerdiff,
+stridecmp and the three diagnostic inputs in campaign-16-probes.txt.
+
+## Verified classroom contact on release
+
+The standalone replay now restores the original classroom position
+within the existing two-unit tolerance and exactly matches all three
+coordinates from contact at step 10125. The fresh hp1_savepoint
+run passed in 118.36 s on Linux x86_64, US data-hp1, a01777fc,
+640 × 480 offscreen at 60 Hz with offline audio. See Lev_Tut3-1c9s715v
+and Lev_Tut3-k28es5lu in out/hp1-bark/Testing/HP2/hp1_savepoint/Artifacts
+and pickup-control.log in Testing/HP2/plan-baseline/Artifacts.
+
+```sh
+b=out/hp1-bark
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+for t in hp1_savepoint hp1_challenge_save; do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+The second command in the loop is checking the uninterrupted
+approach after adding its two contact comparisons.
+
 ## Changed files
 
 ```text
@@ -7166,6 +7414,7 @@ Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1Forest.py
 Tests/Hp1Fountain.py
 Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
@@ -7242,6 +7491,7 @@ crates/hp2-engine/src/game_save_owner.rs
 crates/hp2-engine/src/game_tick_owner.rs
 crates/hp2-engine/src/game_travel_owner.rs
 crates/hp2-engine/src/internet_link.rs
+crates/hp2-engine/src/level_lifecycle_owner.rs
 crates/hp2-engine/src/level_player_owner.rs
 crates/hp2-engine/src/lib.rs
 crates/hp2-engine/src/particle.rs
