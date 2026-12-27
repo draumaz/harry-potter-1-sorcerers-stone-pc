@@ -18,7 +18,9 @@ and entered the next lesson. The [pickup](#pickup-collision-cost) matched
 at 14 checkpoints at 30, 60 and 240 Hz. The [Wingardium lesson](#wingardium-lesson-and-puzzle)
 and first levitation puzzle matched at 23 checkpoints at those rates.
 The [second book](#second-challenge-checkpoint) preserved the open gate
-and star collection in a third process.
+and star collection in a third process. The [third book](#third-challenge-book-and-moving-platform)
+led to the courtyard platform and the next star. [Saving mid-motion](#door-motion-across-a-manual-save)
+preserved the opening and closing of both door panels.
 See [final timing results](#presentation-pose-isolation-and-final-clock-checks)
 and [test index](#named-hp1-tests).
 The [combat timing checks](#hp1-presentation-clock-and-random-draws) on
@@ -36,7 +38,8 @@ across eleven configurations on a virtual 240 Hz Xwayland display.
 This includes 1080p, 1440p and 4K. Some caps were missed.
 The opening replay entered Lev_Tut1 through the stock menu, saved the
 world and resumed it in a fresh process. The [climb replay](#opening-save-and-first-three-climbs)
-continued through the first patrol. This is offline evidence.
+continued through the first patrol. The [first transition](#first-campaign-transition)
+reached Lev_Tut1b and saved to the selected slot. This is offline evidence.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2154,7 +2157,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-74 of 75 data-hp1 tests have passing evidence across the recorded Linux
+77 of 78 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2176,11 +2179,13 @@ All gates retain their original acceptance levels.
 | `hp1_chest_collision` | Passed |
 | `hp1_class_bind` | Passed |
 | `hp1_climb` | Passed |
+| `hp1_courtyard` | Passed |
 | `hp1_cutscene` | Passed |
 | `hp1_data_admission` | Passed |
 | `hp1_desktop_sweep` | Passed |
 | `hp1_editor_brush` | Passed |
 | `hp1_extended_smoke` | Passed |
+| `hp1_first_travel` | Passed |
 | `hp1_flight` | Passed |
 | `hp1_frame_independence` | Passed |
 | `hp1_full_layout` | Failed |
@@ -2199,6 +2204,7 @@ All gates retain their original acceptance levels.
 | `hp1_map_sweep` | Passed |
 | `hp1_menu_input` | Passed |
 | `hp1_mouse_accuracy` | Passed |
+| `hp1_mover_resume` | Passed |
 | `hp1_music` | Passed |
 | `hp1_native_inventory` | Passed |
 | `hp1_new_game` | Passed |
@@ -5101,6 +5107,247 @@ startup-vr48ob29 and Lev_Tut1-q_3vl2xj directories in hp1_climb/Artifacts.
 The next series of jumps and the first inter-level transition are
 outside this test.
 
+## Regression checks after the field fix
+
+Linux x86_64, data-hp1, 80ea40c3. The separate Linux campaign test
+tree uses the managed reference binary and its own test homes. No
+additional engine changes. Test ownership remains in Tests/Hp1Menu.py
+and Tests/Hp1Campaign.py.
+
+```sh
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+trap 'date -u >> "$d/climb-regression-term-event.log"; exit 143' TERM
+for t in hp1_new_game hp1_tutorial hp1_challenge_save; do
+setsid --wait env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done | tee "$d/climb-regression-control.log" >/dev/null
+grep 'Passed\|Failed' "$d/climb-regression-control.log"
+```
+
+hp1_new_game passed in 252.58 s, hp1_tutorial in 92.22 s and
+hp1_challenge_save in 240.02 s. See out/hp1-campaign/Testing/HP2/
+plan-baseline/Artifacts/climb-regression-control.log. These tests
+use the menu, movement and two-book paths. No throughput measurements
+are inferred from these verification times.
+
+## Third challenge book and moving platform
+
+Linux x86_64, data-hp1, US root and the opt-in reference interpreter
+80ea40c309f77ef902ee5ba2f4c7878bd2eb45ff54186aef79058cbe15743140.
+The standalone level must keep the previous unlocked doors and collected
+stars across each replacement of slot 99. Tests/Hp1Campaign.py adds
+third_book and courtyard, registered in Build/CMake/HP2Targets.cmake.
+Docs/OPERATIONS.md, Docs/BEHAVIOR_MATRIX.md, Build/feature-gates.json
+and this record describe that evidence. No gate was promoted.
+
+```sh
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/courtyard-configure.log" 2>&1 || { tail -24 "$d/courtyard-configure.log";exit 1; }
+tail -3 "$d/courtyard-configure.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+trap 'date -u >> "$d/courtyard-term-event.log"; exit 143' TERM
+for t in hp1_courtyard; do
+setsid --wait env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done | tee "$d/courtyard-control.log" >/dev/null
+grep 'Passed\|Failed' "$d/courtyard-control.log"
+cp -n out/hp1-managed/Testing/Temporary/LastTest.log out/hp1-managed/Testing/HP2/plan-baseline/Artifacts/courtyard-last-test.log
+```
+
+The outer shell received TERM and exited 143. The isolated CTest process
+completed hp1_courtyard in 315.01 s with one pass and no failures.
+The retained courtyard-last-test.log, courtyard-control.log and
+courtyard-term-event.log are in out/hp1-managed/Testing/HP2/plan-baseline/Artifacts.
+The four process directories in hp1_courtyard/Artifacts are
+Lev_Tut3-njp3ph2i, Lev_Tut3-uo8c_6ns, Lev_Tut3-j4bwr6mx and Lev_Tut3-iyf78xd0.
+The third process used 9,988 presentations, opened both grates, placed
+blocks on two plates, survived two gnome hits and collected Star3. The book
+updated the metadata to (0, 2, 55, -1) for Lev_Tut3. The fourth used 3,900
+presentations, moved a further block and crossed the courtyard. The player
+remained within four world units of the platform on its travel axis for
+more than 330 units and jumped clear to collect Star4.
+
+Input experiments and failed paths are retained under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts in campaign-3-probes.txt
+and its named logs. In both7 and both9 a collision changed the approach
+to the book. In bridge4 an extra manual save violated the read-only
+continuation check. The final path uses no such save. A draft comparison
+rounded the authored wall coordinate to -6048 instead of -6047.98828125.
+The contract checks the precise closed position. A distinct exploratory
+manual save during platform motion restored a stationary platform in
+yard9. The book precedes activation, so its successful reload leaves
+mid-motion saves unqualified. Further level exits and a complete campaign
+remain open.
+
+## Door motion across a manual save
+
+Linux x86_64, reference interpreter, data-hp1 US retail. Preserve save
+bytes and distinguish different inherited properties with the same name.
+The saved LoopMover0 in yard8 contained Engine.Mover PhysAlpha and PhysRate
+values 0.768753170967102 and 0.125 followed by the Actor pair, both zero.
+The first diagnostic with the stock map reader stopped on a property
+name at offset 810. The machine-local inspection accounted for a Boolean
+stored in the tag with no extra payload. See saveprobe, savebool, savedup
+and freeze3 through freeze5 in campaign-3-probes.txt. No game files were
+changed.
+
+The original loader started every property lookup at the derived class.
+An Actor tag overwrote live Mover state. In crates/hp2-core/src,
+core_loader.rs identifies the registered HP1 save linker, core_property.rs
+opts it in and property_archive.rs follows the writer's field order during
+that record. Fixed arrays advance after the final element. Unknown and
+out-of-order fields retain ordinary lookup and diagnostics. The writer,
+map loading, HP2 and the service ABI are unchanged. Tests/Hp1Campaign.py
+and Build/CMake/HP2Targets.cmake add hp1_mover_resume. This report,
+Docs/BEHAVIOR_MATRIX.md, Docs/OPERATIONS.md and Build/feature-gates.json
+record the results without promotion.
+
+```sh
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/mover-before-configure.log" 2>&1 || { tail -24 "$d/mover-before-configure.log";exit 1; }
+tail -3 "$d/mover-before-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export b d CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+setsid --wait bash -c '
+set -e
+for t in hp1_mover_resume; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || { echo "$t failed"; exit 1; }
+done
+echo "Finished mover-before"' >"$d/mover-before-control.log" 2>&1 || { tail -36 "$d/mover-before-control.log"|cut -c1-340; exit 1; }
+grep "Passed\|Failed" "$d/mover-before-control.log"
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in property_archive_contracts content_saved_package_admission_contracts property_tag_contracts property_link_contracts property_value_contracts save_slot_recovery_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done | tee "$d/save-cursor-regress.log" >/dev/null
+grep -E 'tests passed|test result:|Passed |Failed' "$d/save-cursor-regress.log" | tail -21
+set -e
+cp -n out/hp1-managed/hp1-reference/release/hp2_game_rust out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/field_v1
+sha256sum out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/field_v1
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/mover-resume-build.log" 2>&1 || { tail -30 "$d/mover-resume-build.log"; exit 1; }
+tail -4 "$d/mover-resume-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/mover-resume-build.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/mover-after-configure.log" 2>&1 || { tail -24 "$d/mover-after-configure.log";exit 1; }
+tail -3 "$d/mover-after-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export b d CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+setsid --wait bash -c '
+set -e
+for t in hp1_mover_resume hp1_save_isolation hp1_save_roundtrip hp1_save_timing hp1_new_game; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || { echo "$t failed"; exit 1; }
+done
+echo "Finished mover-after"' >"$d/mover-after-control.log" 2>&1 || { tail -36 "$d/mover-after-control.log"|cut -c1-340; exit 1; }
+grep "Passed\|Failed" "$d/mover-after-control.log"
+```
+
+Before the change hp1_mover_resume failed in 57.77 s on 80ea40c3.
+One door leaf went from yaw 7170 straight to 0 instead of following
+the uninterrupted motion. The opposite leaf moved symmetrically.
+The six data-none regressions passed on out/linux-x64, with 12, 1,
+12, 22, 18 and 5 Rust tests respectively. See
+out/linux-x64/Testing/HP2/plan-baseline/Artifacts/save-cursor-regress.log.
+
+The managed Release player rebuilt with warnings and SHA-256
+fde2fdfd1557ef93c0bbbafbd7a2b2b1c8f25cca89ba5f0b5d6824c7c981f5f0.
+hp1_mover_resume passed in 58.25 s. The saved door resumed in a second
+process and matched every uninterrupted sample, 7170, 7374, 11391, 16384,
+16384, 15768, 5377 and 0. hp1_save_isolation passed in 9.31 s,
+hp1_save_roundtrip in 22.74 s, hp1_save_timing in 23.78 s and hp1_new_game
+in 252.37 s. See mover-before-control.log, mover-resume-build.log and
+mover-after-control.log in out/hp1-managed/Testing/HP2/plan-baseline/Artifacts
+and Lev_Tut3-v5wi68oh, Lev_Tut3-c739bu81, Lev_Tut3-uetdkcvm and
+Lev_Tut3-su076q0m under hp1_mover_resume/Artifacts. The scratch
+ordered_fields player also restored lateral motion on the saved platform
+in moverfix. These tests cover engine-written worlds. Compatibility with
+original Windows saves remains open.
+
+## First campaign transition
+
+Linux x86_64, US retail data-hp1 and the opt-in offline reference
+interpreter. Start a game from the title, open the occupied slot in
+a new process and keep that choice through scripted travel. No console
+travel or map selection. Tests/Hp1Campaign.py shares the climb controls
+and adds a longer route with nine jump inputs, two mouse traces and the
+original occupied-slot confirmation. Build/CMake/HP2Targets.cmake
+registers hp1_first_travel. Docs/OPERATIONS.md, Docs/BEHAVIOR_MATRIX.md,
+Build/feature-gates.json and this report record the scope.
+
+The initial direct-map Flipendo probes reached Lev_Tut1b but the frame
+count check failed. The first expected 9959 draws and saw 9964. The next
+two overcounted by one. The travel and save sequence added five draws.
+With an occupied menu slot there is one additional progress draw for
+the initial load. Direct F9 restoration did not select the user's slot in
+the front end and the script saved to 99. The test instead goes through
+the original menu and requires both files for slot 0 to change, with one
+save and no new story selection.
+
+The first long standalone menu experiment (open1) ended on signal 15
+during the lesson before a fidelity report was written. The isolated
+process group in open2 completed on 80ea40c3 with 45013 simulation
+steps, 45019 offscreen draws and metadata (1, 0, 5, -1) for LEV_TUT1B.
+One extra exploratory process started during an offline comparison
+(startup-opol4lci). It was stopped deliberately and reported missing
+frames. Its result is excluded. The comparison of recorded samples and
+the input sequence check were preparatory work only.
+
+```sh
+set -e
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/first-journey-configure.log" 2>&1 || { tail -24 "$d/first-journey-configure.log";exit 1; }
+tail -3 "$d/first-journey-configure.log"
+set -e
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export b d CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+setsid --wait bash -c '
+set -e
+for t in hp1_first_travel; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || { echo "$t failed"; exit 1; }
+done
+echo "Finished first-journey"' >"$d/first-journey-control.log" 2>&1 || { tail -36 "$d/first-journey-control.log"|cut -c1-340; exit 1; }
+grep "Passed\|Failed" "$d/first-journey-control.log"
+```
+
+hp1_first_travel passed in 557.37 s on fde2fdfd. The real title created
+the opening save. On resuming through the menu, the player negotiated
+ledges and collected 26 of 29 bean actors. The HUD item is excluded.
+The card rose and disappeared as the pickup finished. This route passed
+the first Flipendo round and received a lower grade on the next one.
+The scripts selected Lev_Tut1b and returned walking control at the
+barrel, with both save files replaced for slot 0. Full marks in this
+lesson and later campaign transitions are separate work.
+
+See out/hp1-campaign/Testing/HP2/plan-baseline/Artifacts/first-journey-control.log
+and hp1_first_travel/Artifacts/startup-z2e2lkbc and startup-eglnb3af.
+Exploratory commands are in campaign-3-probes.txt and campaign-4-probes.txt
+under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. The next
+exploratory run, bridgecast2, selected the new slot in a third process,
+moved the barrel twice, rotated the bridge, collected two stars and
+saved at savepoint0. A fourth process (bridgecast3) loaded the updated
+slot and hit both door switches. These two probes use the local opening
+from open2 and are outside the hp1_first_travel verdict.
+
 ## Changed files
 
 ```text
@@ -5150,6 +5397,7 @@ crates/hp2-core/src/core_vm.rs
 crates/hp2-core/src/expression_archive.rs
 crates/hp2-core/src/localize.rs
 crates/hp2-core/src/native_runtime_init.rs
+crates/hp2-core/src/property_archive.rs
 crates/hp2-core/src/property_link.rs
 crates/hp2-core/src/property_link/hp1.rs
 crates/hp2-core/src/rng_private.rs

@@ -19,9 +19,12 @@ def checkpoints(work, ticks):
 
 
 def climb_inputs():
-    # Begin in the save written by the first empty menu slot. The three
-    # climbs use the normal forward alias, including the short shelf step.
-    return ("tick 0.016666667\nidle 120\npress F9\nidle 69\nidle 3872\n"
+    return "tick 0.016666667\nidle 120\npress F9\nidle 69\n" + climb_route()
+
+
+def climb_route():
+    # The three climbs use the normal forward alias, including the short shelf step.
+    return ("idle 3872\n"
             "hold Up 292\nidle 980\nhold Right 9\nidle 9\nhold Up 324\n"
             "idle 21\nhold Left 40\nidle 12\nhold Up 391\nidle 2450\n"
             "hold Up 310\nidle 40\nhold Up 60\nidle 20\nhold Right 43\n"
@@ -548,10 +551,309 @@ def challenge_save(binary, root):
             raise RuntimeError(f"Failed to descend the stairs after restoring in {work}")
 
 
+def third_book(binary, root):
+    initial = advance_challenge(binary, root)
+    # Move both grates, hit the switches behind them, and lower the two
+    # pedestals. This is one input stream, including the hits on the exit path.
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\n"
+              "hold Right 45\nidle 22\nhold Up 315\nidle 16\nhold Right 3\nhold Up 112\nidle 25\n"
+              "hold Right 16\nidle 14\nhold LeftMouse 61\nidle 260\nhold Right 3\nidle 10\nhold Up 22\n"
+              "idle 25\naxis MouseY 3\nidle 23\nhold LeftMouse 68\nidle 590\nhold Right 82\nidle 17\n"
+              "hold Up 24\nidle 20\nhold Right 42\nidle 16\nhold Up 46\nidle 23\nhold Right 1\nidle 26\n"
+              "hold LeftMouse 60\nidle 235\nhold Left 5\nidle 23\nhold LeftMouse 62\nidle 533\n"
+              "hold LeftMouse 63\nidle 510\nhold Left 37\nidle 18\nhold Up 87\nidle 25\nhold Left 77\n"
+              "idle 50\nhold LeftMouse 52\nidle 128\naxis MouseY -2\nidle 14\nhold LeftMouse 192\n"
+              "idle 222\nhold Down 85\nidle 30\nhold Left 187\nidle 80\npress LeftMouse\nidle 545\n"
+              "hold Right 73\nidle 19\nhold Left 21\nidle 15\nhold Up 148\nidle 25\nhold Right 28\n"
+              "idle 15\nhold Up 121\nidle 35\nhold Right 79\nidle 25\naxis MouseY -5\nidle 23\n"
+              "hold LeftMouse 169\nidle 386\nhold Left 33\nidle 15\nhold Up 209\nidle 30\n"
+              "hold Right 61\nidle 24\naxis MouseY -6\nidle 32\nhold LeftMouse 189\nidle 232\n"
+              "hold Down 84\nidle 30\nhold Right 181\nidle 74\npress LeftMouse\nidle 440\nhold Left 49\n"
+              "idle 17\nhold Up 471\nidle 41\nhold Right 8\nidle 24\nhold Up 114\nidle 39\n"
+              "hold Right 43\nidle 16\nhold Up 86\nidle 22\nhold Left 43\nidle 17\nhold Up 156\n"
+              "idle 32\nhold Left 16\nidle 16\nhold Up 55\nidle 312\n"
+              "idle 200\n")
+    steps = [234, 975, 1545, 2628, 3369, 4167, 4851, 5022, 5136, 7416, 7815,
+             7986, 8043, 8784, 8841, 9170, 9297, 9525, 9600, 9987]
+    work, text = run(binary, root, "Lev_Tut3", script, 9988, audio=True, size=(640, 480),
+                     render_rate=60, bindings=("F9=LOADGAME 99",), slot_files=initial,
+                     advance_slot=99, progress_frames=6, checkpoints=steps, timeout=1200,
+                     capture=(1545, 3369, 4851, 5136, 7815, 8043, 8784, 9170, 9600))
+    targets = [t for t in re.findall(r"^The Target is (\S+)", text, re.M) if t != "None"]
+    expected = ("GridMover1", "spellTrigger20", "GridMover0", "GridMover0", "spellTrigger6",
+                "WingardiumBlock13", "Target6", "WingardiumBlock10")
+    if (targets != [f"Save99.{target}" for target in expected]
+            or text.count("SavePointStuff: Save to slot:99") != 1
+            or text.count("Saving game... filename:") != 1):
+        raise RuntimeError(f"Unexpected grate, levitation or save sequence in {work}")
+    for point in checkpoints(work, steps):
+        step = point["tick"]
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+
+        def coordinate(name, axis):
+            return actors[f"Save99.{name}"]["location"][axis] / 1024
+
+        for grid, gate, move, lift, base in ((1, 40, 975, 1545, 600), (0, 39, 2628, 3369, 608)):
+            if (coordinate(f"GridMover{grid}", 1) != (-7552 if step < move else -7360)
+                    or coordinate(f"Mover{gate}", 2) != (base if step < lift else base + 320)):
+                raise RuntimeError(f"Incorrect switch or gate {gate} at {step} in {work}")
+        for block, plate, start, end, x in ((13, 2, 4167, 5022, -4562), (10, 5, 7416, 7986, -5554)):
+            name = f"WingardiumBlock{block}"
+            height = 480 if step < start else 580 if step < end else 474
+            if (abs(coordinate(name, 2) - height) > 1
+                    or coordinate(f"Mover{plate}", 2) != (448 if step < end else 424)):
+                raise RuntimeError(f"Incorrect lift or plate {plate} at {step} in {work}")
+            if step >= end and (abs(coordinate(name, 0) - x) > 1
+                                or abs(coordinate(name, 1) + 8064) > 3):
+                raise RuntimeError(f"Block {block} left its pedestal at {step} in {work}")
+        angle = actors["Save99.Mover29"]["rotation"][1] % 65536
+        height = coordinate("Mover25", 2)
+        if (angle != (16384 if step < 5136 else 41984)
+                or (step < 7986 and height != 432)
+                or (step == 7986 and not 432 < height < 624)
+                or (step >= 8043 and height != 624)):
+            raise RuntimeError(f"Incorrect exit at {step} in {work}")
+        if (("Save99.Star3" in actors) != (step < 8841)
+                or ("Save99.savepoint9" in actors) != (step < 9600)):
+            raise RuntimeError(f"Incorrect star or book at {step} in {work}")
+        if step in (9170, 9297) and actors["Save99.Harry1"]["state"] != "hit":
+            raise RuntimeError(f"Missing gnome collision at {step} in {work}")
+    slot = check_world_save(work, 99)
+    info = slot.with_name("GameSaveInfo99")
+    if info.read_bytes() != struct.pack("<4i", 0, 2, 55, -1) + b"\x09Lev_Tut3\0":
+        raise RuntimeError(f"Unexpected third save book metadata in {work}")
+    return {p.name: p.read_bytes() for p in (slot, info)}
+
+
+def courtyard(binary, root):
+    files = third_book(binary, root)
+    # Load the third book in a fourth process. The player has to lift
+    # another block, jump on a moving platform, ride it, and jump off.
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\n"
+              "hold Right 59\nidle 15\nhold Up 152\nidle 20\nhold Right 62\nidle 241\nhold Right 39\n"
+              "idle 20\naxis MouseY -15\nidle 25\nhold LeftMouse 186\nidle 238\nhold Down 44\nidle 20\n"
+              "hold Left 141\nidle 75\nhold Up 32\nidle 65\npress LeftMouse\nidle 384\nhold Right 69\n"
+              "idle 20\nhold Up 101\nidle 20\nhold Left 31\nidle 18\nhold Up 93\nidle 12\n"
+              "hold Right 36\nidle 614\nhold Up 67\nidle 402\nhold Up 140\nidle 285\n"
+              "idle 200\n")
+    keys = {3053: {"Ctrl"}, 3067: set(), 3529: {"Ctrl"}, 3543: set()}
+    steps = [204, 1184, 1716, 1828, 1912, 3032, 3088, 3130, 3256, 3368, 3455,
+             3564, 3592, 3620, 3800]
+    work, text = run(binary, root, "Lev_Tut3", script, 3900, audio=True, size=(640, 480),
+                     render_rate=60, bindings=("F9=LOADGAME 99",), slot_files=files, held_keys=keys,
+                     progress_frames=5, checkpoints=steps, timeout=600,
+                     capture=(204, 1184, 1828, 3088, 3130, 3455, 3564, 3800))
+    if ("Possessed PlayerPawn: Harry Save99.Harry1" not in text
+            or "The Target is Save99.WingardiumBlock0" not in text
+            or "Saving game... filename:" in text):
+        raise RuntimeError(f"Unexpected courtyard reload or spell target in {work}")
+    ride = []
+    for point in checkpoints(work, steps):
+        step = point["tick"]
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        player = actors["Save99.Harry1"]
+        if ({"Save99.Star3", "Save99.savepoint9"} & actors.keys()
+                or actors["Save99.Mover25"]["location"][2] != 624 * 1024
+                or actors["Save99.Mover29"]["rotation"][1] % 65536 != 41984
+                or any(actors[f"Save99.Mover{i}"]["location"][2] != 424 * 1024 for i in (2, 5))):
+            raise RuntimeError(f"Lost third book progress at {step} in {work}")
+        block = actors["Save99.WingardiumBlock0"]["location"][2] / 1024
+        pad = actors["Save99.Mover45"]["location"][2] / 1024
+        # The authored base position has a fractional component.
+        closed = -6047.98828125
+        wall = actors["Save99.Mover43"]["location"][1] / 1024
+        if (abs(block - (465 if step == 204 else 565 if step == 1184 else 474)) > 1
+                or pad != (448 if step < 1716 else 424)
+                or (step < 1828 and wall != closed)
+                or (step == 1828 and not -6144 < wall < closed)
+                or (step >= 1912 and wall != -6144)):
+            raise RuntimeError(f"Incorrect courtyard switch at {step} in {work}")
+        x, y, z = (v / 1024 for v in player["location"])
+        if step in (3088, 3564) and z < 525:
+            raise RuntimeError(f"Missed platform jump at {step} in {work}")
+        if 3130 <= step <= 3455:
+            platform = actors["Save99.LoopMover0"]
+            px, py, pz = (v / 1024 for v in platform["location"])
+            if (platform["state"] != "LoopMove" or player["state"] != "PlayerWalking"
+                    or abs(px - x) > 10 or abs(py - y) > 4 or abs(z - pz - 92) > 1):
+                raise RuntimeError(f"Player left the moving platform at {step} in {work}")
+            ride.append(py)
+        if ("Save99.Star4" in actors) != (step < 3620):
+            raise RuntimeError(f"Unexpected courtyard star lifetime at {step} in {work}")
+        if step == 3800 and (y < -5050 or abs(z - 476) > 1 or player["state"] != "PlayerWalking"):
+            raise RuntimeError(f"Failed to enter the far doorway in {work}")
+    if ride[-1] - ride[0] < 330 or any(b <= a for a, b in zip(ride, ride[1:])):
+        raise RuntimeError(f"Missing forward platform travel in {work}")
+
+
+def mover_resume(binary, root):
+    # Save while the door leaves are swinging in opposite directions.
+    # The mover and its Actor base each have their own PhysAlpha and PhysRate.
+    drag = lock_drag()
+    script = lock_route(drag) + "idle 146\npress F5\nidle 650\n"
+    steps = [6299, 6300, 6320, 6368, 6400, 6420, 6480, 6540]
+    work, text = run(binary, root, "Lev_Tut3", script, 6900, audio=True, size=(640, 480),
+                     render_rate=60, bindings=("F5=SAVEGAME 0",), drag=drag,
+                     progress_frames=1, checkpoints=steps, capture=(6299, 6368, 6540), timeout=900)
+    if ("The Target is Lev_Tut3.spellTrigger4" not in text
+            or text.count("Saving game... filename:") != 1):
+        raise RuntimeError(f"Missing door trigger or manual save in {work}")
+    slot = check_world_save(work)
+
+    def door_positions(path, ticks, package):
+        positions = []
+        for point in checkpoints(path, ticks):
+            actors = {a["id"]: a for a in point["actors"]["value"]}
+            left, right = (actors[f"{package}.Mover{i}"] for i in (0, 1))
+            angle = left["rotation"][1] % 65536
+            if ((angle + right["rotation"][1]) % 65536
+                    or left["state"] != "TriggerToggle" or right["state"] != "TriggerToggle"):
+                raise RuntimeError(f"Door leaves diverged at {point['tick']} in {path}")
+            positions.append(angle)
+        return positions
+
+    expected = door_positions(work, steps, "Lev_Tut3")
+    if not (0 < expected[0] < expected[1] < expected[2] < expected[3] == expected[4] == 16384
+            and 16384 > expected[5] > expected[6] > expected[7] == 0):
+        raise RuntimeError(f"Incomplete door cycle {expected} in {work}")
+
+    # F5 snapshots before the next update. F9 restores that pose at 121,
+    # holds it through login at 122 and advances again from 123.
+    ticks = [122 + step - steps[0] for step in steps]
+    fresh, log = run(binary, root, "Lev_Tut3", "tick 0.016666667\nidle 120\npress F9\nidle 500\n",
+                     530, audio=True, size=(640, 480), render_rate=60, progress_frames=5,
+                     bindings=("F9=LOADGAME 0",), slot_files={slot.name: slot.read_bytes()},
+                     checkpoints=ticks, capture=(122, 191, 363), timeout=300)
+    if "Possessed PlayerPawn: Harry Save0.Harry1" not in log or "Saving game... filename:" in log:
+        raise RuntimeError(f"Did not resume manual save in {fresh}")
+    actual = door_positions(fresh, ticks, "Save0")
+    if actual != expected:
+        raise RuntimeError(f"Restored door motion {actual} differs from {expected} in {fresh}")
+
+
+def select_first_slot():
+    # Original 640x480 menu, already occupied. Select slot 0 and confirm.
+    return ("tick 0.016666667\nidle 1920\nmouse 331 372\nidle 2\npress LeftMouse\n"
+            "idle 150\nmouse 142 153\nidle 2\npress LeftMouse\n"
+            "idle 160\nmouse 311 419\nidle 2\npress LeftMouse\nidle 70\n")
+
+
+def school_route():
+    # After the patrol, climb the shelves, collect beans and trade for the card.
+    ledges = ("hold Up 382\nidle 24\nhold Right 43\nidle 15\nhold Up 92\nidle 99\nhold Up 27\n"
+              "idle 29\nhold Left 43\nidle 17\nhold Up 182\nidle 509\nidle 75\nhold Up 114\n"
+              "idle 37\nhold Right 43\nidle 24\nhold Up 229\nidle 25\nhold Left 43\nidle 21\n"
+              "hold Up 149\nidle 23\nhold Left 43\nidle 14\nhold Up 529\nidle 105\n"
+              "hold Up 419\nidle 1850\nhold Right 13\nidle 16\nhold Up 242\nidle 216\n")
+    beans = ("hold Up 317\nidle 79\nhold Right 57\nidle 20\nhold Up 114\nidle 42\n"
+             "hold Right 28\nidle 12\nhold Up 209\nidle 61\nidle 135\nhold Right 43\nidle 16\n"
+             "hold Up 49\nidle 15\nhold Left 43\nidle 16\nhold Up 78\nidle 18\nhold Left 43\n"
+             "idle 18\nhold Up 88\nidle 44\nidle 235\nhold Right 17\nidle 18\nhold Up 38\n"
+             "idle 26\nhold Right 24\nidle 10\nhold Up 69\nidle 34\nhold Left 85\nidle 15\n"
+             "hold Up 137\nidle 54\nidle 55\nhold Down 88\nidle 22\nhold Left 40\nidle 20\n"
+             "hold Up 238\nidle 134\nhold Left 17\nidle 18\nhold Up 38\nidle 26\nhold Left 24\n"
+             "idle 10\nhold Up 69\nidle 34\nhold Right 85\nidle 15\nhold Up 137\nidle 75\n"
+             "hold Down 71\nidle 16\nhold Right 41\nidle 22\nhold Up 93\nidle 1708\n")
+    trade = ("hold Left 58\nidle 16\nhold Up 112\nidle 1483\nhold Left 24\nidle 16\n"
+             "hold Up 24\nidle 717\nhold Right 54\nidle 18\nhold Up 156\nidle 19\nhold Left 8\n"
+             "idle 18\nhold Up 498\nidle 840\n")
+    classroom = ("hold Up 137\nidle 21\nhold Left 43\nidle 19\nhold Up 208\nidle 4320\n"
+                 "hold Up 331\nidle 2245\nhold Left 18\nidle 15\nhold Up 154\nidle 28\n"
+                 "hold Right 43\nidle 20\nhold Up 164\nidle 1492\nidle 6\n")
+    jumps = [(15321, 15333), (15549, 15561), (16159, 16182), (16254, 16276),
+             (16350, 16372), (19952, 19966), (20918, 20931), (22169, 22185), (28962, 28991)]
+    keys = {start: {"Ctrl"} for start, _ in jumps}
+    keys.update({end: set() for _, end in jumps})
+    # Take one passing round, then exercise the lower grade exit.
+    stroke = lesson_stroke([(492, 181), (429, 194), (366, 222), (329, 270), (312, 334),
+                            (312, 400), (328, 485), (392, 548), (501, 587), (602, 579),
+                            (696, 529), (714, 437), (710, 350), (635, 294), (531, 290),
+                            (476, 326), (448, 391), (468, 430)])
+    trace = f"hold LeftMouse {len(stroke) + 1}\n"
+    lesson = trace + "idle 1275\n" + trace + "idle 4800\n"
+    script = select_first_slot() + climb_route() + ledges + beans + trade + classroom + lesson
+    return script, keys, stroke * 2
+
+
+def first_travel(binary, root):
+    _, files = opening_save(binary, root)
+    script, keys, drag = school_route()
+    # Count the physical beans only. The HUD also creates a BeansHudItem.
+    beans = {2250: 29, 15216: 23, 15722: 21, 16182: 19, 16412: 17, 16864: 16,
+             20024: 11, 20524: 9, 21706: 7, 22894: 3, 27224: 3, 42123: 3}
+    cards = {25844: ("CutIdleing", "Wait", 3136),
+             26644: ("PickingUpWizardCard", "Rising", 3008),
+             27224: ("PlayerWalking", None, 3008)}
+    lesson = {37271: "Template", 38223: "Draw", 38798: "Judge", 39853: "Template",
+              40033: "Draw", 40513: "Judge"}
+    steps = sorted({*beans, *cards, *lesson, 15354, 29104, 30944, 41383, 43103, 44293})
+    work, log = run(binary, root, "startup", script, 45013, audio=True, size=(640, 480),
+                    render_rate=60, checkpoints=steps, drag=drag, held_keys=keys,
+                    slot_files=files, advance_slot=0, progress_frames=6, timeout=2100,
+                    capture=(2250, 15354, 16412, 20024, 22894, 26644, 29104, 38223, 40513, 44293))
+    markers = ["ChangePage Transient.FESlotPage", "Browse: save0.usa", "LoadMap: save0.usa",
+               "Possessed PlayerPawn: Harry save0.Harry0", "Browse: LEV_TUT1B.UNR",
+               "LoadMap: LEV_TUT1B.UNR", "Possessed PlayerPawn: Harry Lev_Tut1b.Harry0",
+               "SavePointStuff: Save to slot:0", "Saving game... filename:"]
+    remaining = log
+    for marker in markers:
+        _, found, remaining = remaining.partition(marker)
+        if not found:
+            raise RuntimeError(f"Missing campaign transition {marker} in {work}")
+    if ("ChangePage Transient.FEStoryBookPage" in log or log.count("Saving game... filename:") != 1
+            or re.findall(r"^SavePointStuff: Save to slot:(\d+)", log, re.M) != ["0"]):
+        raise RuntimeError(f"Occupied menu slot restarted or saved to the wrong slot in {work}")
+    if re.findall(r"^Playing sound spell_trace_(\w+)", log, re.M) != ["correct", "incorrect"]:
+        raise RuntimeError(f"Unexpected Flipendo lesson verdicts in {work}")
+    for point in checkpoints(work, steps):
+        step = point["tick"]
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        if step >= 43103:
+            player = actors["Lev_Tut1b.Harry0"]
+            if (player["state"] != "PlayerWalking"
+                    or actors["Lev_Tut1b.flipbarrel1"]["state"] != "waitforspell"
+                    or abs(player["location"][2] - 796 * 1024) > 1024):
+                raise RuntimeError(f"Missing challenge arrival at {step} in {work}")
+            continue
+        player = actors["save0.Harry0"]
+        if step in beans:
+            count = sum(a["class"].startswith("HProps.") and a["class"].endswith("Bean")
+                        for a in actors.values())
+            if count != beans[step]:
+                raise RuntimeError(f"Found {count} beans at {step} in {work}")
+        if step in (15354, 16182, 29104):
+            height = {15354: 406, 16182: 404, 29104: 703}[step]
+            if abs(player["location"][2] - height * 1024) > 1024:
+                raise RuntimeError(f"Missed jump at {step} in {work}")
+        if step in (16412, 20024) and player["state"] != "FallingMount":
+            raise RuntimeError(f"Missed ledge at {step} in {work}")
+        if step in cards:
+            card = actors.get("save0.WCDumbldore0", {}).get("state")
+            door = actors["save0.Mover35"]["location"][0]
+            if (player["state"], card, door / 1024) != cards[step]:
+                raise RuntimeError(f"Card exchange failed at {step} in {work}")
+        if step == 30944 and (player["state"] != "PlayerWalking"
+                              or abs(player["location"][2] - 924 * 1024) > 1024):
+            raise RuntimeError(f"Did not regain control upstairs in {work}")
+        if step in lesson and (player["state"] != "SpellLearning"
+                               or actors["save0.SpellLearnTrigger0"]["state"] != lesson[step]):
+            raise RuntimeError(f"Unexpected Flipendo lesson state at {step} in {work}")
+        if step == 41383 and player["state"] != "CutIdleing":
+            raise RuntimeError(f"Did not leave the lesson in {work}")
+    slot = check_world_save(work)
+    info = slot.with_name("GameSaveInfo0")
+    if info.read_bytes() != struct.pack("<4i", 1, 0, 5, -1) + b"\x0aLEV_TUT1B\0":
+        raise RuntimeError(f"Unexpected challenge autosave metadata in {work}")
+    return {p.name: p.read_bytes() for p in (slot, info)}
+
+
 if __name__ == "__main__":
     checks = {"pawn_visibility": pawn_visibility, "alohomora": alohomora,
               "alohomora_timing": alohomora_timing, "chest_collision": chest_collision,
               "savepoint": savepoint, "pickup": pickup,
               "wingardium": wingardium, "wingardium_timing": wingardium_timing,
-              "challenge_save": challenge_save, "climb": climb}
+              "challenge_save": challenge_save, "climb": climb,
+              "courtyard": courtyard,
+              "mover_resume": mover_resume,
+              "first_travel": first_travel}
     checks[sys.argv[3]](Path(sys.argv[1]), Path(sys.argv[2]))

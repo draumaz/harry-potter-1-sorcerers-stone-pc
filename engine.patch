@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..7ecdba8753496dc448bd58413cfc0d460edacc1b 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222da64656e 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -237,7 +237,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..7ecdba8753496dc448bd58413cfc0d46
 +        set_tests_properties(hp1_live_audio PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 260)
 +    endif()
 +    foreach(_hp1_campaign IN ITEMS pawn_visibility alohomora alohomora_timing chest_collision savepoint pickup
-+                                    wingardium wingardium_timing challenge_save climb)
++                                    wingardium wingardium_timing challenge_save climb courtyard mover_resume first_travel)
 +        hp2_add_behavior_test(hp1_${_hp1_campaign} "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Campaign.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" "${_hp1_campaign}"
 +        )
@@ -426,10 +426,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..7ecdba8753496dc448bd58413cfc0d46
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..d135fc87891e653d33247fb49c5ca63b022f262e 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..32cb178264b08c4b54626899b8d4b75cc224609f 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,25 @@
+@@ -2,6 +2,28 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -437,6 +437,9 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..d135fc87891e653d33247fb49c5ca63b
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 reached Lev_Tut1b through the occupied menu slot, card trade and first Flipendo round. Both files for slot 0 advanced on travel.",
++        "Linux data-hp1 matched the position of both door leaves before and after a mid-motion save across eight simulation steps in two processes.",
++        "Linux data-hp1 reached the third Lev_Tut3 book, reloaded it in a fourth process, lifted another block and jumped on and off a moving platform to collect the next star.",
 +        "Linux data-hp1 traversed three climbs and completed the first patrol in Lev_Tut1 after reloading the opening menu save.",
 +        "Linux data-hp1 advanced a standalone Lev_Tut3 save through two books. The third process restored the open gate and consumed star, then descended the stairs.",
 +        "Linux data-hp1 completed four Wingardium rounds and the first levitation puzzle after loading the save book. Twenty-three checkpoints matched at 30, 60 and 240 Hz.",
@@ -957,7 +960,7 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..5aea97fc44235fcbba1e7f63009b3a0e63c84792 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..d7e16f852ce8b17170d5c046a51bedfd0ea82ff0 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
 @@ -3399,3 +3399,31 @@ data-prototype:
@@ -980,7 +983,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..5aea97fc44235fcbba1e7f63009b3a0e
 +| Quidditch | All nine variants possessed BroomHarry. Three presented 120 frames each in `hp1_extended_smoke`. `hp1_match_outcome` matched a miss, renewed pursuit, 240–70 victory and exit flight over 51 seconds at seven rates from 30 to 240 Hz. `hp1_match_aspect` reproduced the result at five widths. | Losses, campaign handoff and other opponents |
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
-+| Levels | Tut1 through Tut3, Hub2 through Hub5 and Hog1 and Hog2 have direct map imports. `hp1_tutorial` climbed and descended stairs with the stock Up and Down aliases. `hp1_climb` started from a new menu save, traversed three climbs and regained control after the first patrol. | Further transitions and campaign history |
++| Levels | Tut1 through Tut3, Hub2 through Hub5 and Hog1 and Hog2 have direct map imports. `hp1_tutorial` climbed and descended stairs with the stock Up and Down aliases. `hp1_climb` started from a new menu save, traversed three climbs and regained control after the first patrol. `hp1_first_travel` used the occupied slot to collect 26 beans and a card, pass the first Flipendo round and travel to Lev_Tut1b. Its autosave replaced both slot 0 files. | Further transitions and campaign history |
 +| Menu | `hp1_title` reached the stock UWindow main page with bitmap text at tick 360. Main to Options replay passed in `hp1_menu_input`. `hp1_new_game` followed the slot page through 14 timed clips to Lev_Tut1, the first autosave and Load Game in a fresh process. | Remaining pages and full campaign |
 +| Audio | `hp1_rust_package_audit` checks 174 RIFF sounds. `hp1_layer2` decoded 3313 compressed sounds and 94 music exports. `hp1_music` tested one-shot and loop control. `hp1_title_music` mixed 170449 nonzero frames before any click. `hp1_level_audio` observed stereo ambience, mono dialogue and both playback modes in Lev_Tut2. `hp1_live_audio` submitted nonzero 48 kHz stereo frames via PulseAudio. | Listening quality, fade timing and section changes |
 +| Widescreen | `hp1_widescreen_projection` verified Hor+ at eight sizes through 4K. `hp1_ui_alignment` and `hp1_mouse_accuracy` verified the main page and Options click at five ratios. `hp1_wide_lesson` verified the first-round trace and label dimensions up to 21:9. `hp1_lesson_target` checked one learned spell hit through 32:9. `hp1_wide_cutscene` checked letterbox framing and subtitles at five aspect ratios. | Other levels and remaining overlays |
@@ -990,13 +993,13 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..5aea97fc44235fcbba1e7f63009b3a0e
 +| Editor | `hp1_editor_brush` ran ten retail default builders and checked local polygon geometry | Level insertion and editor UI |
 +| Network | `hp1_internet_link` checked reflected argument chains and native address helpers. `hp1_udp_link` exchanged loopback packets and checked port release on actor destruction | TCP, automatic receive events, full IpDrv and UWeb loading |
 +| Class loading | `hp1_map_class_bind` loaded 1157 classes from 21 packages reached by map class imports | Dynamic references and complete IpDrv and UWeb binding |
-+| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
++| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..101daa8a48ed654bd3e33605a404f121b6b18646 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..4d9bdb4d4964dcdd1f8cfb0cc159f26db99b4ca6 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,135 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,143 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1050,7 +1053,10 @@ index 924d0a44f806706f4714f5d12023cd562998626f..101daa8a48ed654bd3e33605a404f121
 +
 +With the Linux reference player, `hp1_climb` starts a new game, reloads
 +the resulting menu slot and crosses the stairs and three climbs. It checks
-+that the patrol completes and player control returns. `hp1_pawn_visibility` samples third-person
++that the patrol completes and player control returns. `hp1_first_travel`
++uses the occupied menu slot, collects beans and a card, reaches the
++Flipendo lesson and checks the next level and its autosave in slot 0.
++`hp1_pawn_visibility` samples third-person
 +idle and movement. `hp1_alohomora` tests the lock lesson, a control miss and
 +the resulting door movement. `hp1_alohomora_timing` compares simulation
 +checkpoints at 30, 60 and 240 Hz. `hp1_chest_collision` continues through
@@ -1067,6 +1073,11 @@ index 924d0a44f806706f4714f5d12023cd562998626f..101daa8a48ed654bd3e33605a404f121
 +`hp1_challenge_save` continues the lesson route, opens the next gate,
 +collects the star and reaches a second save book. A fresh process reloads
 +the new slot and checks the gate, consumed actors and descent.
++`hp1_courtyard` continues through the next grates, plates and save book.
++It reloads that checkpoint, unlocks the courtyard, rides a moving platform
++and checks both jumps and the star pickup. `hp1_mover_resume` saves a
++swinging door and compares eight positions after restoring in a new
++process against the uninterrupted opening and closing cycle.
 +`hp1_slot_palette` creates indexed thumbnails in its private test home. These are deterministic offscreen
 +checks. They do not measure physical display refresh.
 +
@@ -1770,7 +1781,7 @@ index 24ce4c31ca7e68557f2b63f218f5c944ed9162b4..211645fa604b9acdff632f81942c39bc
          return Ok(path);
      };
 diff --git a/crates/hp2-core/src/core_loader.rs b/crates/hp2-core/src/core_loader.rs
-index 2ed32640a54ec79e54ec79ce4bef438900bf55df..318c8c57e838772fd478b9b3850bb41ef48e8bf3 100644
+index 2ed32640a54ec79e54ec79ce4bef438900bf55df..c622aaa764a33a14a005d218ee5f373f84c759f0 100644
 --- a/crates/hp2-core/src/core_loader.rs
 +++ b/crates/hp2-core/src/core_loader.rs
 @@ -224,7 +224,7 @@ struct FrozenLinker {
@@ -1791,6 +1802,24 @@ index 2ed32640a54ec79e54ec79ce4bef438900bf55df..318c8c57e838772fd478b9b3850bb41e
              loaded_objects: Vec::new(), current_loaded: ptr::null_mut(), pending_imports: false,
          }
      }
+@@ -2787,6 +2787,17 @@ impl CoreAccess<'_> {
+         }))
+     }
+ 
++    /// Is this archive reading a slot admitted by the HP1 save loader?
++    pub(crate) fn is_hp1_save_linker(self, linker: *mut UObject) -> RuntimeResult<bool> {
++        if !self.is_hp1() {
++            return Ok(false);
++        }
++        registered_linker(self, linker)?;
++        // SAFETY: the registered tail is read without callbacks or mutation.
++        let tail = unsafe { &*tail_ptr(linker)? };
++        Ok(tail.path.as_deref().is_some_and(saved_package_admission::is_saved))
++    }
++
+     /// Copies the original source path retained by a live canonical linker.
+     ///
+     /// # Errors
 diff --git a/crates/hp2-core/src/core_metadata.rs b/crates/hp2-core/src/core_metadata.rs
 index d9ace7a9476a0b043952b3062f3d821e4b6cbd3d..7b25144f92cdba3a6fc1a7559a390285c15e8704 100644
 --- a/crates/hp2-core/src/core_metadata.rs
@@ -1819,7 +1848,7 @@ index d9ace7a9476a0b043952b3062f3d821e4b6cbd3d..7b25144f92cdba3a6fc1a7559a390285
      fn tell(&self) -> RuntimeResult<i32> {
          if self.archive.mode() == ArchiveMode::MemoryCount { return Ok(-1); }
 diff --git a/crates/hp2-core/src/core_property.rs b/crates/hp2-core/src/core_property.rs
-index 86f17b523844bf478e11f2b4d0a65e762c16ba63..2c4ddca9b6853913f31f943b708fd29bb6310ee8 100644
+index 86f17b523844bf478e11f2b4d0a65e762c16ba63..2e7cd033172980e1f90f5d315952b9dc7f88091f 100644
 --- a/crates/hp2-core/src/core_property.rs
 +++ b/crates/hp2-core/src/core_property.rs
 @@ -214,6 +214,11 @@ impl PropertyValueOps for DirectValueOps<'_, '_, '_> {
@@ -1834,6 +1863,20 @@ index 86f17b523844bf478e11f2b4d0a65e762c16ba63..2c4ddca9b6853913f31f943b708fd29b
              ValuePropertyClass => (*object.cast::<UObject>()).class,
          }};
          Ok(result)
+@@ -581,6 +586,13 @@ impl DirectArchiveOps<'_, '_, '_, '_> {
+ impl crate::property_archive::PropertyArchiveOps for DirectArchiveOps<'_, '_, '_, '_> {
+     type Error = RuntimeError;
+ 
++    fn load_in_field_order(&self) -> RuntimeResult<bool> {
++        match self.root.archive.linker_identity() {
++            Some(linker) => self.root.access.is_hp1_save_linker(linker),
++            None => Ok(false),
++        }
++    }
++
+     fn string_property(&self) -> i32 { self.root.string_property }
+     fn str_property(&self) -> i32 { self.root.str_property }
+     fn struct_property(&self) -> i32 { self.root.struct_property }
 diff --git a/crates/hp2-core/src/core_reflection.rs b/crates/hp2-core/src/core_reflection.rs
 index e8c60da6fc5052e7d265105accf3a95e48585328..c5dc7bfa08a205b3d319b5cf8f95f94c83fee11d 100644
 --- a/crates/hp2-core/src/core_reflection.rs
@@ -2078,6 +2121,106 @@ index 9c80c77917318fe64966993a16a85f708e601c41..6f49a4c8e45c461466c0fad22efbc68d
      let owner = NativePaths::new(access, access.system()?);
      owner.finish(runtime_init::save_persistent_cache(&owner))
  }
+diff --git a/crates/hp2-core/src/property_archive.rs b/crates/hp2-core/src/property_archive.rs
+index 39a0100c93e4c3d5c857c7cc4258f13a9d0e32d8..1e20f693f348d6b73e1dce396d53353127c22bfa 100644
+--- a/crates/hp2-core/src/property_archive.rs
++++ b/crates/hp2-core/src/property_archive.rs
+@@ -101,6 +101,12 @@ pub trait PropertyArchiveOps {
+     /// Error returned by an archive or property operation.
+     type Error;
+ 
++    /// Full saved records may contain distinct inherited fields with the same name.
++    /// Ordinary package overrides and legacy archive hooks use name lookup from the head.
++    fn load_in_field_order(&self) -> std::result::Result<bool, Self::Error> {
++        Ok(false)
++    }
++
+     /// Native property-type identity for serialized FString tags.
+     fn string_property(&self) -> i32;
+     /// Native property-type identity for `StrProperty`.
+@@ -757,6 +763,7 @@ struct Stream<'a, O: PropertyArchiveOps> {
+ struct Load<'a, O: PropertyArchiveOps> {
+     stream: *const Stream<'a, O>,
+     ended: bool,
++    next_field: Option<Object>,
+ }
+ unsafe fn load_one<O: PropertyArchiveOps>(
+     tag_context: Object,
+@@ -775,17 +782,44 @@ unsafe fn load_one<O: PropertyArchiveOps>(
+         }
+         let context = (*stream).context;
+         s.note_name(context, (*tag).name)?;
+-        let mut property = pointer(s, (*stream).object, ArchivePropertyLink)?;
+-        while !property.is_null() && s.integer(property, ArchiveName)? != (*tag).name {
+-            property = pointer(s, property, ArchivePropertyLinkNext)?;
+-        }
++        // HP1 saves include Mover.PhysAlpha / PhysRate and the same names
++        // again on Actor. Respect the writer's derived-to-base traversal so
++        // the latter pair cannot overwrite the mover's in-flight values.
++        let find = |mut field: Object| -> std::result::Result<Object, O::Error> {
++            while !field.is_null() && s.integer(field, ArchiveName)? != (*tag).name {
++                field = pointer(s, field, ArchivePropertyLinkNext)?;
++            }
++            Ok(field)
++        };
++        let head = || pointer(s, (*stream).object, ArchivePropertyLink);
++        let property = match (*load).next_field {
++            Some(next) => {
++                let field = find(next)?;
++                // Preserve normal lookup and warnings for out-of-order or unknown tags.
++                if field.is_null() { find(head()?)? } else { field }
++            }
++            None => find(head()?)?,
++        };
++        let note_index = || -> std::result::Result<(), O::Error> {
++            s.note_index(context, (*tag).array_index)?;
++            if (*load).next_field.is_some() {
++                // Stay on a fixed array until its final element.
++                let last = s.integer(property, ArchiveArrayDim)?.saturating_sub(1);
++                (*load).next_field = Some(if (*tag).array_index < last {
++                    property
++                } else {
++                    pointer(s, property, ArchivePropertyLinkNext)?
++                });
++            }
++            Ok(())
++        };
+         let warning;
+         if property.is_null() {
+             warning = ArchiveMissingProperty;
+         } else if i32::from((*tag).property_type) == s.string_property()
+             && s.integer(property, ArchiveType)? == s.str_property()
+         {
+-            s.note_index(context, (*tag).array_index)?;
++            note_index()?;
+             fixed_string(s, tag_context, property, tag)?;
+             return Ok(());
+         } else if i32::from((*tag).property_type) != s.integer(property, ArchiveType)? {
+@@ -803,7 +837,7 @@ unsafe fn load_one<O: PropertyArchiveOps>(
+             } else if !s.should_serialize(property, context)? {
+                 warning = ArchiveNotSerializable;
+             } else {
+-                s.note_index(context, (*tag).array_index)?;
++                note_index()?;
+                 s.tagged_item(
+                     tag_context,
+                     property,
+@@ -837,9 +871,15 @@ unsafe fn stream_body<O: PropertyArchiveOps>(
+         let s = (*stream).s;
+         let context = (*stream).context;
+         if (*stream).loading {
++            let next_field = if s.load_in_field_order()? {
++                Some(pointer(s, (*stream).object, Hp2PropertyArchivePointer::ArchivePropertyLink)?)
++            } else {
++                None
++            };
+             let mut load = Load {
+                 stream,
+                 ended: false,
++                next_field,
+             };
+             let load_pointer = &raw mut load;
+             while !load.ended {
 diff --git a/crates/hp2-core/src/property_link.rs b/crates/hp2-core/src/property_link.rs
 index 2558e7307b8795f5cda2db0a2821fb6872028e07..728a7bf3a3ef271970296705bda6bfcd248b46b3 100644
 --- a/crates/hp2-core/src/property_link.rs
