@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The campaign has reached [the first stealth book](Docs/HP1_PORT_STATUS.md#first-cloak-patrol).** The new checkpoint test verified capture, automatic recovery and the successful crossing in **125 seconds**. The longest documented [New Game replay](Docs/HP1_PORT_STATUS.md#potions-from-new-game) reached the second dungeon book in 48 launches.
+**The [bookcase is moving again](Docs/HP1_PORT_STATUS.md#bookcase-collision).** From the [second stealth book](Docs/HP1_PORT_STATUS.md#second-cloak-book), Harry can cast Flipendo, climb the tilted shelf and open the lower gate. The longest verified [New Game replay](Docs/HP1_PORT_STATUS.md#stones-from-new-game) now reaches the fourth dungeon book and recovers from defeat in 51 launches.
 
 ### Campaign progress
 
@@ -79,6 +79,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Bathroom fight](Docs/HP1_PORT_STATUS.md#bathroom-and-second-campaign-match) | Protect Ron while he levitates the club. After the victory, the game saved 64 beans, three stars and all four ingredients on the broom pawn. |
 | [Second campaign match](Docs/HP1_PORT_STATUS.md#bathroom-and-second-campaign-match) | Catch up to the Snitch twice after losing it, make the catch in the third catch window, complete the victory lap and enter `Lev4_Sneak`. [Direct map entry](Docs/HP1_PORT_STATUS.md#second-match-direct-launch) still leaves the broom below the pitch. |
 | [First cloak patrol](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) | Get caught, reload automatically, wait for the patrol and open the first gate. Both attempts matched all 21 checkpoints and both save files. |
+| [Second cloak patrol](Docs/HP1_PORT_STATUS.md#second-cloak-book) | Hit both switches, hide in the recess and reach the second book. All 23 checkpoints and both save files matched an independent replay. |
+| [Moving bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) | The case completes its swing after a spell hit. Climb it, grab two ledges and activate the switch across the room. |
 
 ### Rendering and timing
 
@@ -110,7 +112,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[106 of 115 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Eight full replays remain to be reported. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[108 of 116 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 

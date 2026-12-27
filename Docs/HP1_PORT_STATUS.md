@@ -7,6 +7,8 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves reached the [second cloak book](#second-cloak-book) and the [upper gate](#bookcase-collision) in Lev4_Sneak. The campaign remains in progress.
+
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
 41 maps (9840 frames) with a 60 Hz simulation and two presents per step.
@@ -2208,7 +2210,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-106 of 115 data-hp1 tests have passing evidence across the recorded Linux
+108 of 116 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2262,15 +2264,16 @@ All gates retain their original acceptance levels.
 | `hp1_gargoyles` | Passed from New Game through three challenge books, death and recovery, then the Peeves win |
 | `hp1_lumos_exit` | Passed from New Game through the fourth book, platform ride, award and travel to Lev3_Dungeon |
 | `hp1_potions` | Passed from New Game through the classroom, trapdoor, both sides of the pit and the first ingredient |
-| `hp1_stones` | In progress, two more dungeon books, collapsing floors and recovery after defeat |
-| `hp1_bark` | In progress, six gnomes, second ingredient, three levitations and transfer to Lev3_DungeonB |
-| `hp1_wall` | In progress, two more books, rotating platforms, two spells and the third star |
-| `hp1_gallery` | In progress, third ingredient, lift, death and recovery, then three light platforms |
-| `hp1_dittany` | In progress, fourth ingredient, return to the classroom and entry into Lev3_Troll |
-| `hp1_troll` | In progress, all nine running jumps and the save book before the bathroom |
-| `hp1_second_match` | In progress, bathroom victory, second campaign win and arrival in Lev4_Sneak |
+| `hp1_stones` | Passed from New Game through two more dungeon books, collapsing floors and recovery after defeat |
+| `hp1_bark` | Interrupted during New Game replay. Segment covered six gnomes, second ingredient, three levitations and transfer to Lev3_DungeonB |
+| `hp1_wall` | Interrupted during New Game replay. Segment covered two more books, rotating platforms, two spells and the third star |
+| `hp1_gallery` | Interrupted during New Game replay. Segment covered third ingredient, lift, death and recovery, then three light platforms |
+| `hp1_dittany` | Interrupted during New Game replay. Segment covered fourth ingredient, return to the classroom and entry into Lev3_Troll |
+| `hp1_troll` | Interrupted during New Game replay. Segment covered all nine running jumps and the save book before the bathroom |
+| `hp1_second_match` | Interrupted during New Game replay. Segment covered bathroom victory, second campaign win and arrival in Lev4_Sneak |
 | `hp1_sneak` | Registered for New Game through the first stealth book, full replay pending |
-| `hp1_campaign_resume` | Passed the second_match to sneak segment from a verified local save. Requires an explicit checkpoint. |
+| `hp1_campaign_resume` | Passed second_match to sneak and sneak to stacks. Requires an explicit checkpoint. |
+| `hp1_bookshelf` | Passed through the climb and lower gate from the second cloak book. Requires an explicit checkpoint. |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8847,6 +8850,148 @@ skm, skqc, skstats, skcm, resinit, skconf, skseed, skreject, skgate1,
 skshort, skq2 and the edits to this file, Docs/BEHAVIOR_MATRIX.md,
 Docs/OPERATIONS.md and Build/feature-gates.json. The gate stays experimental.
 
+## Stones from New Game
+
+The full Linux data-hp1 run of hp1_stones passed in **6856.90 s**
+with the 64-bit a01777fc reference player. From the same US profile
+it ran 51 processes for 591,419 steps and 591,591 offscreen draws.
+The first 48 matched the hp1_potions run at 1,520 samples and in
+both files at every slot. The final three matched the independent
+title loads for actors, animation, camera and offline audio.
+
+| Step | New Game | Independent | Samples | World bytes | Names | Exports |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Third dungeon book | startup-vv53i7kp | startup-zzgbm9u2 | 38 | 2,877,980 | 3,097 | 1,015 |
+| Fourth dungeon book | startup-c83n59ty | startup-vvx1u_yb | 40 | 2,870,776 | 3,089 | 1,010 |
+| Recovery | startup-j8_dzinh | startup-bm7ty4cd | 25 | 2,870,776 | 3,089 | 1,010 |
+
+The three pairs had matching 30-byte metadata. Each world differed
+by 40 bytes at three name positions. Summaries, imports, export order
+and every export body matched. See the [stones command](#moving-stones-and-dungeon-recovery),
+out/hp1-forest/Testing/HP2 under plan-baseline/Artifacts/stones-control.log
+and hp1_stones/Artifacts. The prefix comparison is at
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/stones-shared.txt.
+
+Six concurrent New Game tests were interrupted during host memory
+exhaustion. These have no CTest verdict. The last observed process
+counts include partially executed processes.
+
+| Build under out | Test | Launched |
+| --- | --- | ---: |
+| hp1-story | hp1_bark | 41/52 |
+| hp1-courtyard | hp1_wall | 34/54 |
+| hp1-aspect | hp1_gallery | 23/57 |
+| hp1-bark | hp1_dittany | 16/59 |
+| hp1-canter | hp1_troll | 13/60 |
+| hp1-campaign | hp1_second_match | 6/62 |
+
+The first hp1_sneak run in out/hp1-forest was interrupted in its
+first process when work paused. Subsequent verification uses one
+long replay at a time. Each earlier segment result stands separately.
+
+## Second cloak book
+
+The campaign slot must survive the second guard and both switches,
+keeping the ingredients and progress intact. Tests/Hp1Stacks.py
+and Tests/Hp1Resume.py follow the patrol from the first cloak book.
+The guard investigates the first cast, passes the recess, then looks
+toward the second switch. Crossing early in the development runs led
+to capture. Quickloads from an isolated manual save then found no
+automatic slot. The title route uses the real campaign slot throughout.
+
+```sh
+b=out/hp1-flame
+cmake -S . -B "$b" -DHP1_TEST_CAMPAIGN_CHECKPOINT="$PWD/$b/Testing/HP2/hp1_campaign_resume/Artifacts/checkpoint-xgh7z9at/checkpoint.json" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+Linux x86-64, data-hp1, reference player a01777fc, 640×480,
+60 Hz with offline audio. The test passed in **369.39 s** from
+the first book to checkpoint-k3to5gn6. The 9,843 steps produced
+9,845 offscreen draws. All 23 actor, animation, audio and camera
+samples from startup-ib7zrovz matched startup-qnyspp3p. Both files
+matched byte for byte, 3,402,407 bytes for the world and 28 for
+metadata. The save had 64 beans, three stars, 217 points and all
+four ingredients. See $b/Testing/HP2 under hp1_campaign_resume/Artifacts
+and plan-baseline/Artifacts/stacks-short-control.log. Local diagnostics
+beet928 through beet955 and classnext206 through classnext208 are
+under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. An initial
+same-metadata check without the slot advance option was rejected
+before launch. It was corrected for the real book write.
+
+## Bookcase collision
+
+The control player a01777fc activated spellTrigger12. Mover15 froze
+at a pitch of **1,466**, blocking access to the upper walkway. A
+breakpoint in our Rust mover dispatch identified the contact at
+(3358.493, −1621.294, 259.563), collision radius and height 5. The
+matching spellFlip projectile had world collision and neither blocking
+flag. It disappeared two steps later. Treating this bounds hit as a
+blocking hit stopped interpolation permanently. The map's second key
+moves X from 3,424 to 3,408 and tilts the brush by **8,800** over
+0.3 seconds.
+
+In crates/hp2-engine/src/level_move_owner.rs the HP1 moving-brush
+sweep now treats an Engine.Projectile with neither blocking flag as
+a touch. The change is directional. Projectile movement against the
+world, transformed brush encroachment, blocking actors and HP2 retain
+the existing checks. Tests/Hp1Shelf.py and Build/CMake/HP2Targets.cmake
+exercise the path from the second cloak book. Supply the exact player
+that produced the checkpoint when comparing builds. The test rehashes
+that player, the data manifest and both save files before launching
+the candidate, whose identity is also logged.
+
+```sh
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3
+env -u WAYLAND_DISPLAY ctest --test-dir out/linux-x64 --no-tests=error -V -R '^engine_actcol_contracts$'
+checkpoint="$PWD/out/hp1-flame/Testing/HP2/hp1_campaign_resume/Artifacts/checkpoint-k3to5gn6/checkpoint.json"
+producer="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+b=out/hp1-cedar
+cmake -S . -B "$b" -DHP1_TEST_STACKS_CHECKPOINT="$checkpoint" -DHP1_TEST_STACKS_PLAYER="$producer"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_bookshelf$'
+```
+
+The data-none control passed in 175.87 s. On the old player the
+first hp1_bookshelf failed at step 3,299 with pitch 1,466 (60.22 s,
+startup-gu_a2ih3). The isolated build 68fa5df5 reached the final key
+and climbed onto the upper shelves. The changed source file matched
+the one used for the following Linux Release build.
+
+```sh
+b=out/hp1-thorn
+mkdir -p "$b/Testing/HP2/plan-baseline/Artifacts"
+cp -a --reflink=auto out/hp1-cedar/hp1-reference "$b/"
+cmake -S . -B "$b" -DCMAKE_BUILD_TYPE=Release -DHP1_BUILD_REFERENCE_PLAYER=ON -DHP1_TEST_HIGH_REFRESH=ON -DHP1_TEST_DXT1_GPU=ON
+cmake -S . -B "$b" -DHP1_TEST_STACKS_CHECKPOINT="$checkpoint" -DHP1_TEST_STACKS_PLAYER="$producer"
+cmake --build "$b" --target hp1_reference_player --parallel 2
+for t in hp1_bookshelf hp1_mover_resume hp1_spell hp1_save_roundtrip; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || exit 1
+done
+for t in engine_actcol_contracts engine_physic_dispatch_contracts engine_hp1_coasting_contracts; do
+  env -u WAYLAND_DISPLAY ctest --test-dir out/linux-x64 --no-tests=error -V -R "^$t$" || exit 1
+done
+```
+
+With player 51ce8423 the four data-hp1 tests passed in 68.05,
+61.00, 20.07 and 24.31 s. The three data-none controls passed in
+80.50, 3.93 and 0.23 s. These controls do not qualify HP2 retail.
+The stronger test adds checks during interpolation, projectile removal,
+the jump onto the shelf, two ledge grabs, a fifth target and both
+panels of the lower gate.
+
+```sh
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-thorn --no-tests=error -V -R '^hp1_bookshelf$'
+```
+
+It passed in **71.66 s**, 8,244 steps and 8,245 offscreen draws at
+640×480 and 60 Hz with offline audio. All 28 shared samples and
+both unchanged slot files in startup-12y57mm5 matched startup-luzly33d.
+See the build trees under Testing/HP2, hp1_bookshelf/Artifacts and
+plan-baseline/Artifacts/shelf-{before,after,climb}-control.log.
+Additional private diagnostics are under the managed campaign artifacts,
+beet956 through beet986, classnext209 through classnext211, shelf.gdb,
+flags.gdb and shelf-dev. The gate remains experimental.
+
 ## Changed files
 
 ```text
@@ -8898,7 +9043,9 @@ Tests/Hp1Resume.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1SecondMatch.py
+Tests/Hp1Shelf.py
 Tests/Hp1Sneak.py
+Tests/Hp1Stacks.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
 Tests/Hp1Troll.py
@@ -8968,6 +9115,7 @@ crates/hp2-engine/src/game_tick_owner.rs
 crates/hp2-engine/src/game_travel_owner.rs
 crates/hp2-engine/src/internet_link.rs
 crates/hp2-engine/src/level_lifecycle_owner.rs
+crates/hp2-engine/src/level_move_owner.rs
 crates/hp2-engine/src/level_player_owner.rs
 crates/hp2-engine/src/lib.rs
 crates/hp2-engine/src/particle.rs

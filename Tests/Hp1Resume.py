@@ -54,6 +54,11 @@ def resume(binary, root, path):
     if stage == "second_match":
         output = first_book(binary, root, caught(binary, root, files))
         end = "sneak"
+    elif stage == "sneak":
+        from Hp1Stacks import second_book
+
+        output = second_book(binary, root, files)
+        end = "stacks"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())
