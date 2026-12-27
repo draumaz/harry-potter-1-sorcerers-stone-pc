@@ -64,8 +64,8 @@ with three stars. Separate menu runs reached [two more books](#five-stars-in-the
 cleared [the fountain](#the-fountain-and-return-to-the-grounds) with 155 points,
 won [the broom chase](#the-broom-chase) and traveled to Lev2_HogFront_3.
 The [30-process run](#forest-exit-from-new-game) carried that slot through the forest.
-The [34-process run](#fire-seed-inventory-from-new-game) reached the fourth
-Fire Seeds book. Direct title loads cleared the [cave exit](#from-the-fifth-cave-book-to-campaign-quidditch),
+The [36-process run](#cave-exit-from-new-game) cleared the caves and
+entered campaign Quidditch. Direct title loads
 [won the first match](#winning-the-first-campaign-match) and completed
 [all four Lumos rounds](#four-lumos-rounds) with a new slot at 205 points.
 Four more menu loads reached [three Lumos books](#three-lumos-books),
@@ -2190,7 +2190,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-98 of 103 data-hp1 tests have passing evidence across the recorded Linux
+99 of 104 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2237,8 +2237,9 @@ All gates retain their original acceptance levels.
 | `hp1_bridges` | Passed from New Game through the second forest book, rotating log and transfer to Lev2_fire1 |
 | `hp1_fire_caves` | Passed from New Game through the first two books in Lev2_fire1 after the pillars, gate and river crossing |
 | `hp1_fire_seeds` | Passed from New Game through the third and fourth books with three and twelve seeds in slot 0 |
-| `hp1_cave_return` | In progress, fifth book, final six pickups and travel to the first campaign match |
+| `hp1_cave_return` | Passed from New Game through the fifth book, final six pickups and travel to the first campaign match |
 | `hp1_campaign_match` | In progress, catch, win, travel to Lev3_Intro and regain control |
+| `hp1_campaign_timing` | In progress, seven rates and five widths from the first campaign match slot |
 | `hp1_lumos` | In progress, staircase book, four Lumos rounds and transfer to Lev3_Lumos |
 | `hp1_gargoyles` | In progress, three challenge books, death and recovery, then the Peeves win |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
@@ -7734,8 +7735,7 @@ stopped under the arch. The final replay changes the turn on the return
 path. The arrival requires six additional draws including travel.
 
 Build/CMake/HP2Targets.cmake registers hp1_cave_return. Docs/OPERATIONS.md
-and Docs/BEHAVIOR_MATRIX.md describe the test. The 36-process run from
-New Game is in progress. This gate ends before the first campaign match
+and Docs/BEHAVIOR_MATRIX.md describe the test. The [36-process replay passed](#cave-exit-from-new-game). This gate ends before the first campaign match
 is played.
 
 ```sh
@@ -7990,6 +7990,66 @@ physical display output.
 See seekerclock.log and the seekerclockcmd entry in campaign-23-probes.txt
 in the same local artifact directory. This was a direct comparison,
 separate from the New Game gate.
+
+## Cave exit from New Game
+
+The exact [hp1_cave_return command](#from-the-fifth-cave-book-to-campaign-quidditch)
+passed in 4169.76 s on Linux x86_64, Release reference player a01777fc,
+US data-hp1, offline audio and 60 Hz simulation. The 36 processes ran
+430,227 simulation steps and 430,348 offscreen draws. The game saved
+Lev2_Quid1 at 155 points after the fifth cave book and the last six
+pickups. This test ends before the first match is played.
+
+The first 34 processes matched the preceding hp1_fire_seeds run across
+all 1,014 samples and both saved files at every stage. The last two
+processes matched the two standalone title loads at 17 and 78 samples.
+All comparisons covered tick, actors, animation, camera and audio.
+The last two metadata files also matched. The world files had equal
+lengths but different bytes.
+
+| Stage | Full run | Direct load | Bytes different | Name positions different | Export bodies different |
+| --- | --- | --- | ---: | ---: | ---: |
+| Fifth book | startup-4qiwk7xz | startup-ds7j_p0u | 8,749 | 398 of 3,689 | 54 of 1,534 |
+| Match entry | startup-ihf72wot | startup-695gntai | 208 | 15 of 2,299 | 0 of 355 |
+
+The independent reader found equal package summaries, sets of names,
+ordered import and export paths and counts of active exports by class.
+Raw import records differed. These observations leave the origin and
+impact of the serialization differences open. No comparison was
+normalized in the gate. The same inspection of the first four cave
+books found 406, 406, 398 and 398 reordered name positions and 55, 55,
+54 and 54 differing export bodies respectively.
+
+See out/hp1-canter/Testing/HP2/plan-baseline/Artifacts/hut-control.log
+and hp1_cave_return/Artifacts under the same Testing/HP2 directory.
+Build/feature-gates.json records this result without promotion.
+
+## Campaign timing contract
+
+Tests/Hp1CampaignMatch.py now exposes the [eleven-case comparison](#campaign-match-at-seven-rates)
+through --timing. The default still plays the single original match.
+Build/CMake/HP2Targets.cmake registers the extra test on Linux under
+HP1_TEST_HIGH_REFRESH. Docs/OPERATIONS.md and Docs/BEHAVIOR_MATRIX.md
+record the scope of this check. The new comparator read all eleven
+recorded runs and matched all 26 samples per case, the random trace
+and both saves. It checked twelve captures per rate at 640 × 480.
+The named 47-process replay from New Game is in progress.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-canter
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_timing$'
+```
+
+The managed configuration lists 103 HP1 tests. The cumulative index
+also includes live audio. See campaign_timing-control.log in the same
+canter log directory and campaign-timing.json, hut-shared.txt and
+campaign-24-probes.txt under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+That local ledger includes hutresults, hmat, hfld, horder, hbyte, hutm
+and tmproof. See campaign-23-probes.txt for bytecheck and ordertest.
 
 ## Changed files
 

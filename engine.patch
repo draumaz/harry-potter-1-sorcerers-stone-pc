@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..271d0bb1337d7d7f5c512765658ec19be24fc496 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..144ecf6d7231758c200b9ef76ea6fa5ddf037a8a 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..271d0bb1337d7d7f5c512765658ec19b
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,343 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,347 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -239,6 +239,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..271d0bb1337d7d7f5c512765658ec19b
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1BroomSchool.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --timing
 +        )
 +        set_tests_properties(hp1_broom_timing PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 10800)
++        hp2_add_behavior_test(hp1_campaign_timing "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1CampaignMatch.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --timing
++        )
++        set_tests_properties(hp1_campaign_timing PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 45000)
 +        hp2_add_behavior_test(hp1_timeline_sweep "${Python3_EXECUTABLE}"
 +            "${PROJECT_SOURCE_DIR}/Build/run_wgpu_smoke.py"
 +            "--build-dir=${CMAKE_BINARY_DIR}" "--engine-bin=${HP1_REFERENCE_PLAYER}"
@@ -521,7 +525,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..271d0bb1337d7d7f5c512765658ec19b
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4756,7 @@ if(APPLE
+@@ -4367,7 +4760,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -531,10 +535,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..271d0bb1337d7d7f5c512765658ec19b
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..903c2aa9da925dbc18fd944545ff92b76ec386b0 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..28856978585bed762827e334cc5542746a160741 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,49 @@
+@@ -2,6 +2,50 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -545,6 +549,7 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..903c2aa9da925dbc18fd944545ff92b7
 +        "Linux data-hp1 hp1_surface_lighting checked door, gravel and grass textures in two Lev2_Inc_A views at 640x480 and 1120x480.",
 +        "Linux data-hp1 hp1_broom_aspect matched campaign flight state, audio, RNG and the save at five viewport widths spanning 4:3 to 32:9 at 60 Hz.",
 +        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz. The aligned image test passed at all seven rates with a maximum channel error of 0.24027 or lower.",
++        "Linux data-hp1 hp1_cave_return reached the first campaign match from New Game with a 155-point save after all five cave books.",
 +        "Linux data-hp1 hp1_fire_seeds reached the third and fourth cave books from New Game with three and twelve seeds in the saved player inventory.",
 +        "Linux data-hp1 hp1_fire_caves reached both river books from New Game. The same slot retained 155 points after the tree crossing.",
 +        "Linux data-hp1 hp1_bridges carried slot 0 from New Game through the second forest book into Lev2_fire1 with 155 points.",
@@ -1128,10 +1133,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..7cc7cda5cd7d98302cadbd6a21b3499fe382d911 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..9be9396b3c9c671f6fd87b6da21cdcb4b8c5e13d 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,51 @@ data-prototype:
+@@ -3399,3 +3399,52 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1163,8 +1168,9 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..7cc7cda5cd7d98302cadbd6a21b3499f
 +| Forest bridges | Two menu continuations felled both trees, defeated three Doxies, crossed the posts and saved the second book. The player rotated the large log and entered Lev2_fire1 with 155 points. | Passed from New Game in `hp1_bridges` |
 +| Fire Seeds caves | Two menu loads reached the first two books of Lev2_fire1 with 155 points. Checks cover the introduction, both Doxies, snail stun, ledges, gate height and log rotation. | Passed from New Game in `hp1_fire_caves` |
 +| Fire Seed inventory | Two more title loads crossed the waterfall and crab passage. The third and fourth books saved three and twelve seeds. A negative check rejected four seeds when six were expected. | Passed from New Game in `hp1_fire_seeds` |
-+| Returning from the caves | Two direct menu loads saved 15 seeds at book five, collected six more, cleared the exit and saved in Lev2_Quid1 with 155 points. | Full `hp1_cave_return` run |
++| Returning from the caves | Two direct menu loads saved 15 seeds at book five, collected six more, cleared the exit and saved in Lev2_Quid1 with 155 points. | Passed from New Game in `hp1_cave_return` |
 +| First campaign match | The original slot entered pursuit, caught the Snitch, won and traveled to Lev3_Intro. Two menu replays produced identical worlds and metadata with 155 points. | Full `hp1_campaign_match` run |
++| Campaign match timing | From a saved slot, the win and new map matched at 26 checkpoints, seven rates at 640 × 480 and five widths at 60 Hz. | Full `hp1_campaign_timing` run and physical scanout |
 +| Lumos lesson | Two title loads reached the staircase book, climbed the spiral stairs, passed all four rounds and saved in Lev3_Lumos with 205 points. | Full `hp1_lumos` run |
 +| Lumos challenge | Four menu loads crossed the platforms, levitated a block onto its switch, restored book two after death, defeated Peeves and saved five stars and 205 points at book three. All 162 sampled states matched the exploratory replays. | Full `hp1_gargoyles` run and challenge exit |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
@@ -1184,10 +1190,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..7cc7cda5cd7d98302cadbd6a21b3499f
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..cf074b1749b3229748b6e039553a4f2d0d3bdf94 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..766d6ae4d27e83e3c9f022a3b96922c3dbdeb5c3 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,233 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,241 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1324,6 +1330,13 @@ index 924d0a44f806706f4714f5d12023cd562998626f..cf074b1749b3229748b6e039553a4f2d
 +differences and zero-based capture indices in broom-timing.json. A real display is
 +needed to assess physical refresh and scanout.
 +
++With the same option, `hp1_campaign_timing` plays from New Game into the
++first campaign match, then reuses the slot for eleven runs. It checks
++the catch, win, arrival, simulation state, random trace and both save
++files across seven rates at 4:3 and five widths at 60 Hz. At 4:3 it
++also compares the same twelve instants in each run. See the test’s
++campaign-timing.json for the per-case measurements.
++
 +`hp1_surface_lighting` checks for visible texture on the greenhouse door,
 +gravel and grass during the opening camera move. It samples two frames
 +at 640×480 and 1120×480. The test log includes mean luminance and
@@ -1395,7 +1408,8 @@ index 924d0a44f806706f4714f5d12023cd562998626f..cf074b1749b3229748b6e039553a4f2d
 +The CPU-only `hp1_texture_contract` remains available without this option.
 +
 +On Linux set `HP1_TEST_HIGH_REFRESH=ON` to register `hp1_high_refresh`,
-+`hp1_realtime_gameplay`, `hp1_broom_timing` and `hp1_timeline_sweep`. The sweep requests 240 presented frames and 120
++`hp1_realtime_gameplay`, `hp1_broom_timing`, `hp1_campaign_timing` and
++`hp1_timeline_sweep`. The sweep requests 240 presented frames and 120
 +simulation steps per map on all 41 maps. It checks each frame tally and
 +records map-specific failures. The pacing test opens windows and records callback intervals under the test's
 +`HP2_ARTIFACT_DIR/cadence.json`. Fixed host deltas allow controlled comparisons
