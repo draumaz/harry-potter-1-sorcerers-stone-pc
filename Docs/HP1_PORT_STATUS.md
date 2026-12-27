@@ -70,7 +70,8 @@ caves and won the first campaign match. Direct title loads completed
 Four more menu loads reached [three Lumos books](#three-lumos-books),
 restored the second after a loss and saved five stars at the third.
 Three more [cleared the challenge](#fourth-lumos-book-and-dungeon-entrance)
-and reached Lev3_Dungeon with 225 points.
+and reached Lev3_Dungeon with 225 points. [Two dungeon books](#first-two-dungeon-books)
+recorded 220 points and the first ingredient.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2191,7 +2192,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-100 of 105 data-hp1 tests have passing evidence across the recorded Linux
+100 of 106 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2244,6 +2245,7 @@ All gates retain their original acceptance levels.
 | `hp1_lumos` | In progress, staircase book, four Lumos rounds and transfer to Lev3_Lumos |
 | `hp1_gargoyles` | In progress, three challenge books, death and recovery, then the Peeves win |
 | `hp1_lumos_exit` | In progress, fourth book, platform ride, award and travel to Lev3_Dungeon |
+| `hp1_potions` | In progress, classroom, trapdoor, both sides of the pit and the first ingredient |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8131,6 +8133,65 @@ vaultbook.log, valeslot.log and sumpgate.log. The local ledger includes
 vproof, finishproof, baseproof, vaultmatch, valematch, basematch,
 vcompare, basecompare and vstats.
 
+## First two dungeon books
+
+Tests/Hp1Potions.py loads the existing slot twice through the title
+screen. Linux x86_64, Rust 1.99.1, Release HP1 reference player a01777fc
+with US data-hp1, offline audio, 640 × 480 offscreen, 60 Hz simulation.
+The test checks the saved player independently of the slot metadata.
+No runtime code changed in this slice.
+
+* The first load followed both stair flights, the classroom scene,
+  a jump over the cauldron, the opening trapdoor, the fall and arrival
+  below the classroom. Both door panels rotated. The first book held
+  220 points, a last award of −5 and no Moly. The replay ran 8,412
+  simulation steps, 8,414 draws and 29 checkpoints. The saved world
+  was 2,887,657 bytes.
+* The second load moved the tall blocks into the two halves of the pit,
+  waited for both gates and pushed the short block back to the ledges.
+  It checked all 14 spell targets, the ingredient disappearing, the gate
+  opening and the rider rising with the lift. At book two the player had
+  Moly and 220 points. The replay ran 14,903 steps, 14,905 draws and
+  38 checkpoints. The saved world was 2,885,043 bytes.
+
+The first approach stopped against the cauldron. A side approach caught
+the table edge. A running jump reached the scene. In the pit room the
+first crossing clipped the ledge. The successful route finishes the
+climb before turning behind the block. Some manual probes also attempted
+to overwrite the supplied quick slot. The save check rejected those
+changes. The test uses campaign book saves only.
+
+The first title probe of book two (classnext181) rejected an unchanged
+GameSaveInfo0. Neither the map nor the three counters changed between
+books, so both headers were identical. The existing same_info path
+requires identical metadata, a fresh write timestamp and a changed world.
+The strict replay (molybook) passed this check. In each of the two loads
+both files matched the corresponding probe exactly. This includes both
+30-byte headers. All 67 shared actor, animation, camera and audio samples
+matched by tick. The two logs still recorded 2,718 and 8,639 Accessed None
+messages and four storybook texture misses each.
+
+Build/CMake/HP2Targets.cmake registers hp1_potions. The 48-process replay
+from New Game is in progress. Docs/BEHAVIOR_MATRIX.md and Docs/OPERATIONS.md
+record this boundary. The remaining dungeon crossings and ingredients
+are outside this test.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-campaign
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_potions$'
+```
+
+The managed build listed 105 data-hp1 tests, with live audio registered
+separately. See out/hp1-campaign/Testing/HP2 under plan-baseline/Artifacts/potions-control.log
+and hp1_potions/Artifacts. Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts
+see campaign-26-probes.txt, classnext180.log, classnext181.terminal,
+potbook.log and molybook.log. The ledger includes the exact probes,
+potcase, pittag, mocase, moresult, potstats, p2trapcheck and p2ok.
+
 ## Changed files
 
 ```text
@@ -8171,6 +8232,7 @@ Tests/Hp1Lumos.py
 Tests/Hp1LumosExit.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
+Tests/Hp1Potions.py
 Tests/Hp1Rain.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py

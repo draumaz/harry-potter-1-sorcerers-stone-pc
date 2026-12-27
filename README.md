@@ -6,9 +6,12 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The campaign slot now reaches the dungeon with 225 points.** The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#first-campaign-win-from-new-game) wins the first Quidditch match and reaches `Lev3_Intro` after 443,381 simulation steps. Separate title-menu loads cleared all four Lumos books and reached `Lev3_Dungeon`.
+**The second dungeon book now saves the first ingredient.** The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#first-campaign-win-from-new-game) wins the first Quidditch match after 443,381 simulation steps. Separate title-menu loads cleared the Lumos challenge and reached the second dungeon book with Moly and 220 points.
 
 ### Campaign progress
+
+<details>
+<summary>Opening lessons through the lower hall</summary>
 
 | Route | What passed |
 | --- | --- |
@@ -25,6 +28,14 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Two lessons on the same slot](Docs/HP1_PORT_STATUS.md#two-lessons-on-the-same-campaign-slot) | Open the locks and mirror, collect the first book, complete four levitation rounds, cross the gate and save at the second book with 85 points. |
 | [Third book and courtyard](Docs/HP1_PORT_STATUS.md#third-book-and-the-courtyard-exit) | Clear both grates, levitate the blocks and save again. After a menu reload, ride two platforms, climb the ledge and reach `Lev_Tut3b`. |
 | [Lower hall](Docs/HP1_PORT_STATUS.md#lower-hall-and-the-first-grounds-save) | Defeat Peeves, descend the stairs and save at the lower book. After reloading, pick up four firecrackers and land three hits in the duel. The next autosave retains all 95 points. |
+
+</details>
+
+<details>
+<summary>School grounds, greenhouses, forest and Fire Seeds</summary>
+
+| Route | What passed |
+| --- | --- |
 | [Snail gates](Docs/HP1_PORT_STATUS.md#garden-gates-and-same-map-save) | Stun five snails, open three lanes and save again in the passage. Both files matched the earlier run. |
 | [Hedge garden](Docs/HP1_PORT_STATUS.md#through-the-hedge-garden) | From the garden book, lift a block onto a plate, open the gate and enter `Lev2_Inc_A`. All 23 checkpoints also passed from New Game. |
 | [Incendio](Docs/HP1_PORT_STATUS.md#incendio-from-new-game) | Start from New Game, complete all four tracing rounds, wilt two plants and save with 145 points. |
@@ -38,6 +49,13 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Fire Seeds caves](Docs/HP1_PORT_STATUS.md#first-two-fire-seeds-books) | Cross the pillars, raise the gate and topple a tree to cross the river. Both books produced identical saves on a second run. |
 | [Collecting Fire Seeds](Docs/HP1_PORT_STATUS.md#third-and-fourth-fire-seeds-books) | Move three boulders, harvest the first plant and cross behind the waterfall. Clear the upper ledges and the crab passage. The player’s saved inventory rose from 3 to 12 seeds. |
 | [Cave exit](Docs/HP1_PORT_STATUS.md#from-the-fifth-cave-book-to-campaign-quidditch) | Save 15 seeds at the fifth book, collect the final six and roll the last boulder. After the hut sequence the game saved in `Lev2_Quid1` with 155 points. |
+
+</details>
+
+#### Quidditch, Lumos and Potions
+
+| Route | What passed |
+| --- | --- |
 | [First campaign match](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match) | Load the match, boost into pursuit and catch the Snitch. The referee declared the win. After the victory lap the game saved in `Lev3_Intro` and walking control returned. |
 | [Staircase book](Docs/HP1_PORT_STATUS.md#the-book-below-the-spiral-staircase) | Climb the hall stairs and pass the student in the corridor. Two menu replays produced identical saves at the book. |
 | [Lumos](Docs/HP1_PORT_STATUS.md#four-lumos-rounds) | Climb the spiral stairs, enter the classroom and trace the crescent four times. All four grades, the transfer to `Lev3_Lumos` and the return of walking control passed. |
@@ -45,6 +63,13 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Peeves and the third book](Docs/HP1_PORT_STATUS.md#losing-and-winning-the-second-peeves-fight) | Lose the fight and recover the previous save automatically. On a winning run, land four hits, leave through the gates and save five stars. |
 | [Fourth Lumos book](Docs/HP1_PORT_STATUS.md#fourth-lumos-book-and-dungeon-entrance) | Defeat two Doxies, collect the sixth star on the lower island, raise the bridge and ride the lift back to the book. |
 | [Dungeon entrance](Docs/HP1_PORT_STATUS.md#fourth-lumos-book-and-dungeon-entrance) | Jump onto the moving platform and cross to the teacher. The award raised the score from 205 to 225. Both map changes saved in slot 0 and walking resumed in `Lev3_Dungeon`. |
+| [Potions classroom](Docs/HP1_PORT_STATUS.md#first-two-dungeon-books) | Pass the cauldron, fall through the trapdoor and reach the first book. The save records a five-point deduction. |
+| [First ingredient](Docs/HP1_PORT_STATUS.md#first-two-dungeon-books) | Fill the pit with two blocks, push the third into position and climb to Moly. The second book saves the ingredient and the same 220 points. |
+
+### Rendering and timing
+
+| Check | What passed |
+| --- | --- |
 | [Greenhouse lighting](Docs/HP1_PORT_STATUS.md#greenhouse-doors-and-floors) | Textures and lightmaps now appear on the doors and ground at 4:3 and 21:9. |
 | [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-broom-trial) | Complete the timed trial at five aspect ratios from 4:3 to 32:9. Gameplay, audio and both save files matched. |
 | [Flight timing](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs matched 21 state samples, 12 image checks and both save files. |
@@ -71,7 +96,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[100 of 105 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Four longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[100 of 106 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Five longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -124,6 +149,7 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_lumos` | Staircase book, four grades and travel to the challenge, full run in progress |
 | `hp1_gargoyles` | Three challenge books, recovery after death and a win against Peeves, full run in progress |
 | `hp1_lumos_exit` | Fourth book, challenge award and travel to `Lev3_Dungeon`, full run in progress |
+| `hp1_potions` | Classroom, first ingredient and two dungeon books, full run in progress |
 
 ```sh
 env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_campaign_match$'
