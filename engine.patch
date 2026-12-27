@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222da64656e 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..918c4e2e6f3a3bc26474463bd0bf3c499c230214 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -37,7 +37,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
  hp2_add_behavior_test(engine_actor_anim "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/engine_actor_anim/Cargo"
-@@ -1426,6 +1441,15 @@ hp2_add_behavior_test(actor_inline_contracts "${CMAKE_COMMAND}" -E env
+@@ -1426,6 +1441,33 @@ hp2_add_behavior_test(actor_inline_contracts "${CMAKE_COMMAND}" -E env
      actor_inline_tests::
  )
  set_tests_properties(actor_inline_contracts PROPERTIES LABELS "fast;data-none")
@@ -50,10 +50,28 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
 +    --package=hp2-engine --test=physic_dispatch -- --test-threads=1
 +)
 +set_tests_properties(engine_physic_dispatch_contracts PROPERTIES LABELS "fast;data-none")
++hp2_add_behavior_test(engine_physic_walk_contracts "${CMAKE_COMMAND}" -E env
++    "CARGO_HOME=${HP2_CARGO_HOME}"
++    "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/engine_physic_walk_contracts/Cargo"
++    "${HP2_CARGO_EXECUTABLE}" test --locked --offline
++    --config=profile.test.opt-level=1
++    "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
++    --package=hp2-engine --test=physic_walk -- --test-threads=1
++)
++set_tests_properties(engine_physic_walk_contracts PROPERTIES LABELS "fast;data-none")
++hp2_add_behavior_test(engine_hp1_coasting_contracts "${CMAKE_COMMAND}" -E env
++    "CARGO_HOME=${HP2_CARGO_HOME}"
++    "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/engine_hp1_coasting_contracts/Cargo"
++    "${HP2_CARGO_EXECUTABLE}" test --locked --offline
++    --config=profile.test.opt-level=1
++    "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
++    --package=hp2-engine --lib physic::walk::tests::hp1_coasting_ -- --test-threads=1
++)
++set_tests_properties(engine_hp1_coasting_contracts PROPERTIES LABELS "fast;data-none")
  hp2_add_behavior_test(engine_world_collision_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/engine_world_collision_contracts/Cargo"
-@@ -1446,6 +1470,15 @@ hp2_add_behavior_test(engine_world_collision_contracts "${CMAKE_COMMAND}" -E env
+@@ -1446,6 +1488,15 @@ hp2_add_behavior_test(engine_world_collision_contracts "${CMAKE_COMMAND}" -E env
      --test-threads=1
  )
  set_tests_properties(engine_world_collision_contracts PROPERTIES LABELS "fast;data-none")
@@ -69,7 +87,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
  hp2_add_behavior_test(audio_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/audio_contracts/Cargo"
-@@ -1568,6 +1601,19 @@ hp2_add_behavior_test(crash_log_contracts "${CMAKE_COMMAND}" -E env
+@@ -1568,6 +1619,19 @@ hp2_add_behavior_test(crash_log_contracts "${CMAKE_COMMAND}" -E env
      -- --test-threads=1
  )
  set_tests_properties(crash_log_contracts PROPERTIES LABELS "fast;data-none")
@@ -89,7 +107,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
  hp2_add_behavior_test(actor_iterator_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/actor_iterator_contracts/Cargo"
-@@ -3741,6 +3787,7 @@ hp2_add_behavior_test(package_summary_archive "${CMAKE_COMMAND}" -E env
+@@ -3741,6 +3805,7 @@ hp2_add_behavior_test(package_summary_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -97,7 +115,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
      package_summary_archive::tests
  )
  set_tests_properties(package_summary_archive PROPERTIES LABELS "fast;data-none")
-@@ -3751,6 +3798,7 @@ hp2_add_behavior_test(class_dependency_archive "${CMAKE_COMMAND}" -E env
+@@ -3751,6 +3816,7 @@ hp2_add_behavior_test(class_dependency_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -105,7 +123,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
      class_dependency_archive::tests
  )
  set_tests_properties(class_dependency_archive PROPERTIES LABELS "fast;data-none")
-@@ -3761,6 +3809,7 @@ hp2_add_behavior_test(core_net_archive "${CMAKE_COMMAND}" -E env
+@@ -3761,6 +3827,7 @@ hp2_add_behavior_test(core_net_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -113,7 +131,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
      core_net_archive::tests
  )
  set_tests_properties(core_net_archive PROPERTIES LABELS "fast;data-none")
-@@ -3771,6 +3820,7 @@ hp2_add_behavior_test(linker_name_archive "${CMAKE_COMMAND}" -E env
+@@ -3771,6 +3838,7 @@ hp2_add_behavior_test(linker_name_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -121,7 +139,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
      linker_name_archive::tests
  )
  set_tests_properties(linker_name_archive PROPERTIES LABELS "fast;data-none")
-@@ -3781,6 +3831,7 @@ hp2_add_behavior_test(linker_record_archive "${CMAKE_COMMAND}" -E env
+@@ -3781,6 +3849,7 @@ hp2_add_behavior_test(linker_record_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -129,7 +147,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
      linker_record_archive::tests
  )
  set_tests_properties(linker_record_archive PROPERTIES LABELS "fast;data-none")
-@@ -3799,7 +3850,7 @@ if(HP2_TEST_DATA_PRESENT)
+@@ -3799,7 +3868,7 @@ if(HP2_TEST_DATA_PRESENT)
  else()
      message(STATUS "Skipping data-backed tests: no System/Default.ini under ${HP2_TEST_DATA_ROOT}")
  endif()
@@ -138,7 +156,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
      add_custom_target(regenerate_goldens
          COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/goldens"
          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Build/package79_reference.py"
-@@ -3810,7 +3861,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/HarryPotter1/Unreal/System/Default.ini")
+@@ -3810,7 +3879,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/HarryPotter1/Unreal/System/Default.ini")
              "--data-root=${HP2_TEST_DATA_ROOT}"
              "--output=${CMAKE_BINARY_DIR}/goldens/spell-interactions.json"
          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Build/package79_reference.py"
@@ -147,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4177,256 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,260 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -237,12 +255,16 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
 +        set_tests_properties(hp1_live_audio PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 260)
 +    endif()
 +    foreach(_hp1_campaign IN ITEMS pawn_visibility alohomora alohomora_timing chest_collision savepoint pickup
-+                                    wingardium wingardium_timing challenge_save climb courtyard mover_resume first_travel)
++                                    wingardium wingardium_timing challenge_save climb courtyard mover_resume first_travel release_aim)
 +        hp2_add_behavior_test(hp1_${_hp1_campaign} "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Campaign.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" "${_hp1_campaign}"
 +        )
 +        set_tests_properties(hp1_${_hp1_campaign} PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 3000)
 +    endforeach()
++    hp2_add_behavior_test(hp1_flipendo "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Flipendo.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_flipendo PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 5400)
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -416,7 +438,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4651,7 @@ if(APPLE
+@@ -4367,7 +4673,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -426,10 +448,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a1a4db16ce117aa4aafc18af756c5222
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..32cb178264b08c4b54626899b8d4b75cc224609f 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..1aa8651e8d056eea2f5f22bc0b8e9ad4905962e0 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,28 @@
+@@ -2,6 +2,30 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -437,6 +459,8 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..32cb178264b08c4b54626899b8d4b75c
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 continued a new game through three Lev_Tut1b checkpoints, automatic recovery after a fall and six moving platforms. Menu reloads preserved the challenge inventory.",
++        "Linux data-hp1 stopped walking and aimed upward on Lev_Tut3 and Lev3_DungeonB. Fourteen actor, animation, camera and audio checkpoints matched at 30, 60 and 240 Hz.",
 +        "Linux data-hp1 reached Lev_Tut1b through the occupied menu slot, card trade and first Flipendo round. Both files for slot 0 advanced on travel.",
 +        "Linux data-hp1 matched the position of both door leaves before and after a mid-motion save across eight simulation steps in two processes.",
 +        "Linux data-hp1 reached the third Lev_Tut3 book, reloaded it in a fourth process, lifted another block and jumped on and off a moving platform to collect the next star.",
@@ -960,10 +984,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..d7e16f852ce8b17170d5c046a51bedfd0ea82ff0 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..12deb22d6cb76eb91ef9240af28ccda360250b7a 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,31 @@ data-prototype:
+@@ -3399,3 +3399,33 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -982,6 +1006,8 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..d7e16f852ce8b17170d5c046a51bedfd
 +| Broom and input | DefUser alias 8 and live Options brake and boost bindings, `hp1_flight` compared idle against A and observed hover to Boost and back | Free flight controls and physics |
 +| Quidditch | All nine variants possessed BroomHarry. Three presented 120 frames each in `hp1_extended_smoke`. `hp1_match_outcome` matched a miss, renewed pursuit, 240–70 victory and exit flight over 51 seconds at seven rates from 30 to 240 Hz. `hp1_match_aspect` reproduced the result at five widths. | Losses, campaign handoff and other opponents |
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
++| Flipendo | `hp1_flipendo` continued a new game through three books in Lev_Tut1b. After a fall the original game scripts restored the second checkpoint. A second run from the same occupied slot rode all six moving platforms. The third book stored two beans, four stars and five points. The exit segment from that save stunned three gnomes, collected a fifth star, entered Lev_Tut2 and advanced the first two hoops. | Extended end-to-end replay, optional stars and other routes |
++| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
 +| Levels | Tut1 through Tut3, Hub2 through Hub5 and Hog1 and Hog2 have direct map imports. `hp1_tutorial` climbed and descended stairs with the stock Up and Down aliases. `hp1_climb` started from a new menu save, traversed three climbs and regained control after the first patrol. `hp1_first_travel` used the occupied slot to collect 26 beans and a card, pass the first Flipendo round and travel to Lev_Tut1b. Its autosave replaced both slot 0 files. | Further transitions and campaign history |
 +| Menu | `hp1_title` reached the stock UWindow main page with bitmap text at tick 360. Main to Options replay passed in `hp1_menu_input`. `hp1_new_game` followed the slot page through 14 timed clips to Lev_Tut1, the first autosave and Load Game in a fresh process. | Remaining pages and full campaign |
@@ -996,10 +1022,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..d7e16f852ce8b17170d5c046a51bedfd
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..4d9bdb4d4964dcdd1f8cfb0cc159f26db99b4ca6 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..d99d680a218f9ccb8bd02d137cd15b8a3c21feff 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,143 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,154 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1056,8 +1082,18 @@ index 924d0a44f806706f4714f5d12023cd562998626f..4d9bdb4d4964dcdd1f8cfb0cc159f26d
 +that the patrol completes and player control returns. `hp1_first_travel`
 +uses the occupied menu slot, collects beans and a card, reaches the
 +Flipendo lesson and checks the next level and its autosave in slot 0.
-+`hp1_pawn_visibility` samples third-person
-+idle and movement. `hp1_alohomora` tests the lock lesson, a control miss and
++`hp1_flipendo` repeats that opening and continues through three books,
++the rotating bridge, a secret, two block climbs and six moving platforms.
++The fall check requires the game to restore the last book without a
++second menu selection. Each successful book must advance the occupied
++slot and preserve previously collected stars. The final process checks
++three gnome stuns, the exit doors, the fifth star and entry into the
++broom lesson, including the first two hoops.
++`hp1_pawn_visibility` samples third-person idle and movement.
++`hp1_release_aim` walks, stops and aims upward in Lev_Tut3 and
++Lev3_DungeonB at 30, 60 and 240 Hz. It checks both velocity and position
++after key release, then compares actor, camera, animation and audio records.
++`hp1_alohomora` tests the lock lesson, a control miss and
 +the resulting door movement. `hp1_alohomora_timing` compares simulation
 +checkpoints at 30, 60 and 240 Hz. `hp1_chest_collision` continues through
 +the bookcase, mirror and chest using the same player input route.
@@ -1073,7 +1109,8 @@ index 924d0a44f806706f4714f5d12023cd562998626f..4d9bdb4d4964dcdd1f8cfb0cc159f26d
 +`hp1_challenge_save` continues the lesson route, opens the next gate,
 +collects the star and reaches a second save book. A fresh process reloads
 +the new slot and checks the gate, consumed actors and descent.
-+`hp1_courtyard` continues through the next grates, plates and save book.
++`hp1_courtyard` continues through the next grates, plates, two distinct
++gnome attacks and the third save book.
 +It reloads that checkpoint, unlocks the courtyard, rides a moving platform
 +and checks both jumps and the star pickup. `hp1_mover_resume` saves a
 +swinging door and compares eight positions after restoring in a new
@@ -2671,7 +2708,7 @@ index 92645d0bea093ab5056f7c62bde7f183cf9113dc..7e56f025394d92e8d57c8f5f968c5734
      let (radius, height) = prim::boxprim_validate(&aabb);
      unsafe {
 diff --git a/crates/hp2-engine/src/actor_physics_owner.rs b/crates/hp2-engine/src/actor_physics_owner.rs
-index ed2441e017a5e5d9ddfc5c5d37c6f4391be54a10..d414812868f1fc359acbb2a7b4b416c0e1efcf75 100644
+index ed2441e017a5e5d9ddfc5c5d37c6f4391be54a10..4c127177691e76336a3fe623f05e863d3c047d54 100644
 --- a/crates/hp2-engine/src/actor_physics_owner.rs
 +++ b/crates/hp2-engine/src/actor_physics_owner.rs
 @@ -398,7 +398,10 @@ pub(crate) unsafe fn perform_physics(
@@ -2686,6 +2723,19 @@ index ed2441e017a5e5d9ddfc5c5d37c6f4391be54a10..d414812868f1fc359acbb2a7b4b416c0
          } else if interpolation_manager {
              crate::physic::interp::perform_physics(actor.cast(), services, delta)
          } else {
+@@ -1530,7 +1533,11 @@ unsafe extern "C" fn phys_call_phys_walking(
+ ) -> i32 {
+     let Some(context) = current_physic_context() else { return 1 };
+     let svc = unsafe { shared_services(services) };
+-    phys_status_route!(context, unsafe { crate::physic::walk::phys_walking(this, svc, delta_time, iterations) })
++    phys_status_route!(context, unsafe {
++        crate::physic::walk::walk_with_profile(
++            this, svc, delta_time, iterations, (*context).access.is_hp1(),
++        )
++    })
+ }
+ 
+ static CANONICAL_PHYSIC_SERVICES: Hp2PhysicServices = Hp2PhysicServices {
 diff --git a/crates/hp2-engine/src/actor_script_vm_native.rs b/crates/hp2-engine/src/actor_script_vm_native.rs
 index 2a229334e1c439923bb76ca6e6ec1382bd9bd1ed..826ba168d6d227dd18cb484ad92a91eca7d02c3b 100644
 --- a/crates/hp2-engine/src/actor_script_vm_native.rs
@@ -3444,10 +3494,57 @@ index dd54c0ea652389d9d200c56d0e95fcdc1bd84772..968c71a5ecab3750d221ae2866e48736
      unsafe { crate::game_tick::tick::tick_with(&ops, engine.cast(), delta_seconds) }
  }
 diff --git a/crates/hp2-engine/src/game_travel_owner.rs b/crates/hp2-engine/src/game_travel_owner.rs
-index 18af7dae4beaf4a43dde0025c45406e276bde722..67a49bae3fd9742dca7aa1bc3e120b3b99c81fca 100644
+index 18af7dae4beaf4a43dde0025c45406e276bde722..992d78a16fa23cbc1e6162267a66f70884520d54 100644
 --- a/crates/hp2-engine/src/game_travel_owner.rs
 +++ b/crates/hp2-engine/src/game_travel_owner.rs
-@@ -341,7 +341,11 @@ impl TravelOps for CoreTravelOps<'_, '_> {
+@@ -162,6 +162,19 @@ impl<'a, 'd> CoreTravelOps<'a, 'd> {
+         self.set_error(&output)
+     }
+ 
++    // The HP1 slot page issues OPEN saveN.usa. LOADGAME instead adds ?load,
++    // which keeps login from importing the inventory from the last map change.
++    fn hp1_local_slot(map: &[u32]) -> Option<i32> {
++        let mut name = map.iter().copied().map(char::from_u32).collect::<Option<String>>()?;
++        name.make_ascii_lowercase();
++        let slot = name.strip_prefix("save")?.strip_suffix(".usa")?;
++        match slot.as_bytes() {
++            [digit @ b'0'..=b'9'] => Some(i32::from(*digit - b'0')),
++            b"99" => Some(99),
++            _ => None,
++        }
++    }
++
+     fn slot_file(&self, filename: &str) -> RuntimeResult<PathBuf> {
+         Ok(crate::game_init_owner::system_path(self.context.access, true)?.join(filename))
+     }
+@@ -277,7 +290,25 @@ impl TravelOps for CoreTravelOps<'_, '_> {
+                 Op::SetRepairPending => { crate::game_tick_owner::set_repair_save_pending(access, 1)?; 0 }
+                 Op::LastLevelUrl => { UrlOwner::assign_copy(access, ptr::addr_of_mut!((*c.engine).last_url), ptr::addr_of!((*(*c.engine).g_level.cast::<ULevel>()).base.url))?; 0 }
+                 Op::IsLocal => usize::from(UrlOwner::is_local_internal(access, self.defaults, c.url)?),
+-                Op::LoadLocal => crate::game_load_map_owner::load_map(access, c.engine, c.url, ptr::null_mut(), c.travel_info, c.error)? as usize,
++                Op::LoadLocal => {
++                    let slot = if access.is_hp1() {
++                        Self::hp1_local_slot(units(ptr::addr_of!((*c.url).map)))
++                    } else {
++                        None
++                    };
++                    let travel = if let Some(index) = slot {
++                        crate::game_save_owner::hp1_slot(access, index, false)?;
++                        UrlOwner::add_option(access, self.defaults, c.url, LOAD.as_ptr())?;
++                        ptr::null()
++                    } else {
++                        c.travel_info
++                    };
++                    let level = crate::game_load_map_owner::load_map(access, c.engine, c.url, ptr::null_mut(), travel, c.error)?;
++                    if slot.is_some() && !level.is_null() {
++                        self.call(Op::LastLevelUrl, 0, 0)?;
++                    }
++                    level as usize
++                }
+                 Op::IsInternal => usize::from(UrlOwner::is_internal(access, self.defaults, c.url)?),
+                 Op::IsClient => usize::from(access.process_mode().is_client),
+                 Op::CancelPending => { crate::network_owner::cancel_game_pending(access, c.engine)?; 0 }
+@@ -341,7 +372,11 @@ impl TravelOps for CoreTravelOps<'_, '_> {
                  }
                  12 => {
                      let slot = arg as i32;
@@ -3913,6 +4010,148 @@ index f8fdeadc56d0e35f21ade899e8a74c1194420629..0889c4c09df5f732a4369bc708aae2c3
  
              // rotate
              let physics = (*actor).physics;
+diff --git a/crates/hp2-engine/src/physic/walk.rs b/crates/hp2-engine/src/physic/walk.rs
+index 7a529a0c118f59b2ce055445d85d7df94b2bfb72..5bce11b26f01484781c1682c8605d17f4b0a630b 100644
+--- a/crates/hp2-engine/src/physic/walk.rs
++++ b/crates/hp2-engine/src/physic/walk.rs
+@@ -156,10 +156,44 @@ pub unsafe fn predict(
+ /// Engine calls made through `svc` can move the actor, so fields are re-read
+ /// after each call, as the C++ does.
+ pub unsafe fn phys_walking(
++    this: *mut APawn,
++    svc: &Hp2PhysicServices,
++    delta_time: f32,
++    iterations: i32,
++) -> crate::physic::PhysicsResult<()> {
++    // SAFETY: the public service contract uses the original walking policy.
++    unsafe { walk_with_profile(this, svc, delta_time, iterations, false) }
++}
++
++/// Recover friction lost when subtracting large rounded world coordinates.
++/// Only intervene if the move reached the requested endpoint and the
++/// measured velocity would undo the entire deceleration on this axis.
++fn coasting_axis(
++    start: f32,
++    end: f32,
++    dt: f32,
++    incoming: f32,
++    requested: f32,
++    measured: f32,
++) -> f32 {
++    if measured.abs() >= incoming.abs()
++        && requested.abs() < incoming.abs()
++        && end == start + requested * dt
++    {
++        requested
++    } else {
++        measured
++    }
++}
++
++/// # Safety
++/// The live pawn, zone and synchronous callback requirements of `phys_walking` apply.
++pub(crate) unsafe fn walk_with_profile(
+     this: *mut APawn,
+     svc: &Hp2PhysicServices,
+     delta_time: f32,
+     mut iterations: i32,
++    hp1: bool,
+ ) -> crate::physic::PhysicsResult<()> {
+     Ok({
+         unsafe {
+@@ -191,6 +225,7 @@ pub unsafe fn phys_walking(
+                 } else {
+                     1.0
+                 };
++            let incoming = (*actor).velocity;
+             svc.call_calc_velocity(
+                 this,
+                 accel_dir,
+@@ -203,9 +238,13 @@ pub unsafe fn phys_walking(
+             )?;
+ 
+             let mut desired_move = (*actor).velocity;
+-            if is_a(svc, this_v, CLASS_PLAYER_PAWN)?
+-                || size_sq((*zone(this)).zone_velocity) > 90000.0
+-            {
++            let player = is_a(svc, this_v, CLASS_PLAYER_PAWN)?;
++            let coasting = hp1
++                && player
++                && ground_friction > 0.0
++                && is_zero(accel)
++                && is_zero((*zone(this)).zone_velocity);
++            if player || size_sq((*zone(this)).zone_velocity) > 90000.0 {
+                 // Add effect of velocity zone. Rather than constant velocity, hacked to make sure
+                 // that velocity being clamped when walking doesn't cause the zone velocity to have
+                 // too much of an effect at fast frame rates.
+@@ -940,7 +979,25 @@ pub unsafe fn phys_walking(
+ 
+             // make velocity reflect actual move
+             if !(*actor).b_just_teleported() {
+-                (*actor).velocity = div(sub((*actor).location, (*actor).old_location), delta_time);
++                let start = (*actor).old_location;
++                let end = (*actor).location;
++                let mut measured = div(sub(end, start), delta_time);
++                // At 60 Hz the rounded displacement can repeat forever on
++                // level ground, leaving the HP1 camera locked in motion.
++                if coasting
++                    && (*actor).physics == PHYS_WALKING
++                    && start.z == end.z
++                    // BSP normals of horizontal faces can have small XY components.
++                    && is_nearly_zero(sub(ground_normal, v3(0.0, 0.0, 1.0)))
++                {
++                    measured.x = coasting_axis(
++                        start.x, end.x, delta_time, incoming.x, desired_move.x, measured.x,
++                    );
++                    measured.y = coasting_axis(
++                        start.y, end.y, delta_time, incoming.y, desired_move.y, measured.y,
++                    );
++                }
++                (*actor).velocity = measured;
+ 
+                 // Conform velocity to ground.
+                 let vel = size((*actor).velocity);
+@@ -955,3 +1012,40 @@ pub unsafe fn phys_walking(
+         }
+     })
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::coasting_axis;
++
++    #[test]
++    fn hp1_coasting_stops_at_both_signs_and_different_world_scales() {
++        let dt = 1.0_f32 / 60.0;
++        for mut position in [-9482.0_f32, 2878.0, -633.0, 5505.0] {
++            let quantum = position.next_up() - position;
++            for direction in [-1.0_f32, 1.0] {
++                let mut speed = direction * (3.0 * quantum / dt);
++                for step in 0..32 {
++                    let requested = speed - speed * dt * 8.0;
++                    let end = position + requested * dt;
++                    let measured = (end - position) / dt;
++                    if step == 0 {
++                        // Reconstruct the precision loss before applying the policy.
++                        assert_eq!(measured, speed);
++                    }
++                    let next = coasting_axis(position, end, dt, speed, requested, measured);
++                    assert!(next == 0.0 || next.abs() < speed.abs());
++                    speed = next;
++                    position = end;
++                }
++                assert_eq!(speed, 0.0);
++            }
++        }
++    }
++
++    #[test]
++    fn hp1_coasting_keeps_collisions_external_displacement_and_acceleration() {
++        assert_eq!(coasting_axis(8.0, 8.0, 0.25, 4.0, 3.0, 0.0), 0.0);
++        assert_eq!(coasting_axis(8.0, 6.0, 0.25, 4.0, 3.0, -8.0), -8.0);
++        assert_eq!(coasting_axis(8.0, 10.0, 0.25, 4.0, 8.0, 8.0), 8.0);
++    }
++}
 diff --git a/crates/hp2-engine/src/platform_owner.rs b/crates/hp2-engine/src/platform_owner.rs
 index 04caa0033513ba3451a6a8bfc63794583f118040..de3eab673e6e8a58e10e77a6d470afebe7ebd449 100644
 --- a/crates/hp2-engine/src/platform_owner.rs

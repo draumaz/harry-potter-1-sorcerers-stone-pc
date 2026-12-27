@@ -13,6 +13,8 @@ The latest X11 timeline sweep presented 240 frames per map across all
 The [Alohomora replay](#first-lock-and-timing-results) matched 16
 checkpoints over 114 simulated seconds at 30, 60 and 240 Hz. Player
 visibility after stair movement is covered at three aspect ratios.
+[Walking and aiming](#walking-and-aiming-after-key-release) matched on two
+maps across 30, 60 and 240 Hz.
 The [standalone save](#standalone-save-book) restored in a fresh process
 and entered the next lesson. The [pickup](#pickup-collision-cost) matched
 at 14 checkpoints at 30, 60 and 240 Hz. The [Wingardium lesson](#wingardium-lesson-and-puzzle)
@@ -39,7 +41,9 @@ This includes 1080p, 1440p and 4K. Some caps were missed.
 The opening replay entered Lev_Tut1 through the stock menu, saved the
 world and resumed it in a fresh process. The [climb replay](#opening-save-and-first-three-climbs)
 continued through the first patrol. The [first transition](#first-campaign-transition)
-reached Lev_Tut1b and saved to the selected slot. This is offline evidence.
+reached Lev_Tut1b and saved to the selected slot. The [Flipendo replay](#flipendo-challenge-and-broom-school)
+continued through three save books, a fall and a successful platform route.
+These are offline checks.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2157,7 +2161,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-77 of 78 data-hp1 tests have passing evidence across the recorded Linux
+79 of 80 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2187,6 +2191,7 @@ All gates retain their original acceptance levels.
 | `hp1_extended_smoke` | Passed |
 | `hp1_first_travel` | Passed |
 | `hp1_flight` | Passed |
+| `hp1_flipendo` | Passed through the third book. The first extended run failed at the exit. The corrected final segment passed separately from that save. |
 | `hp1_frame_independence` | Passed |
 | `hp1_full_layout` | Failed |
 | `hp1_gameplay_timing` | Passed |
@@ -2215,6 +2220,7 @@ All gates retain their original acceptance levels.
 | `hp1_match_aspect` | Passed |
 | `hp1_match_outcome` | Passed |
 | `hp1_match_timing` | Passed |
+| `hp1_release_aim` | Passed |
 | `hp1_render_rng` | Passed |
 | `hp1_rust_package_audit` | Passed |
 | `hp1_save_isolation` | Passed |
@@ -5348,6 +5354,428 @@ saved at savepoint0. A fourth process (bridgecast3) loaded the updated
 slot and hit both door switches. These two probes use the local opening
 from open2 and are outside the hp1_first_travel verdict.
 
+## Walking and aiming after key release
+
+Linux x86_64, Rust 1.99.1, Release with hp1-reference, local US data-hp1.
+The public HP2 walking service, accelerated movement, slopes, moving
+zones, collision results and the 60 Hz simulation step must keep their
+existing behavior. The HP1 player must come to rest before aiming.
+
+In Lev_Tut1b the player kept moving at the secret switches. At Y near
+-9482, friction reduced -0.17578124 to -0.15234374. Subtracting two rounded
+world positions recovered -0.17578124 every frame. The moving camera
+blocked the upward correction. A manual reload cleared the drift. The
+fix in crates/hp2-engine/src/actor_physics_owner.rs and
+crates/hp2-engine/src/physic/walk.rs keeps the intended axis speed only
+when friction would otherwise be lost entirely and the endpoint exactly
+matches the requested move. This applies to a coasting HP1 player on
+level ground. Tests/Hp1Campaign.py and Build/CMake/HP2Targets.cmake
+add a two-map replay and a data-free numerical contract. This file,
+Docs/OPERATIONS.md, Docs/BEHAVIOR_MATRIX.md and Build/feature-gates.json
+record evidence without promotion.
+
+The following commands use existing trees. Logs are under each tree's
+Testing/HP2/plan-baseline/Artifacts. Exact per-invocation redirections,
+scratch builds, player probes and the ledger of private inputs through
+bridgecast6 are in out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/campaign-5-probes.txt.
+The entries describe successive revisions and are not one batch to run
+on the final tree. Each test's flight records and captures are under
+Testing/HP2/<name>/Artifacts in the corresponding tree.
+
+```sh
+set -e
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+b=out/hp1-managed
+cmake -S . -B "$b"
+for t in hp1_courtyard hp1_climb; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+b=out/linux-x64
+cmake -S . -B "$b"
+for t in engine_physic_dispatch_contracts engine_physic_walk_contracts; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+b=out/hp1-managed
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_release_aim$'
+```
+
+On fde2fdfd, hp1_courtyard and hp1_climb passed in 323.61 and 294.29 s.
+The shared dispatch and walking contracts passed three and two cases
+respectively. The new hp1_release_aim failed first after 8.08 s at step
+506 on Lev_Tut3. Velocity was [45, 180, 0] in units of 1/1024.
+
+```sh
+b=out/hp1-managed
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player
+sha256sum "$b/hp1-reference/release/hp2_game_rust"
+b=out/linux-x64
+cmake -S . -B "$b"
+for t in engine_physic_dispatch_contracts engine_physic_walk_contracts engine_hp1_coasting_contracts; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+b=out/hp1-managed
+cmake -S . -B "$b"
+for t in hp1_release_aim hp1_tutorial hp1_pawn_visibility hp1_frame_independence; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+On 2b5756d7 the Rust contracts passed seven cases. hp1_release_aim
+passed the first map and failed at step 196 in Lev3_DungeonB in 13.71 s.
+Velocity was [-90, 11, 0]. The floor normal had X near 6.08e-8. The
+revised test for a level floor uses the existing vector tolerance and
+still requires unchanged height. After rebuilding with the same commands,
+e8518c71715811a8be8811483a0d6853308cd175651a8e4399f62d7b624cef7a
+passed all seven Rust cases and the four HP1 tests in 61.48, 92.48,
+27.76 and 23.35 s. Fourteen actor, animation, audio and camera samples
+matched across 30, 60 and 240 Hz. See walk-before.log, walk-after.log,
+walk-normal.log and release-{before,after,normal}-control.log. The
+offscreen replays measure simulation agreement. Display rates require a live run.
+
+```sh
+b=out/hp1-campaign
+cmake -S . -B "$b"
+for t in hp1_first_travel hp1_courtyard; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+hp1_first_travel failed in 530.24 s at 16412 on e8518c71. The loop
+stopped before the courtyard test. The corrected walk changed yaw by
+eight units before the jump. The player landed directly on the ledge
+instead of entering FallingMount. The later checkpoints still reached
+Lev_Tut1b. See coast-journey-control.log and hp1_first_travel/Artifacts/
+startup-ju7a8j78. A shorter replay (ledge1) moved the third jump on
+that stretch four steps earlier, confirmed FallingMount at 16412 and
+kept the six physical bean counts through 16864. Tests/Hp1Campaign.py
+uses that input with all original assertions and sample times intact.
+The full route needs a fresh run after the menu load correction below.
+
+## Menu reload and challenge inventory
+
+The slot page, console OPEN and LOADGAME must keep the same inventory for
+the same HP1 world. No HP2 repair, fallback or change to the save format
+is allowed. Tests used the US data on Linux x86_64 with the experimental
+interpreter and offline audio.
+
+After bridgecast4 the first book had two stars. A fresh load through
+FESlotPage and a manual save to a different slot (starmenu1) had zero.
+OPEN by filename reproduced that result, while LOADGAME 0 kept both
+(starf9b). The earlier starf9a probe requested the command during title
+initialization and did not save. The staropen diagnostic expected two
+extra frames and saw six. Its world was used only to compare the counter.
+No failure was counted as a test pass.
+
+The menu opens saveN.usa directly, without the load flag used by the
+slot command. Player login could then apply stale travel data. The new
+branch in crates/hp2-engine/src/game_travel_owner.rs recognizes the
+bare HP1 save name, validates the slot, adds the existing load option,
+omits travel inventory and restores the saved level URL after success.
+Normal local maps and HP2 keep the old route. Core checks the actual
+package against the profile's save root as before.
+
+The diagnostic build slot_url kept both stars on the same menu input.
+In the original challenge replay (bridgecast5), the next book recorded
+two beans, **one** star and five points. On the revised managed build
+(bridgecast6) both the saved player and sidecar recorded two beans,
+**three** stars and five points. The nine spell targets and both double
+pushes matched the route. All metadata comparisons stayed local.
+
+```sh
+set -e
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+b=out/hp1-managed
+cmake --build "$b" --target hp1_reference_player
+sha256sum "$b/hp1-reference/release/hp2_game_rust"
+b=out/linux-x64
+cmake -S . -B "$b"
+for t in save_slot_recovery_contracts load_map_clock_contracts content_saved_package_admission_contracts save_completion_contracts actor_save_game_exists; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done
+b=out/hp1-managed
+cmake -S . -B "$b"
+for t in hp1_save_isolation hp1_save_roundtrip hp1_new_game hp1_courtyard hp1_climb; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+The managed reference executable was
+b28c588165a8b403e147d0c4a2427a9c4db1f3ec5ed015d8d65f311f450c8734.
+The five shared data-none tests passed in 25.87, 0.29, 0.20, 0.42
+and 127.18 s. hp1_save_isolation, hp1_save_roundtrip and hp1_new_game
+passed in 11.38, 27.60 and 253.65 s. hp1_courtyard failed in 177.49 s.
+The loop stopped there. hp1_climb subsequently passed on its own in
+304.64 s. See menu-load.log in the linux-x64 plan-baseline artifacts,
+menu-load-build.log, menu-load-control.log and climb-movement-control.log
+in the managed plan-baseline artifacts. Probe commands are in
+campaign-5-probes.txt as described above. The HP2 retail profile and
+Windows-origin snapshots remain unqualified.
+
+## Campaign replay after the walking change
+
+Tests/Hp1Campaign.py retains the grabs, both lesson verdicts, the first
+transition and the slot 0 metadata checks. Build/CMake/HP2Targets.cmake
+registers hp1_flipendo, which uses the new Tests/Hp1Flipendo.py. The
+following command loop was used on the b28c5881 player for each of the
+input and observation changes. Logs are in the campaign tree under
+Testing/HP2/plan-baseline/Artifacts.
+
+```sh
+set -e
+b=out/hp1-campaign
+cmake -S . -B "$b"
+for t in hp1_first_travel hp1_flipendo; do
+  env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+* menu-first-control.log, startup-t5ij3n_i. The earlier jump satisfied
+  the original ledge assertions. hp1_first_travel failed in 545.92 s.
+  At step 41383 the second verdict was still playing. The offline audio
+  traces show the lengths of the voice clips can differ. The expected
+  grade, next map and save were present later in the run.
+* manual-grade-control.log, startup-71u4zvt9. The second attempt now
+  stops halfway through the gesture. The two grades stayed correct and
+  incorrect and the player returned to the cutscene at 41383. The test
+  failed after 553.70 s looking up the previous pawn at 42123. The next
+  level's pawn was already animating. The revised checks require the
+  three remaining physical beans and removal of the lesson trigger
+  in the original level at 41383. At 42123 they require the new map,
+  its eleven beans, waiting barrel and arrival animation. Both later
+  player control checks remain. Both runs stopped before hp1_flipendo.
+
+* arrival-state-control.log, hp1_first_travel/Artifacts/startup-p_odrf9u
+  and startup-4wpy13wh. The corrected observations passed in 555.46 s.
+  The second process checked 45,013 steps from the occupied slot through
+  both spell grades and the new level's autosave. The run checked eleven
+  beans in the new world and the return to player control.
+
+## Restoring the second book after the walking change
+
+The Lev_Tut3 sequence must still open the gate, take the star, write
+the next checkpoint and descend the stairs from that checkpoint. This
+is a standalone route with slot 99. The first transition above uses the
+stock menu and slot 0. Tests/Hp1Campaign.py changes the approach,
+jump and turn inputs while retaining the switch, gate, inventory,
+checkpoint lifetime, location and player state assertions.
+
+The first hp1_courtyard failure in menu-load-control.log (177.49 s)
+produced 13,730 of 13,731 expected draws in Lev_Tut3-kvhgd9z0. A
+collision interrupted the approach and the second save did not fire.
+On Linux x86_64 with US data-hp1, offline audio and b28c5881,
+each input revision below used the same command.
+
+```sh
+b=out/hp1-managed
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_challenge_save$'
+```
+
+* gnome-jump-control.log, Lev_Tut3-ez6ig245. Failed at step 13200
+  in 181.03 s. The star was still in the pickup state and the book
+  was reached late.
+* gnome-attack-control.log, Lev_Tut3-6z3nhu04. Moving ahead earlier
+  restored both pickup deadlines. The run failed in 193.98 s when
+  the reloaded player stopped by a pillar at Y near -8497.
+* stairs-heading-control.log, Lev_Tut3-nyhuqq5z, Lev_Tut3-1cfqmthe
+  and Lev_Tut3-mjlrilhi. Turning right for one more step on reload
+  cleared the pillar. The three processes passed in 199.90 s.
+
+The logs are under Testing/HP2/plan-baseline/Artifacts in the managed
+tree. The process directories are under Testing/HP2/hp1_challenge_save/Artifacts,
+except for the first failure under Testing/HP2/hp1_courtyard/Artifacts.
+The third book and platform require their own checks.
+
+## Shared checks for slot loading and movement
+
+The HP1 walking and menu save fixes must retain shared physics, slot
+validation, input release and the compiled HP2 script policy. This
+Linux x86_64 check used the linux-x64 preset, Rust 1.99.1 and
+data-none. The owners are crates/hp2-engine/src/actor_physics_owner.rs,
+crates/hp2-engine/src/physic/walk.rs and
+crates/hp2-engine/src/game_travel_owner.rs. Build/CMake/HP2Targets.cmake
+registers the coasting test.
+
+```sh
+set -e
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/port-walking-configure.log" 2>&1 || { tail -24 "$d/port-walking-configure.log";exit 1; }
+tail -3 "$d/port-walking-configure.log"
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in engine_physic_dispatch_contracts engine_physic_walk_contracts engine_hp1_coasting_contracts save_slot_recovery_contracts load_map_clock_contracts content_saved_package_admission_contracts save_completion_contracts content_save_profile_contracts paths_bootstrap_contracts input_release_all game_script_mode_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/port-walking.log"
+```
+
+All eleven named selections passed. In command order the elapsed times
+were 16.35, 1.08, 15.15, 0.51, 0.33, 0.21, 0.39, 0.19, 1.25, 0.33 and
+608.94 seconds. See port-walking.log and port-walking-configure.log in
+the linux-x64 plan-baseline artifacts. These targeted checks leave the
+previous full-suite failures and missing HP2 retail data unresolved.
+
+## Flipendo challenge and broom school
+
+The original menu must keep a single slot through the lesson, challenge
+and level changes. A fall must recover the last book without a second
+menu selection. Tests/Hp1Flipendo.py uses the controls and opening from
+Tests/Hp1Campaign.py and the existing Tests/Hp1Menu.py harness. No
+prebuilt save, game content, debug travel or level select is needed.
+Build/CMake/HP2Targets.cmake adds the experimental data-hp1 CTest.
+Docs/OPERATIONS.md, Docs/BEHAVIOR_MATRIX.md and Build/feature-gates.json
+record the extent of the checks.
+
+On Linux x86_64, Release b28c5881, US retail data-hp1, reference
+interpreter and offline mixer, hp1_flipendo passed through the third
+book in 1136.46 s. This was the second command in the
+[updated opening](#campaign-replay-after-the-walking-change) loop.
+See out/hp1-campaign/Testing/HP2/plan-baseline/Artifacts/arrival-state-control.log
+and the following directories under Testing/HP2/hp1_flipendo/Artifacts
+in the same build tree. The first version of this test comprised six
+processes and 102,070 replay frames, excluding progress draws.
+
+| Process | Frames | Checked result |
+| --- | ---: | --- |
+| startup-v1z9qijk | 1,950 | Original new game and slot 0 |
+| startup-9yz_ntmb | 45,013 | Tutorial, trade, spell grades and travel |
+| startup-4ummh7vn | 16,405 | Two barrel pushes, two switches, bridge rotation and first book with one bean, two stars and five points |
+| startup-3t6w9st6 | 13,838 | Gate, secret star, both blocks pushed twice, second book with two beans, three stars and five points |
+| startup-onalhclh | 9,113 | Death at 8192, automatic restore by 8470, both slot files unchanged and the unbanked fourth star available again |
+| startup-4o38uwek | 15,751 | Seven switch hits, nine jumps, six platform rides and third book with two beans, four stars and five points |
+
+The private bridgecast8 diagnostic expected 9115 draws. Reloading after
+death added four more. The named test checks exactly 9119 draws, one
+slot selection, two map loads, two pawn possessions and no save.
+The platform route starts from the same second book. It checks
+contact with each mover, its direction and displacement, airborne
+samples, the fourth star and the new slot contents.
+
+The follow-up adds the three gnome targets, both opening doors, a fifth
+star, story sequence and transfer to Lev_Tut2. The map has eight star
+actors. This route leaves three behind. The first travel probe swing15
+expected 9162 draws and recorded 9164. In swing16 the longer run
+recorded exactly 14,044 draws for 14,041 frames. Loading the same third
+book in startup-4ouqhpjr then passed the new segment's assertions over
+10,600 frames and 10,603 draws. The saved metadata has one bean, zero
+challenge stars, ten points and the new map. The referee entered
+GameTrial and the first two hoops advanced in order. These segment
+probes are separate from the six-process CTest above.
+
+## Profile and aiming checks on the campaign build
+
+The US manifest and the existing machine-local loader audit must still
+match, and the b28c5881 player must reject unrelated roots and slots.
+The separate out/hp1-courtyard tree uses the managed Release executable
+and the same data-hp1 root. Copying the earlier local audit into a new
+build tree kept its bytes unchanged. No source or golden refresh.
+
+```sh
+set -eo pipefail
+b=out/hp1-courtyard
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+mkdir -p "$d"
+cmake --preset linux-x64 -B "$b" -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-managed/hp1-reference/release/hp2_game_rust" > "$d/profile.log" 2>&1 || { tail -21 "$d/profile.log"; exit 1; }
+grep -E '^HP1_(REFERENCE|TEST|BUILD)' "$b/CMakeCache.txt"
+ctest --test-dir "$b" --no-tests=error -N -R '^hp1_courtyard$'
+set -e
+b=out/hp1-courtyard
+mkdir -p "$b/goldens"
+test ! -e "$b/goldens/hp1-package-audit.json"
+cp out/hp1-managed/goldens/hp1-package-audit.json "$b/goldens/"
+cmp out/hp1-managed/goldens/hp1-package-audit.json "$b/goldens/hp1-package-audit.json"
+set -e
+b=out/hp1-courtyard
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export b d CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+setsid --wait bash -c '
+set -e
+for t in hp1_package_manifest hp1_loader_manifest hp1_data_admission hp1_save_isolation hp1_release_aim; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$" || { echo "$t failed"; exit 1; }
+done
+echo "Finished profile-walk"' >"$d/profile-walk-control.log" 2>&1 || { tail -36 "$d/profile-walk-control.log"|cut -c1-340; exit 1; }
+grep "Passed\|Failed" "$d/profile-walk-control.log"
+```
+
+On Linux x86_64 these five selections passed in 0.65, 6.06, 0.61,
+11.81 and 66.61 s respectively. See profile.log and
+profile-walk-control.log under out/hp1-courtyard/Testing/HP2/plan-baseline/Artifacts.
+The extra GPU, live audio and refresh options were off in this tree.
+
+## Continuing from the campaign save
+
+The seventh process of hp1_flipendo must reload the campaign's third
+book and advance the same slot through the exit. A shorter diagnostic
+starting at the challenge does not establish this. The two full runs
+that reached the third book produced byte-identical save files
+(SHA-256 prefix fe7b9341fb8d). The earlier bridgecast10 probe used a
+different world from an earlier version of the first lesson.
+
+On Linux x86_64 with US data-hp1, Release b28c5881, interpreter, 60 Hz,
+640×480 offscreen and offline audio, the first seven-process CTest
+failed after 1132.63 seconds. The second cast hit Target1. Only two
+gnomes were stunned. The doors stayed shut and the run recorded
+10,601 draws instead of 10,603. See broom-arrival-control.log in
+out/hp1-managed/Testing/HP2/plan-baseline/Artifacts and
+hp1_flipendo/Artifacts/startup-p9g1_cfc in the same test tree.
+
+The fix in Tests/Hp1Flipendo.py changes the player's turn, pitch and
+release timing during the second cast. It keeps all three target
+identities, three stun checks, intermediate and final door angles,
+fifth star pickup, cutscene states, map change and hoop checks.
+Running the segment from the actual startup-q5s56lmp checkpoint
+passed in hp1_campaign/Artifacts/startup-lbbe6q09. The game reported
+10,603 draws and one save to slot 0. The remaining challenge stars
+do not carry into the flight lesson. No extra engine changes were
+needed for this route.
+
+```sh
+set -e
+b=out/hp1-managed
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_flipendo$'
+```
+
+Private commands and input diagnostics through ring13, including the
+per-revision log paths for this test, are in
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/campaign-6-probes.txt.
+The logs refer to successive revisions. The trial routes and local
+saves are diagnostic inputs only. An existing diagnostic named
+pilot.py ran a separate 1,800-step Quidditch probe during flight
+investigation. It supplied no broom lesson evidence.
+
+## Courtyard after the walking change
+
+The standalone Lev_Tut3 route must still unlock both grates, put the two
+blocks on their plates, survive two gnome attacks after collecting the
+star and load the third book. The fourth process must open the courtyard,
+jump onto a moving platform, ride it and jump off to collect the next
+star. Tests/Hp1Campaign.py adjusts the controls for the stop after key
+release. An extra click had released the first block early. The second
+approach now avoids an encounter during the lift. The return path draws
+out the gnome twice. Both attacks, hits, pickups by the gnome and the
+player's recovery between them are checked. The plate, door, platform,
+inventory and save checks keep the same tolerances.
+
+```sh
+set -e
+b=out/hp1-courtyard
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_courtyard$'
+```
+
+hp1_courtyard passed in 346.12 seconds on Linux x86_64 with the same
+US retail data-hp1, Release b28c5881, offline mixer and 60 Hz replay.
+See courtyard-route-control.log in the build's
+Testing/HP2/plan-baseline/Artifacts and the Lev_Tut3 directories in
+Testing/HP2/hp1_courtyard/Artifacts. The four suffixes are j8yljdj8,
+tb5b68sh, 8btqw9om and jqzjys8w. Offscreen draw counts were 10,601,
+13,731, 11,856 and 3,905. The third process observed separate hits at
+8978 and 10182 and consumed the book by 11085. The saved world used
+slot 99. It is independent of the slot 0 campaign test.
+
 ## Changed files
 
 ```text
@@ -5368,6 +5796,7 @@ Tests/Hp1Campaign.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
+Tests/Hp1Flipendo.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Systems.py
@@ -5441,6 +5870,7 @@ crates/hp2-engine/src/particle_fx_owner.rs
 crates/hp2-engine/src/particle_fx_owner/preview.rs
 crates/hp2-engine/src/particle_list_owner.rs
 crates/hp2-engine/src/physic/dispatch.rs
+crates/hp2-engine/src/physic/walk.rs
 crates/hp2-engine/src/platform_owner.rs
 crates/hp2-engine/src/render_actor_dynamic_owner.rs
 crates/hp2-engine/src/render_actor_lod_provider.rs

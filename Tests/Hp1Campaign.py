@@ -484,10 +484,12 @@ def advance_challenge(binary, root):
     # Only the first restore uses an extra key binding.
     initial = write_checkpoint(binary, root)
     actions, drag = wingardium_route()
+    # Cast short of the bookcase and turn as soon as control returns.
+    # Keep moving toward the star through the gnome attacks.
     crossing = ("idle 1005\nhold Right 56\nidle 15\nhold Up 190\nhold Right 5\n"
-                "hold Up 338\nidle 30\nhold Right 42\nidle 22\nhold Up 226\nidle 6\n"
-                "axis MouseY -20\nidle 2\nhold LeftMouse 64\nidle 331\n"
-                "hold Right 49\nidle 12\nhold Up 60\nhold Left 5\nhold Up 355\nidle 1000\n")
+                "hold Up 338\nidle 30\nhold Right 42\nidle 22\nhold Up 216\nidle 6\n"
+                "axis MouseY -20\nidle 2\nhold LeftMouse 64\nidle 323\n"
+                "hold Right 43\nidle 2\nhold Up 420\nidle 1000\n")
     script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Up 136\n"
               + actions + crossing)
     steps = [10760, 11560, 12425, 12600, 12650, 12700, 12750, 12800, 12900, 12950,
@@ -496,7 +498,7 @@ def advance_challenge(binary, root):
                      checkpoints=steps, size=(640, 480), render_rate=60,
                      capture=(10760, 11560, 12600, 12700, 12800, 13200, 13350),
                      bindings=("F9=LOADGAME 99",), slot_files=initial, advance_slot=99,
-                     progress_frames=6, drag=drag, timeout=1200)
+                     progress_frames=6, drag=drag, held_keys={13011: {"Ctrl"}, 13025: set()}, timeout=1200)
     targets = [t for t in re.findall(r"^The Target is (\S+)", text, re.M) if t != "None"]
     if (targets != ["Save99.WingardiumBlock3", "Save99.spellTrigger12"]
             or text.count("SavePointStuff: Save to slot:99") != 1
@@ -529,7 +531,7 @@ def advance_challenge(binary, root):
 def challenge_save(binary, root):
     files = advance_challenge(binary, root)
     steps = [195, 270, 370, 445, 545, 620]
-    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Right 44\n"
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Right 45\n"
               "idle 22\nhold Up 314\nidle 180\n")
     work, text = run(binary, root, "Lev_Tut3", script, 706, audio=True, size=(640, 480),
                      bindings=("F9=LOADGAME 99",), slot_files=files, progress_frames=5,
@@ -555,30 +557,31 @@ def third_book(binary, root):
     initial = advance_challenge(binary, root)
     # Move both grates, hit the switches behind them, and lower the two
     # pedestals. This is one input stream, including the hits on the exit path.
-    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\n"
-              "hold Right 45\nidle 22\nhold Up 315\nidle 16\nhold Right 3\nhold Up 112\nidle 25\n"
-              "hold Right 16\nidle 14\nhold LeftMouse 61\nidle 260\nhold Right 3\nidle 10\nhold Up 22\n"
-              "idle 25\naxis MouseY 3\nidle 23\nhold LeftMouse 68\nidle 590\nhold Right 82\nidle 17\n"
-              "hold Up 24\nidle 20\nhold Right 42\nidle 16\nhold Up 46\nidle 23\nhold Right 1\nidle 26\n"
-              "hold LeftMouse 60\nidle 235\nhold Left 5\nidle 23\nhold LeftMouse 62\nidle 533\n"
-              "hold LeftMouse 63\nidle 510\nhold Left 37\nidle 18\nhold Up 87\nidle 25\nhold Left 77\n"
-              "idle 50\nhold LeftMouse 52\nidle 128\naxis MouseY -2\nidle 14\nhold LeftMouse 192\n"
-              "idle 222\nhold Down 85\nidle 30\nhold Left 187\nidle 80\npress LeftMouse\nidle 545\n"
-              "hold Right 73\nidle 19\nhold Left 21\nidle 15\nhold Up 148\nidle 25\nhold Right 28\n"
-              "idle 15\nhold Up 121\nidle 35\nhold Right 79\nidle 25\naxis MouseY -5\nidle 23\n"
-              "hold LeftMouse 169\nidle 386\nhold Left 33\nidle 15\nhold Up 209\nidle 30\n"
-              "hold Right 61\nidle 24\naxis MouseY -6\nidle 32\nhold LeftMouse 189\nidle 232\n"
-              "hold Down 84\nidle 30\nhold Right 181\nidle 74\npress LeftMouse\nidle 440\nhold Left 49\n"
-              "idle 17\nhold Up 471\nidle 41\nhold Right 8\nidle 24\nhold Up 114\nidle 39\n"
-              "hold Right 43\nidle 16\nhold Up 86\nidle 22\nhold Left 43\nidle 17\nhold Up 156\n"
-              "idle 32\nhold Left 16\nidle 16\nhold Up 55\nidle 312\n"
-              "idle 200\n")
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Right 46\nidle 22\nhold Up 315\n"
+              "idle 16\nhold Right 3\nhold Up 112\nidle 25\nhold Right 16\nidle 14\nhold LeftMouse 61\n"
+              "idle 260\nhold Right 3\nidle 10\nhold Up 22\nidle 25\naxis MouseY 3\nidle 23\n"
+              "hold LeftMouse 68\nidle 590\nhold Right 82\nidle 17\nhold Up 24\nidle 20\n"
+              "hold Right 42\nidle 16\nhold Up 46\nidle 23\nhold Right 1\nidle 26\nhold LeftMouse 60\n"
+              "idle 235\nhold Left 5\nidle 23\nhold LeftMouse 62\nidle 533\nhold LeftMouse 63\n"
+              "idle 510\nhold Left 37\nidle 18\nhold Up 87\nidle 25\nhold Left 77\nidle 50\n"
+              "hold LeftMouse 52\nidle 558\nhold Down 85\nidle 30\nhold Left 187\nidle 80\n"
+              "press LeftMouse\nidle 545\nhold Right 73\nidle 19\nhold Left 21\nidle 15\nhold Up 148\n"
+              "idle 25\nhold Right 28\nidle 15\nhold Up 121\nidle 35\nhold Right 51\nidle 53\n"
+              "axis MouseY -5\nidle 23\nhold LeftMouse 169\nidle 168\nhold Left 5\nidle 31\n"
+              "hold Up 149\nidle 8\nhold Left 45\nidle 6\nhold Up 43\nidle 6\nhold Right 95\nidle 6\n"
+              "axis MouseY -6\nidle 106\nhold LeftMouse 189\nidle 352\nhold Down 84\nidle 30\n"
+              "hold Right 181\nidle 74\npress LeftMouse\nidle 366\nhold Left 48\nidle 12\nhold Up 500\n"
+              "idle 600\nhold Down 238\nidle 783\nhold Up 213\nidle 40\nhold Right 7\nidle 20\n"
+              "hold Up 67\nidle 40\nhold Right 43\nidle 20\nhold Up 69\nidle 30\nhold Left 43\n"
+              "idle 30\nhold Up 114\nidle 929\n")
     steps = [234, 975, 1545, 2628, 3369, 4167, 4851, 5022, 5136, 7416, 7815,
-             7986, 8043, 8784, 8841, 9170, 9297, 9525, 9600, 9987]
-    work, text = run(binary, root, "Lev_Tut3", script, 9988, audio=True, size=(640, 480),
+             7986, 8043, 8677, 8720, 8784, 8841, 8978, 9170, 9297, 9525, 9600,
+             9987, 10182, 10225, 10430, 10990, 11042, 11085, 11128, 11849]
+    work, text = run(binary, root, "Lev_Tut3", script, 11850, audio=True, size=(640, 480),
                      render_rate=60, bindings=("F9=LOADGAME 99",), slot_files=initial,
                      advance_slot=99, progress_frames=6, checkpoints=steps, timeout=1200,
-                     capture=(1545, 3369, 4851, 5136, 7815, 8043, 8784, 9170, 9600))
+                     capture=(1545, 3369, 4851, 5136, 7815, 8043, 8677, 8784, 8978, 9170,
+                              9600, 9987, 10182, 10430, 11085))
     targets = [t for t in re.findall(r"^The Target is (\S+)", text, re.M) if t != "None"]
     expected = ("GridMover1", "spellTrigger20", "GridMover0", "GridMover0", "spellTrigger6",
                 "WingardiumBlock13", "Target6", "WingardiumBlock10")
@@ -613,11 +616,17 @@ def third_book(binary, root):
                 or (step == 7986 and not 432 < height < 624)
                 or (step >= 8043 and height != 624)):
             raise RuntimeError(f"Incorrect exit at {step} in {work}")
-        if (("Save99.Star3" in actors) != (step < 8841)
-                or ("Save99.savepoint9" in actors) != (step < 9600)):
+        if (("Save99.Star3" in actors) != (step < 8720)
+                or ("Save99.savepoint9" in actors) != (step < 11085)):
             raise RuntimeError(f"Incorrect star or book at {step} in {work}")
-        if step in (9170, 9297) and actors["Save99.Harry1"]["state"] != "hit":
-            raise RuntimeError(f"Missing gnome collision at {step} in {work}")
+        # Let the first pursuit end, then double back for a second encounter.
+        if step in (8841, 8978, 9170, 9297, 9987, 10182, 10225, 10430):
+            hit = step in (8978, 10182, 10225)
+            chasing = step in (8841, 9987)
+            gnome = "PickupBeans" if hit else "attackHarry" if chasing else "FindHide"
+            if (actors["Save99.Harry1"]["state"] != ("hit" if hit else "PlayerWalking")
+                    or actors["Save99.tut1gnome3"]["state"] != gnome):
+                raise RuntimeError(f"Unexpected gnome encounter at {step} in {work}")
     slot = check_world_save(work, 99)
     info = slot.with_name("GameSaveInfo99")
     if info.read_bytes() != struct.pack("<4i", 0, 2, 55, -1) + b"\x09Lev_Tut3\0":
@@ -630,11 +639,11 @@ def courtyard(binary, root):
     # Load the third book in a fourth process. The player has to lift
     # another block, jump on a moving platform, ride it, and jump off.
     script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\n"
-              "hold Right 59\nidle 15\nhold Up 152\nidle 20\nhold Right 62\nidle 241\nhold Right 39\n"
+              "hold Right 57\nidle 17\nhold Up 152\nidle 20\nhold Right 62\nidle 241\nhold Right 39\n"
               "idle 20\naxis MouseY -15\nidle 25\nhold LeftMouse 186\nidle 238\nhold Down 44\nidle 20\n"
-              "hold Left 141\nidle 75\nhold Up 32\nidle 65\npress LeftMouse\nidle 384\nhold Right 69\n"
-              "idle 20\nhold Up 101\nidle 20\nhold Left 31\nidle 18\nhold Up 93\nidle 12\n"
-              "hold Right 36\nidle 614\nhold Up 67\nidle 402\nhold Up 140\nidle 285\n"
+              "hold Left 143\nidle 73\nhold Up 32\nidle 65\npress LeftMouse\nidle 384\nhold Right 71\n"
+              "idle 18\nhold Up 101\nidle 20\nhold Left 31\nidle 18\nhold Up 97\nidle 8\n"
+              "hold Right 36\nidle 616\nhold Up 65\nidle 402\nhold Up 140\nidle 285\n"
               "idle 200\n")
     keys = {3053: {"Ctrl"}, 3067: set(), 3529: {"Ctrl"}, 3543: set()}
     steps = [204, 1184, 1716, 1828, 1912, 3032, 3088, 3130, 3256, 3368, 3455,
@@ -761,7 +770,7 @@ def school_route():
                  "hold Up 331\nidle 2245\nhold Left 18\nidle 15\nhold Up 154\nidle 28\n"
                  "hold Right 43\nidle 20\nhold Up 164\nidle 1492\nidle 6\n")
     jumps = [(15321, 15333), (15549, 15561), (16159, 16182), (16254, 16276),
-             (16350, 16372), (19952, 19966), (20918, 20931), (22169, 22185), (28962, 28991)]
+             (16346, 16368), (19952, 19966), (20918, 20931), (22169, 22185), (28962, 28991)]
     keys = {start: {"Ctrl"} for start, _ in jumps}
     keys.update({end: set() for _, end in jumps})
     # Take one passing round, then exercise the lower grade exit.
@@ -769,10 +778,13 @@ def school_route():
                             (312, 400), (328, 485), (392, 548), (501, 587), (602, 579),
                             (696, 529), (714, 437), (710, 350), (635, 294), (531, 290),
                             (476, 326), (448, 391), (468, 430)])
-    trace = f"hold LeftMouse {len(stroke) + 1}\n"
-    lesson = trace + "idle 1275\n" + trace + "idle 4800\n"
+    # Release the second attempt midway. This keeps the lower grade explicit
+    # and leaves room for the different lengths of the voiced verdict.
+    partial = stroke[:len(stroke) // 2]
+    lesson = (f"hold LeftMouse {len(stroke) + 1}\nidle 1275\n"
+              f"hold LeftMouse {len(partial) + 1}\nidle {4800 + len(stroke) - len(partial)}\n")
     script = select_first_slot() + climb_route() + ledges + beans + trade + classroom + lesson
-    return script, keys, stroke * 2
+    return script, keys, stroke + partial
 
 
 def first_travel(binary, root):
@@ -780,7 +792,8 @@ def first_travel(binary, root):
     script, keys, drag = school_route()
     # Count the physical beans only. The HUD also creates a BeansHudItem.
     beans = {2250: 29, 15216: 23, 15722: 21, 16182: 19, 16412: 17, 16864: 16,
-             20024: 11, 20524: 9, 21706: 7, 22894: 3, 27224: 3, 42123: 3}
+             20024: 11, 20524: 9, 21706: 7, 22894: 3, 27224: 3, 41383: 3,
+             42123: 11, 43103: 11, 44293: 11}
     cards = {25844: ("CutIdleing", "Wait", 3136),
              26644: ("PickingUpWizardCard", "Rising", 3008),
              27224: ("PlayerWalking", None, 3008)}
@@ -808,19 +821,20 @@ def first_travel(binary, root):
     for point in checkpoints(work, steps):
         step = point["tick"]
         actors = {a["id"]: a for a in point["actors"]["value"]}
-        if step >= 43103:
-            player = actors["Lev_Tut1b.Harry0"]
-            if (player["state"] != "PlayerWalking"
-                    or actors["Lev_Tut1b.flipbarrel1"]["state"] != "waitforspell"
-                    or abs(player["location"][2] - 796 * 1024) > 1024):
-                raise RuntimeError(f"Missing challenge arrival at {step} in {work}")
-            continue
-        player = actors["save0.Harry0"]
         if step in beans:
             count = sum(a["class"].startswith("HProps.") and a["class"].endswith("Bean")
                         for a in actors.values())
             if count != beans[step]:
                 raise RuntimeError(f"Found {count} beans at {step} in {work}")
+        if step >= 42123:
+            player = actors["Lev_Tut1b.Harry0"]
+            expected = "CutAnimating" if step == 42123 else "PlayerWalking"
+            if (player["state"] != expected
+                    or actors["Lev_Tut1b.flipbarrel1"]["state"] != "waitforspell"
+                    or abs(player["location"][2] - 796 * 1024) > 1024):
+                raise RuntimeError(f"Missing challenge arrival at {step} in {work}")
+            continue
+        player = actors["save0.Harry0"]
         if step in (15354, 16182, 29104):
             height = {15354: 406, 16182: 404, 29104: 703}[step]
             if abs(player["location"][2] - height * 1024) > 1024:
@@ -838,13 +852,54 @@ def first_travel(binary, root):
         if step in lesson and (player["state"] != "SpellLearning"
                                or actors["save0.SpellLearnTrigger0"]["state"] != lesson[step]):
             raise RuntimeError(f"Unexpected Flipendo lesson state at {step} in {work}")
-        if step == 41383 and player["state"] != "CutIdleing":
+        if step == 41383 and (player["state"] != "CutIdleing" or "save0.SpellLearnTrigger0" in actors):
             raise RuntimeError(f"Did not leave the lesson in {work}")
     slot = check_world_save(work)
     info = slot.with_name("GameSaveInfo0")
     if info.read_bytes() != struct.pack("<4i", 1, 0, 5, -1) + b"\x0aLEV_TUT1B\0":
         raise RuntimeError(f"Unexpected challenge autosave metadata in {work}")
     return {p.name: p.read_bytes() for p in (slot, info)}
+
+
+def release_aim(binary, root):
+    # A small residual walking speed kept the moving camera locked after
+    # key release. Check two headings far from the world origin.
+    def replay(rate):
+        result = {}
+        samples = (("Lev_Tut3", "Harry1", 330, 70), ("Lev3_DungeonB", "harry0", 60, 30))
+        for level, pawn, wait, duration in samples:
+            release = wait + duration
+            steps = [wait - 10, release - 8, release + 6, release + 106,
+                     release + 170, release + 220, release + 320]
+            script = (f"tick 0.016666667\nidle {wait}\nhold Up {duration}\n"
+                      "idle 181\naxis MouseY 6\nidle 22\nhold LeftMouse 66\nidle 212\n")
+            ticks = [step * rate // 60 for step in steps]
+            work, _ = run(binary, root, level, script, (release + 340) * rate // 60,
+                          audio=True, render_rate=rate, size=(640, 480), checkpoints=ticks,
+                          capture=(ticks[1], ticks[4], ticks[5]), timeout=240)
+            stop = None
+            for step, point in zip(steps, checkpoints(work, ticks), strict=True):
+                player, = (a for a in point["actors"]["value"] if a["id"] == f"{level}.{pawn}")
+                pitch = point["camera"]["value"]["rotation"][0]
+                if step == steps[0]:
+                    start = player["location"]
+                    rest_pitch = pitch
+                if step in steps[1:3] and not any(player["velocity"]):
+                    raise RuntimeError(f"Missing walk or deceleration at {step} in {work}")
+                if step >= steps[3]:
+                    if stop is None:
+                        stop = player["location"]
+                    if (stop == start or stop != player["location"] or any(player["velocity"])):
+                        raise RuntimeError(f"Drift after release at {step} in {work}: {player}")
+                    aiming = step == steps[5]
+                    if player["state"] != ("playeraiming" if aiming else "PlayerWalking"):
+                        raise RuntimeError(f"Unexpected aim state at {step} in {work}")
+                    if aiming and pitch <= rest_pitch:
+                        raise RuntimeError(f"Upward aim blocked after walking at {step} in {work}")
+                result[level, step] = {k: point[k] for k in ("actors", "animation", "audio", "camera")}
+        return result
+
+    compare_rates(replay)
 
 
 if __name__ == "__main__":
@@ -855,5 +910,6 @@ if __name__ == "__main__":
               "challenge_save": challenge_save, "climb": climb,
               "courtyard": courtyard,
               "mover_resume": mover_resume,
-              "first_travel": first_travel}
+              "first_travel": first_travel,
+              "release_aim": release_aim}
     checks[sys.argv[3]](Path(sys.argv[1]), Path(sys.argv[2]))

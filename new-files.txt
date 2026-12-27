@@ -5,6 +5,7 @@ Tests/Hp1Campaign.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
+Tests/Hp1Flipendo.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Systems.py
