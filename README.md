@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The Linux replay now reaches the far side of the cave river from New Game.** The [32-process run](Docs/HP1_PORT_STATUS.md#river-crossing-from-new-game) reaches the second Fire Seeds book with 155 points. Separate title-menu loads [finished the caves and saved at the first campaign Quidditch match](Docs/HP1_PORT_STATUS.md#from-the-fifth-cave-book-to-campaign-quidditch).
+**The first campaign Quidditch match is winnable.** Two title-menu runs [caught the Snitch and saved in `Lev3_Intro`](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match) with identical save files. The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#river-crossing-from-new-game) reaches the second Fire Seeds book. The later stages have been tested as separate continuations of slot 0.
 
 ### Campaign progress
 
@@ -38,6 +38,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Fire Seeds caves](Docs/HP1_PORT_STATUS.md#first-two-fire-seeds-books) | Cross the pillars, raise the gate and topple a tree to cross the river. Both books produced identical saves on a second run. |
 | [Collecting Fire Seeds](Docs/HP1_PORT_STATUS.md#third-and-fourth-fire-seeds-books) | Move three boulders, harvest the first plant and cross behind the waterfall. Clear the upper ledges and the crab passage. The player’s saved inventory rose from 3 to 12 seeds. |
 | [Cave exit](Docs/HP1_PORT_STATUS.md#from-the-fifth-cave-book-to-campaign-quidditch) | Save 15 seeds at the fifth book, collect the final six and roll the last boulder. After the hut sequence the game saved in `Lev2_Quid1` with 155 points. |
+| [First campaign match](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match) | Load the match, boost into pursuit and catch the Snitch. The referee declared the win. After the victory lap the game saved in `Lev3_Intro` and walking control returned. |
 | [Greenhouse lighting](Docs/HP1_PORT_STATUS.md#greenhouse-doors-and-floors) | Textures and lightmaps now appear on the doors and ground at 4:3 and 21:9. |
 | [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-broom-trial) | Complete the timed trial at five aspect ratios from 4:3 to 32:9. Gameplay, audio and both save files matched. |
 | [Flight timing](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs matched 21 state samples, 12 image checks and both save files. |
@@ -63,7 +64,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[97 of 100 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. The longer replays from New Game to the fourth book and the match are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[97 of 101 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Three longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -112,6 +113,7 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_fire_caves` | [First two Fire Seeds books from New Game](Docs/HP1_PORT_STATUS.md#river-crossing-from-new-game) |
 | `hp1_fire_seeds` | Third and fourth books with 3 and 12 seeds, full run in progress |
 | `hp1_cave_return` | Fifth cave book and arrival at campaign Quidditch, full run in progress |
+| `hp1_campaign_match` | First campaign win and travel into `Lev3_Intro`, full run in progress |
 
 ```sh
 env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_fire_caves$'

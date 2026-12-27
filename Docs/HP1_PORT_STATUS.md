@@ -2183,7 +2183,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-97 of 100 data-hp1 tests have passing evidence across the recorded Linux
+97 of 101 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2231,6 +2231,7 @@ All gates retain their original acceptance levels.
 | `hp1_fire_caves` | Passed from New Game through the first two books in Lev2_fire1 after the pillars, gate and river crossing |
 | `hp1_fire_seeds` | In progress, third and fourth books with three and twelve seeds in slot 0 |
 | `hp1_cave_return` | In progress, fifth book, final six pickups and travel to the first campaign match |
+| `hp1_campaign_match` | In progress, catch, win, travel to Lev3_Intro and regain control |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -7743,6 +7744,52 @@ Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts see icebook.log,
 hutbook.log, bark-shared.txt and campaign-20-probes.txt for the probes,
 hutproof, qstatsave, b5match and b6match.
 
+## Winning the first campaign match
+
+Tests/Hp1CampaignMatch.py continues from the slot the game writes in
+Lev2_Quid1. It plays the three opening stages, steers and boosts at
+seven-step intervals, releases steering and presses the stock catch
+key for one step. It checks the player, Snitch and referee, including
+GamePlay, GameCatch and GameWon, then follows the victory lap and the
+change back to a walking player in Lev3_Intro. It requires one load
+and one game-selected save in slot 0 with 155 house points.
+
+Two direct menu replays passed on Linux x86_64 with US data-hp1, the
+a01777fc Release reference player, 60 Hz simulation, 640×480 offscreen
+rendering and offline audio. Each used 13,154 steps and 13,157 draws.
+The first (startup-bhteana6) used the save from startup-9_ac1dsx.
+The 19 campaign assertions passed against its captured state. The
+second (startup-r94nwze3) ran the test function with the independent
+save from startup-695gntai. The 4,920,922-byte worlds and 28-byte
+metadata files were byte-identical.
+
+The first attempt (startup-q9wrgk19) used timing from a diagnostic
+quickload. It missed the catch, drew 12,135 frames instead of 12,137
+and never traveled. The successful route uses input timings measured
+from a title load. A local instrumented player helped find the inputs.
+Both final replays used the regular reference player with fixed keys.
+The test asserts the referee's win state and the destination save.
+It makes no claim about the exact match score. The earlier 240–70
+result is for the separate Quid_HuffleA test.
+
+Build/CMake/HP2Targets.cmake registers hp1_campaign_match.
+Docs/BEHAVIOR_MATRIX.md and Docs/OPERATIONS.md describe the boundary.
+The 37-process replay from New Game is in progress.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-bark
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_match$'
+```
+
+See plan-baseline/Artifacts/cup-control.log under out/hp1-bark/Testing/HP2.
+Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts see classnext159.log,
+classnext160.log, cupbook.log and campaign-20-probes.txt and
+campaign-21-probes.txt for the route search, matchproof and cupmatch.
+
 ## Changed files
 
 ```text
@@ -7762,6 +7809,7 @@ Tests/Hp1BindingReconciliation.py
 Tests/Hp1Bridges.py
 Tests/Hp1BroomSchool.py
 Tests/Hp1Campaign.py
+Tests/Hp1CampaignMatch.py
 Tests/Hp1CaveReturn.py
 Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
