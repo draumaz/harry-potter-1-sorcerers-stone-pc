@@ -2181,7 +2181,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-94 of 97 data-hp1 tests have passing evidence across the recorded Linux
+95 of 98 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2224,8 +2224,9 @@ All gates retain their original acceptance levels.
 | `hp1_vines` | Passed from New Game through two more books, the double switches and a fifth star above the shaft |
 | `hp1_fountain` | Passed from New Game through the sixth star, four paddles and return to the grounds with 155 points |
 | `hp1_chase` | Passed from New Game through takeoff, chase win and transfer back to the grounds with 155 points |
-| `hp1_forest` | In progress, entry to Lev2_Fire2 and first book after the log, crab and stump climbs |
+| `hp1_forest` | Passed from New Game through the log, crab, stump climbs and first book in Lev2_Fire2 |
 | `hp1_bridges` | In progress, second forest book, rotating log and transfer to Lev2_fire1 |
+| `hp1_fire_caves` | In progress, first two books in Lev2_fire1 after the pillars, gate and river crossing |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -7297,7 +7298,7 @@ cmake -S . -B "$b"
 env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_forest$'
 ```
 
-The complete 28-process route is in progress. See save-build.log,
+The [28-process run passed](#forest-from-new-game). See save-build.log,
 forest-control.log in Testing/HP2/plan-baseline/Artifacts and
 hp1_forest/Artifacts for each process. The HP2 data-none checks used
 the existing linux-x64 Unix Makefiles tree.
@@ -7484,6 +7485,115 @@ cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
 env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_bridges$'
 ```
 
+## Linux HP2 checks after forest saves
+
+The HP1 actor lifetime change must preserve the HP2 product boundaries.
+I reconfigured the Linux x86_64 Release preset and rebuilt the importer,
+compiled player and UCC. These checks use data-none. The HP2 retail
+root remains unavailable.
+
+```sh
+cmake --preset linux-x64
+b=out/linux-x64
+CARGO_BUILD_JOBS=2 cmake --build "$b" --target hp2_verification_binaries --parallel 1
+sha256sum "$b"/{hp2_import,hp2_game_rust,hp2_ucc_rust}
+for t in importer_parity import_cli_contracts import_path_process_contracts no_startup_launcher_contracts game_script_mode_contracts content_mod_argument_contracts ucc_help_smoke; do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+cmp out/{hp1-guard,linux-x64}/hp2_import
+```
+
+All seven named checks passed in the listed order (5.18, 0.89, 0.45,
+0.19, 232.74, 0.80 and 0.20 seconds). The importer matched the
+out/hp1-guard binary byte for byte. The game and UCC executables
+differed. Their SHA-256 prefixes changed from 2f2dcc1d to e5006bca
+and from 105bf088 to 3c665bce respectively. The ELF code sections
+changed by −48 and +112 bytes. This comparison spans two builds and
+does not establish a cause or gameplay parity. The four previously
+recorded data-none failures and the missing HP2 retail run remain open.
+
+Under out/linux-x64/Testing/HP2, see plan-baseline/Artifacts/cedar-configure.log,
+cedar-hp2-build.log, cedar-hp2-products.txt, cedar-hp2-control.log
+and cedar-elf.txt, plus <test>/Artifacts/cedar-products.log.
+The local campaign-18-probes.txt ledger includes cedarhp2 and
+sectioncmp for the exact build and ELF comparison commands.
+
+## Forest from New Game
+
+The [28-process command](#first-forest-book-on-the-normal-stack)
+passed in 3,336.86 seconds on Linux x86_64 with the Release reference
+interpreter a01777fc, US retail data-hp1, 60 Hz, offscreen rendering
+and offline audio. It covered 334,725 simulation steps and 334,822
+draws through the opening forest book. Slot 0 retained 155 points.
+The new book contained 50 active snail trails and no expired trail
+exports. Build/feature-gates.json and Docs/BEHAVIOR_MATRIX.md record
+the result at the experimental level.
+
+Across the first 26 processes, 763 actor, camera, animation and audio
+checkpoints and all 26 metadata files matched the earlier hp1_chase
+run. Nineteen saved worlds were smaller by a combined 3,319,740 bytes.
+The last two processes matched all 67 checkpoints, including ticks,
+and both metadata files from the earlier direct continuations.
+
+* At travel, startup-96kr_p5e had 666 exports. The earlier
+  startup-v1z5g7rs had 688, including 22 additional HProps.TreeSprite01
+  exports. Both had the same active class counts across 641 actors.
+* At the first forest book, startup-smjdhezb and startup-wuju6avc
+  each had 719 exports, 694 active actors and a 1,979,857-byte world.
+  The files differed in 173 export payloads. Matching checkpoints
+  and active counts do not establish identical serialized state.
+
+Artifacts live under out/hp1-cedar/Testing/HP2 in
+plan-baseline/Artifacts/forest-control.log and hp1_forest/Artifacts.
+See cfcheck, fresults, fmatch, finalfmatch and fortags in the
+campaign-18-probes.txt ledger below.
+
+## First two Fire Seeds books
+
+Tests/Hp1FireCaves.py advances slot 0 from the forest exit, using
+only the title menu, held keys and pointer input. It checks the
+introduction, two Doxie encounters, snail stun and recovery, three
+jumps between banks and pillars, and the first book. The next
+process opens the gear gate, crosses the ledges, fells a tree
+and reaches the second book. It samples the gate height and
+bridge angle during motion. Both calls require one new world save,
+the same map and a 28-byte metadata file with 155 points.
+
+The direct calls from startup-mdbk_o8d passed on a01777fc with
+the same platform and settings as hp1_forest. Both saved files
+matched the separate menu run in the final column byte for byte.
+
+| Process | Samples | Steps | Draws | World bytes | Compared with |
+| --- | ---: | ---: | ---: | ---: | --- |
+| startup-wdx_qih6 | 30 | 16,893 | 16,895 | 5,378,326 | startup-vbfadmbh |
+| startup-soto_yh4 | 25 | 7,506 | 7,508 | 5,375,975 | startup-vz8pgzsl |
+
+Early exploration hit the cave arch in classnext133.
+The F6 key in classnext134 lacked a save binding, so it drew 14,174
+of 14,175 expected frames. Several exploratory falls, including
+beet347, attempted to respawn without a slot 99 file and failed
+with the missing-slot diagnostic. In beet378 a fall reloaded
+the existing diagnostic book, adding five unexpected draws.
+The accepted continuations require the actual slot 0 book save
+and the full draw count. No manual saves enter the named test.
+
+Build/CMake/HP2Targets.cmake registers hp1_fire_caves and
+Docs/OPERATIONS.md and Docs/BEHAVIOR_MATRIX.md explain its limits.
+The full 32-process run is in progress. See caves-control.log under
+out/hp1-bark/Testing/HP2/plan-baseline/Artifacts. For the direct
+checks see cavebook.log, riverbook.log, b1match, b2match and
+campaign-18-probes.txt under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+The ledger includes the input commands and both comparison scripts.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-bark
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_fire_caves$'
+```
+
 ## Changed files
 
 ```text
@@ -7506,6 +7616,7 @@ Tests/Hp1Campaign.py
 Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
+Tests/Hp1FireCaves.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Forest.py
