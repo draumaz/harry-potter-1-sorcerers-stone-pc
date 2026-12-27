@@ -62,7 +62,10 @@ with three stars. Separate menu runs reached [two more books](#five-stars-in-the
 cleared [the fountain](#the-fountain-and-return-to-the-grounds) with 155 points,
 won [the broom chase](#the-broom-chase) and traveled to Lev2_HogFront_3.
 The [30-process run](#forest-exit-from-new-game) carried that slot through the forest.
-The [32-process run](#river-crossing-from-new-game) reached the second Fire Seeds book.
+The [34-process run](#fire-seed-inventory-from-new-game) reached the fourth
+Fire Seeds book. Direct title loads cleared the [cave exit](#from-the-fifth-cave-book-to-campaign-quidditch),
+[won the first match](#winning-the-first-campaign-match) and completed
+[all four Lumos rounds](#four-lumos-rounds) with a new slot at 205 points.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2183,7 +2186,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-97 of 101 data-hp1 tests have passing evidence across the recorded Linux
+98 of 102 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2229,9 +2232,10 @@ All gates retain their original acceptance levels.
 | `hp1_forest` | Passed from New Game through the log, crab, stump climbs and first book in Lev2_Fire2 |
 | `hp1_bridges` | Passed from New Game through the second forest book, rotating log and transfer to Lev2_fire1 |
 | `hp1_fire_caves` | Passed from New Game through the first two books in Lev2_fire1 after the pillars, gate and river crossing |
-| `hp1_fire_seeds` | In progress, third and fourth books with three and twelve seeds in slot 0 |
+| `hp1_fire_seeds` | Passed from New Game through the third and fourth books with three and twelve seeds in slot 0 |
 | `hp1_cave_return` | In progress, fifth book, final six pickups and travel to the first campaign match |
 | `hp1_campaign_match` | In progress, catch, win, travel to Lev3_Intro and regain control |
+| `hp1_lumos` | In progress, staircase book, four Lumos rounds and transfer to Lev3_Lumos |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -7653,8 +7657,7 @@ seeds in five saves and rejected the four-seed save when six were
 required. This is evidence for reference-player saves only.
 
 Build/CMake/HP2Targets.cmake registers hp1_fire_seeds. Docs/OPERATIONS.md
-and Docs/BEHAVIOR_MATRIX.md describe its scope. The 34-process run from
-New Game is in progress. The HP1 spell inventory passed before and after
+and Docs/BEHAVIOR_MATRIX.md describe its scope. The [34-process replay passed](#fire-seed-inventory-from-new-game). The HP1 spell inventory passed before and after
 the reader change in 2.75 and 3.10 seconds. Its hp1_rust_package_audit
 fixture passed in 18.71 and 2.61 seconds. No HP2 retail data was present.
 
@@ -7790,6 +7793,99 @@ Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts see classnext159.log,
 classnext160.log, cupbook.log and campaign-20-probes.txt and
 campaign-21-probes.txt for the route search, matchproof and cupmatch.
 
+## Fire Seed inventory from New Game
+
+The [34-process test](#third-and-fourth-fire-seeds-books) passed in
+3,765.18 seconds on Linux x86_64 with the a01777fc Release interpreter
+and US data-hp1. At 60 Hz with offline audio and offscreen rendering,
+the player completed 401,960 simulation steps and 402,073 draws.
+All 949 earlier checkpoints matched hp1_fire_caves for tick, actors,
+camera, audio and animation. Both slot files matched byte for byte
+at each of those 32 saves. The final two processes reached the third
+and fourth books with three and twelve seeds, respectively.
+
+The final 65 checkpoints and both metadata files matched the separate
+menu continuations. Both world files differed in bytes. The third book
+(startup-rxk95kbo and startup-x5m_dorg) had 1,550 exports and 1,470
+active actors in both saves. The fourth (startup-ererk1ty and
+startup-xv9r230d) had 1,535 exports and 1,455 active actors. Total and
+active counts by class matched in each pair.
+
+See out/hp1-forest/Testing/HP2, plan-baseline/Artifacts/seeds-control.log
+and hp1_fire_seeds/Artifacts. Build/feature-gates.json records the
+experimental result. The comparisons are in forest-shared.txt and
+the commands seedresults, scm, seedmat and seedfld in the ledger below.
+
+## The book below the spiral staircase
+
+Tests/Hp1Lumos.py continues from the first campaign win. The first
+title load follows the conversation and both sides of the stairs.
+It checks the pause in the upper hall, the approach round the vases
+and a student passing in the opposite direction. The book vanishes
+between samples 5,667 and 5,678. The save must have a new world and
+a new write of the same metadata, including 155 points in Lev3_Intro.
+
+Two direct loads at 640×480 on the a01777fc Release reference player
+(Linux x86_64, US data-hp1, 60 Hz, offscreen, offline audio) reached
+that book. Startup-gb5eq842 used the win from startup-bhteana6.
+Startup-v65fmhnn replayed the 22 checks from startup-r94nwze3.
+Both ran 8,327 steps and 8,329 draws. Their 4,927,033-byte worlds
+and 28-byte metadata matched exactly.
+
+Classnext162 stopped at a vase. Classnext163 and 164 reached the wall
+instead of the passage. The first route through it met the student
+head-on in beet599. The accepted route passed on the left. Exploratory
+quickloads and manual saves used only to time inputs stay outside the
+test. See stairproof and stairmatch in the local ledger below.
+
+## Four Lumos rounds
+
+From the staircase book, Tests/Hp1Lumos.py climbs both turns of the
+spiral staircase, follows the scripted encounter in the upper hall,
+enters the classroom and traces four crescents using the stock relative
+mouse controls. It checks all four correct grades, removal of the
+lesson trigger, the transfer to Lev3_Lumos and the return of walking
+control. The game replaces slot 0 with a new map and 205 points.
+
+The two direct title loads used the same binary and configuration as
+[the book](#the-book-below-the-spiral-staircase). Startup-r2raozj4
+loaded startup-gb5eq842 and startup-ine4web_ loaded startup-v65fmhnn.
+Each ran for 19,856 steps and 19,862 draws. The 52 state checks passed
+on both. The 4,812,430-byte worlds and both metadata files matched
+byte for byte.
+
+Beet604 stopped beside the arch below the hall. Moving to the middle
+of the arch cleared it. The first diagnostic traces in beet609 missed
+the outline. The revised relative mouse input followed the curve, but
+pressing before the teacher finished left beet612 with two correct
+grades and 170 points. Beet613 passed all four using a manual diagnostic
+save. Those quickloads drew four more frames than predicted on travel.
+The first title attempt, startup-7ujft52f, started round two early,
+saved at 160 points and drew 19,749 frames against the initial estimate
+of 19,746. The grade check rejected that run. The accepted title path
+waits 1,483 steps between strokes and accounts for all six loading
+draws. No diagnostic save or game content is part of the test.
+The four previously recorded missing CommonRoom texture lookups and
+script null reads remain visible in the logs.
+
+Build/CMake/HP2Targets.cmake registers hp1_lumos. Docs/BEHAVIOR_MATRIX.md
+and Docs/OPERATIONS.md describe the route. The 39-process replay from
+New Game is in progress. The test stops before the first challenge cast.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-forest
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_lumos$'
+```
+
+See plan-baseline/Artifacts/lumos-control.log under out/hp1-forest/Testing/HP2.
+Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts see stairbook.log,
+classnext168.log, classnext169.log, moonbook.log and campaign-22-probes.txt
+for the commands, l169proof, lproof and moonmatch.
+
 ## Changed files
 
 ```text
@@ -7825,6 +7921,7 @@ Tests/Hp1Grounds.py
 Tests/Hp1Herbology.py
 Tests/Hp1Incendio.py
 Tests/Hp1LowerHall.py
+Tests/Hp1Lumos.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Rain.py

@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The first campaign Quidditch match is winnable.** Two title-menu runs [caught the Snitch and saved in `Lev3_Intro`](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match) with identical save files. The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#river-crossing-from-new-game) reaches the second Fire Seeds book. The later stages have been tested as separate continuations of slot 0.
+**All four Lumos rounds passed, and the game saved `Lev3_Lumos` with 205 points.** The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#fire-seed-inventory-from-new-game) reaches the fourth cave book with 12 Fire Seeds. Separate title-menu loads completed the caves, [won campaign Quidditch](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match) and [reached the Lumos challenge](Docs/HP1_PORT_STATUS.md#four-lumos-rounds).
 
 ### Campaign progress
 
@@ -39,6 +39,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Collecting Fire Seeds](Docs/HP1_PORT_STATUS.md#third-and-fourth-fire-seeds-books) | Move three boulders, harvest the first plant and cross behind the waterfall. Clear the upper ledges and the crab passage. The player’s saved inventory rose from 3 to 12 seeds. |
 | [Cave exit](Docs/HP1_PORT_STATUS.md#from-the-fifth-cave-book-to-campaign-quidditch) | Save 15 seeds at the fifth book, collect the final six and roll the last boulder. After the hut sequence the game saved in `Lev2_Quid1` with 155 points. |
 | [First campaign match](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match) | Load the match, boost into pursuit and catch the Snitch. The referee declared the win. After the victory lap the game saved in `Lev3_Intro` and walking control returned. |
+| [Staircase book](Docs/HP1_PORT_STATUS.md#the-book-below-the-spiral-staircase) | Climb the hall stairs and pass the student in the corridor. Two menu replays produced identical saves at the book. |
+| [Lumos](Docs/HP1_PORT_STATUS.md#four-lumos-rounds) | Climb the spiral stairs, enter the classroom and trace the crescent four times. All four grades, the transfer to `Lev3_Lumos` and the return of walking control passed. |
 | [Greenhouse lighting](Docs/HP1_PORT_STATUS.md#greenhouse-doors-and-floors) | Textures and lightmaps now appear on the doors and ground at 4:3 and 21:9. |
 | [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-broom-trial) | Complete the timed trial at five aspect ratios from 4:3 to 32:9. Gameplay, audio and both save files matched. |
 | [Flight timing](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs matched 21 state samples, 12 image checks and both save files. |
@@ -64,7 +66,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[97 of 101 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Three longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[98 of 102 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Three longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -111,12 +113,13 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_forest` | [First forest book from New Game](Docs/HP1_PORT_STATUS.md#forest-from-new-game) |
 | `hp1_bridges` | [Forest exit from New Game](Docs/HP1_PORT_STATUS.md#forest-exit-from-new-game) |
 | `hp1_fire_caves` | [First two Fire Seeds books from New Game](Docs/HP1_PORT_STATUS.md#river-crossing-from-new-game) |
-| `hp1_fire_seeds` | Third and fourth books with 3 and 12 seeds, full run in progress |
+| `hp1_fire_seeds` | [Third and fourth books from New Game](Docs/HP1_PORT_STATUS.md#fire-seed-inventory-from-new-game) |
 | `hp1_cave_return` | Fifth cave book and arrival at campaign Quidditch, full run in progress |
 | `hp1_campaign_match` | First campaign win and travel into `Lev3_Intro`, full run in progress |
+| `hp1_lumos` | Staircase book, four grades and travel to the challenge, full run in progress |
 
 ```sh
-env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_fire_caves$'
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_fire_seeds$'
 ```
 
 After the opening menu, the campaign checks use a 60 Hz offscreen replay. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, all seven rates matched the same 21 gameplay checkpoints and the next save. The test measures simulation consistency. Actual frame rates depend on the hardware. A later image check failed at 120 Hz because it counted frames incorrectly. After [aligning the capture times](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures), all 12 samples passed at each rate against the 60 Hz reference. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.
