@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..bc566b03cffcdd2955f17dc64230f6863e2f6642 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..5d70ce90d9e7292039bfc53dc0d96856adb86655 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..bc566b03cffcdd2955f17dc64230f686
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,303 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,311 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -308,6 +308,14 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..bc566b03cffcdd2955f17dc64230f686
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Vines.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
 +    set_tests_properties(hp1_vines PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 14400)
++    hp2_add_behavior_test(hp1_fountain "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Fountain.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_fountain PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 14400)
++    hp2_add_behavior_test(hp1_chase "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Chase.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_chase PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 16200)
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -481,7 +489,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..bc566b03cffcdd2955f17dc64230f686
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4716,7 @@ if(APPLE
+@@ -4367,7 +4724,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -491,10 +499,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..bc566b03cffcdd2955f17dc64230f686
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..aa2c2223637214c358018c5e3edbb068f710df17 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..b87044e02170b576638afe2614a0d90eb0bcac55 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,41 @@
+@@ -2,6 +2,42 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -505,6 +513,7 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..aa2c2223637214c358018c5e3edbb068
 +        "Linux data-hp1 hp1_surface_lighting checked door, gravel and grass textures in two Lev2_Inc_A views at 640x480 and 1120x480.",
 +        "Linux data-hp1 hp1_broom_aspect matched campaign flight state, audio, RNG and the save at five viewport widths spanning 4:3 to 32:9 at 60 Hz.",
 +        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz. The stronger image comparison subsequently failed at 120 Hz.",
++        "Linux data-hp1 hp1_rain reached Lev2_Inc_B from New Game with three stars and 145 points. Both the fourth book and travel saves matched separate runs.",
 +        "Linux data-hp1 hp1_herbology continued from New Game to three Lev2_Inc_A books. All three saves matched the separate continuations byte for byte.",
 +        "Linux data-hp1 hp1_incendio completed four tracing rounds, wilted both plants and saved 145 points in the first classroom book from New Game.",
 +        "Linux data-hp1 hp1_greenhouse reached the Lev2_Inc_A classroom from New Game with 95 points and matching slot data after the garden levitation puzzle.",
@@ -1038,10 +1047,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..f3fa3551d5a5929046a55e83feb025daf340a49f 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..8c09c3ea55332e3bbdd294ed6fa484961b760f03 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,41 @@ data-prototype:
+@@ -3399,3 +3399,43 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1065,8 +1074,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..f3fa3551d5a5929046a55e83feb025da
 +| Lower hall | `hp1_lower_hall` followed slot 0 from New Game, defeated Peeves, descended the stairs, saved, then reloaded to win the duel with three successful throws. The campaign reached Lev2_HogFront with 95 points. | Later duels |
 +| Garden gates | `hp1_grounds` started at New Game and passed the gates in Lev2_HogFront. It checked five stuns and a changed world with the same score of 95. `hp1_greenhouse` continued from New Game through the pressure plate and reached Lev2_Inc_A with 95 points. | Later return visits |
 +| Incendio and greenhouse | `hp1_incendio` passed all four rounds from New Game, wilted both plants and saved 145 points. `hp1_herbology` continued from New Game through three gnomes, two locks and two Doxies. All three book saves matched, with one star at the third. | Optional collectibles |
-+| Tree and courtyard | The next two slot continuations crossed the platforms, picked up two more stars and stunned four gnomes. Three blocks activated the pistons. The switch and exit worked, saving in Lev2_Inc_B with 145 points. | Full `hp1_rain` run and later rooms |
-+| Second greenhouse | Two continuations reached the fourth and fifth stars. The checks cover the gnomes, plant, six bushes, two sliding blocks, switches, shaft jumps and both book saves. | Full `hp1_vines` run and fountain |
++| Tree and courtyard | `hp1_rain` started from New Game, crossed the platforms, picked up two more stars and stunned four gnomes. Three blocks activated the pistons. The switch and exit worked, saving in Lev2_Inc_B with 145 points. | Optional pickups |
++| Second greenhouse | Two continuations reached the fourth and fifth stars. The checks cover the gnomes, plant, six bushes, two sliding blocks, switches, shaft jumps and both book saves. | Full `hp1_vines` run |
++| Fountain | From the second book the player cleared the plant maze, picked up the sixth star, raised the fountain with four casts and returned to Lev2_HogFront_2 with 155 points. | Full `hp1_fountain` run |
++| Broom chase | Two menu continuations triggered the chase, won by bumping during pursuit and saved on Lev2_HogFront_3. The new scene began with 155 points. | Full `hp1_chase` run and later maps |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
@@ -1084,10 +1095,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..f3fa3551d5a5929046a55e83feb025da
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..0fe9501c8ef5e5a2ad2fa9740a3b3ea5fc37f583 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..6ba74a73be0a2834f706f7096a9ce89f51f6191f 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,202 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,207 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1176,6 +1187,11 @@ index 924d0a44f806706f4714f5d12023cd562998626f..0fe9501c8ef5e5a2ad2fa9740a3b3ea5
 +`hp1_vines` continues through two more books in that map. It checks
 +both gnomes, the large plant, six bushes, two sliding blocks, three
 +switches, four jumps and the fifth star.
++`hp1_fountain` checks the plant maze, sixth star, four paddles,
++water levels, doors and return to the grounds with 155 points.
++`hp1_chase` continues through the grounds, loads the chase through
++the first menu slot and checks the bump, referee win, catch and
++travel back to Lev2_HogFront_3.
 +These long offscreen replays use a 60 Hz step and offline audio.
 +
 +`hp1_broom_aspect` replays the whole timed trial at 60 Hz with a

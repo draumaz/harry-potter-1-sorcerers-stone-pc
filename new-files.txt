@@ -3,10 +3,12 @@ Tests/Hp1Admission.py
 Tests/Hp1BindingReconciliation.py
 Tests/Hp1BroomSchool.py
 Tests/Hp1Campaign.py
+Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1Fountain.py
 Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
 Tests/Hp1Herbology.py

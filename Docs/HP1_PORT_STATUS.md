@@ -56,9 +56,11 @@ Lev_Tut3 with identical saves at all seven tested rates. A [sixteen-process run]
 entered Lev2_Inc_A. The [new image comparison](#flight-image-regression-at-120-hz) failed at 120 Hz.
 The [seventeenth process](#incendio-from-new-game) completed all four
 rounds and reached the first book with 145 points. The [nineteen-process replay](#all-three-books-from-new-game) reached the third book with one star.
-[Direct continuations](#the-tree-and-the-courtyard)
-reached Lev2_Inc_B with three stars. [Two more books](#five-stars-in-the-second-greenhouse)
-continued that slot to five stars and 145 points. These are offline checks.
+The [21-process run](#the-greenhouse-exit-from-new-game) reached Lev2_Inc_B
+with three stars. Separate menu runs reached [two more books](#five-stars-in-the-second-greenhouse),
+cleared [the fountain](#the-fountain-and-return-to-the-grounds) with 155 points,
+won [the broom chase](#the-broom-chase) and traveled to Lev2_HogFront_3.
+These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
 The [desktop sweep](#shared-and-hp1-checks-after-the-lighting-change)
@@ -2178,7 +2180,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-89 of 93 data-hp1 tests have passing evidence across the recorded Linux
+90 of 95 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2217,8 +2219,10 @@ All gates retain their original acceptance levels.
 | `hp1_greenhouse` | Passed the pressure plate and transition into Lev2_Inc_A, sixteen processes and 95 points |
 | `hp1_incendio` | Passed all four rounds and the first greenhouse book with 145 points in seventeen processes |
 | `hp1_herbology` | Passed from New Game through three gnomes, a star and two Doxies to the third book in nineteen processes |
-| `hp1_rain` | In progress, tree crossing and the three pistons through the Lev2_Inc_B autosave |
+| `hp1_rain` | Passed from New Game through the tree and courtyard to Lev2_Inc_B with three stars and 145 points |
 | `hp1_vines` | In progress, two more books, the double switches and a fifth star above the shaft |
+| `hp1_fountain` | In progress, the sixth star, four paddles and return to the grounds with 155 points |
+| `hp1_chase` | In progress, takeoff, chase win and transfer back to the grounds |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Failed the additional 120 Hz image check at step 2260 after an earlier seven-rate state and save pass |
@@ -6979,6 +6983,166 @@ out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts, in the directories
 above and campaign-13-probes.txt and campaign-14-probes.txt.
 The fountain, subsequent travel and campaign ending remain open.
 
+## Rebuilt Linux verification binaries
+
+The shared rebuild in [the Linux verification directory](#shared-linux-suite-after-the-lighting-fix)
+finished on Linux x86_64, Rust 1.99.1, Release, Unix Makefiles. These
+are the regular compiled-script products, separate from the interpreter.
+Seven data-none tests invoking the rebuilt products passed.
+The three native provenance contracts require the separate Ninja build.
+No HP2 retail or prototype data was present.
+
+```sh
+cmake --preset linux-x64
+b=out/linux-x64
+CARGO_BUILD_JOBS=2 cmake --build "$b" --target hp2_verification_binaries --parallel 1
+sha256sum "$b"/{hp2_import,hp2_game_rust,hp2_ucc_rust}
+for t in importer_parity import_cli_contracts import_path_process_contracts no_startup_launcher_contracts game_script_mode_contracts content_mod_argument_contracts ucc_help_smoke; do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+The build terminal returned 143 while the detached command was still
+running. light-hp2-build.log reached 100% and light-hp2-control.log
+recorded successful completion. SHA-256 prefixes were 87284392 for
+hp2_import, 2f2dcc1d for hp2_game_rust and 105bf088 for hp2_ucc_rust.
+See light-hp2-products.txt and light-products-control.log under
+out/linux-x64/Testing/HP2/plan-baseline/Artifacts and each test's
+Artifacts/light-products.log. The checks took 7.65, 1.15, 0.63, 0.26,
+1.07, 0.61 and 0.24 seconds in that order. These passes do not
+resolve the earlier suite failures.
+
+## Linux provenance and flight images
+
+Both Ninja and Unix Makefiles produced the same SHA-256 values for all
+three [products](#rebuilt-linux-verification-binaries). The detached
+Ninja build reached step 234 of 234 after the controlling shell exited
+143. The empty guard-products.txt and absence of guard.log showed the
+hash output pipeline had stopped before CTest. I redirected the hashes
+to the file and ran the [three exact selections](#shared-linux-suite-after-the-lighting-fix)
+once against that build.
+
+- native_free_ucc passed in 11.43 s.
+- native_free_import failed in 78.57 s. The generic-array build script
+  hash differed and 24,166 dependency findings covered 207 distinct
+  headers under /usr/include. Rust ABI provenance was unavailable.
+- native_free_game failed in 20.68 s. The inspector rejected the
+  libudev-sys /usr/lib search path and libudev.so.1.7.15 provenance
+  and could not resolve the x11-dl dependency on dl.
+
+See guard-products.txt and guard-tests-control.log under
+out/hp1-guard/Testing/HP2/plan-baseline/Artifacts and the three
+Artifacts/guard.log files. No allowlist, dependency, pin or fixture
+changed. Across the recorded Linux builds 300 of the 304 data-none
+names have passing evidence. The two remaining failures outside
+provenance are core_script_execution_disabled and
+engine_world_collision_contracts. No HP2 data-backed pass is implied.
+
+On the adf725d7 interpreter the [updated width test](#shared-linux-suite-after-the-lighting-fix)
+hp1_broom_aspect passed in 2520.87 s. It checked the timed trial
+from slot 0 at 640, 1120, 854, 768 and 1706 pixels wide by 480 high
+with 60 Hz simulation and rendering. Each width captured 12 images. The comparison checked 21
+gameplay samples, the RNG trace with 7,478,189 calls and both saved files
+on arrival in Lev_Tut3. Pixel comparisons apply only at equal widths. Across the seven setup and five flight processes
+the player ran 185,670 simulation steps and 185,722 offscreen draws.
+See angles-control.log in out/hp1-courtyard/Testing/HP2/plan-baseline/Artifacts
+and broom-aspect.json under Testing/HP2/hp1_broom_aspect/Artifacts.
+
+## The greenhouse exit from New Game
+
+The [hp1_rain command](#the-tree-and-the-courtyard) passed in 3170.10 s
+from a fresh user directory on Linux x86_64 with US data-hp1,
+adf725d7, offline audio and the 60 Hz interpreter. The 21 processes
+ran 270,460 simulation steps and made 270,530 offscreen draws.
+The last two checked 22 and 30 samples,
+respectively. Both files in slot 0 matched byte for byte at both stops.
+The fourth book held two stars and the autosave in Lev2_Inc_B held
+three stars and 145 points.
+
+The terminal exited 143 while the detached test was running.
+rain-control.log records the CTest verdict. The two directories are
+startup-vhqf2jt1 and startup-jmeftnc2 under
+out/hp1-story/Testing/HP2/hp1_rain/Artifacts. Build/feature-gates.json
+records the result. No feature was promoted.
+
+## The fountain and return to the grounds
+
+Tests/Hp1Fountain.py must use the same book to finish the maze, raise
+the fountain, collect the points and exit with the new total. The route
+only supplies retail inputs. Build/CMake/HP2Targets.cmake registers
+hp1_fountain. Docs/OPERATIONS.md and Docs/BEHAVIOR_MATRIX.md record
+the additional coverage.
+
+In beet153 walking straight ahead led to repeated hits. The player
+needs to clear the opening around the first corner, then time the tight
+turns before the plants recover. The menu replay checks the aim, wilt
+and recovery of seven plants, the switch, gate height and the sixth
+star. Casting from the doorway missed the fountain in beet179.
+Moving inside enabled all four casts in beet181. The test checks each
+paddle, the three water heights, both pairs of doors, the scene and
+the new map. Two transfer checks require a walking player and no actors
+with the saved package prefix in the new map.
+
+The direct continuation from startup-q_lt4vnx passed 49 samples
+on Linux x86_64 with US data-hp1, adf725d7, 640 × 480 offscreen at 60 Hz
+and offline audio. startup-vlxf6_5p ran 10,941 steps, drew 10,947
+frames and saved exactly once in slot 0. The 966,059-byte world and
+33-byte metadata matched startup-26x1t81c. The return to Lev2_HogFront_2
+carried 155 points and reset the challenge stars to zero.
+The full 24-process test is in progress.
+
+```sh
+b=out/hp1-pacing
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-light/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_fountain$'
+```
+
+See canopy-control.log in Testing/HP2/plan-baseline/Artifacts.
+See out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts for the direct
+runs and campaign-14-probes.txt and campaign-15-probes.txt for the
+diagnostic commands and comparisons.
+
+## The broom chase
+
+Tests/Hp1Chase.py requires the saved point total in slot 0 to survive both
+transitions. Build/CMake/HP2Targets.cmake registers hp1_chase.
+Docs/BEHAVIOR_MATRIX.md and Docs/OPERATIONS.md describe the scope.
+The route waits for control after the gardener and crosses the grounds
+to start the chase. On reloading the chase it uses acceleration,
+steering and one Ctrl press. It checks the close pass, GameBump,
+SpinOut, GameWon, the return of the object and the next scene.
+
+Diagnostic quick loads reached the following map unexpectedly.
+beet187 drew ten extra frames and red12, red13 and red14 drew seven
+against an expected five. Travel wrote the diagnostic slot. These
+runs do not qualify. The initial distance check against a trace
+subtracted two rounded positions. It failed at step 1310. Subtracting
+the recorded coordinates before rounding gives (-1, 0, -1) there
+and (4, 1, -32) at step 2590.
+
+Both menu continuations passed from startup-vlxf6_5p on Linux x86_64
+with US data-hp1, adf725d7, 640 × 480 offscreen, 60 Hz and offline audio.
+They saved once each and retained 155 points. Each pair of files
+matched a separate run byte for byte. The full 26-process run is
+in progress.
+
+| Directory | Checks | Steps | Draws | Save map | World and metadata in bytes |
+| --- | ---: | ---: | ---: | --- | ---: |
+| startup-iakn4ytj | 17 | 7,143 | 7,149 | Lev2_RemChase | 2,582,686 and 31 |
+| startup-dreojbn9 | 18 | 5,745 | 5,748 | Lev2_HogFront_3 | 878,625 and 33 |
+
+```sh
+b=out/hp1-forest
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-light/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_chase$'
+```
+
+See return-control.log in Testing/HP2/plan-baseline/Artifacts.
+The menu logs and campaign-15-probes.txt are under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+
 ## Changed files
 
 ```text
@@ -6997,10 +7161,12 @@ Tests/Hp1Admission.py
 Tests/Hp1BindingReconciliation.py
 Tests/Hp1BroomSchool.py
 Tests/Hp1Campaign.py
+Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1Fountain.py
 Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
 Tests/Hp1Herbology.py
