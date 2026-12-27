@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..918c4e2e6f3a3bc26474463bd0bf3c499c230214 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..ecd86926ea8890d1d1b78afe3301f990c33ae766 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..918c4e2e6f3a3bc26474463bd0bf3c49
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,260 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,270 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -264,7 +264,17 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..918c4e2e6f3a3bc26474463bd0bf3c49
 +    hp2_add_behavior_test(hp1_flipendo "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Flipendo.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
-+    set_tests_properties(hp1_flipendo PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 5400)
++    hp2_add_behavior_test(hp1_broom_school "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1BroomSchool.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    hp2_add_behavior_test(hp1_school_books "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1SchoolBooks.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_flipendo hp1_broom_school hp1_school_books PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 5400)
++    hp2_add_behavior_test(hp1_school_exit "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1SchoolExit.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_school_exit PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 7200)
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -438,7 +448,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..918c4e2e6f3a3bc26474463bd0bf3c49
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4673,7 @@ if(APPLE
+@@ -4367,7 +4683,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -448,10 +458,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..918c4e2e6f3a3bc26474463bd0bf3c49
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..1aa8651e8d056eea2f5f22bc0b8e9ad4905962e0 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..4dee98191839ee1799ef0b70672c0c9d96f507ac 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,30 @@
+@@ -2,6 +2,32 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -459,7 +469,9 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..1aa8651e8d056eea2f5f22bc0b8e9ad4
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
-+        "Linux data-hp1 continued a new game through three Lev_Tut1b checkpoints, automatic recovery after a fall and six moving platforms. Menu reloads preserved the challenge inventory.",
++        "Linux data-hp1 reached the second Lev_Tut3 book with 85 points on slot 0. hp1_school_books covered ten processes from a new game at 60 Hz.",
++        "Linux data-hp1 flew all 82 hoops from a new game in hp1_broom_school. The original script passed the player and saved in Lev_Tut3 with 30 house points at 60 Hz.",
++        "Linux data-hp1 continued a new game through three Lev_Tut1b checkpoints, automatic recovery after a fall and six moving platforms. Menu reloads preserved the challenge inventory. The seventh process stunned three gnomes, collected a fifth star and entered the Lev_Tut2 broom lesson in the same slot.",
 +        "Linux data-hp1 stopped walking and aimed upward on Lev_Tut3 and Lev3_DungeonB. Fourteen actor, animation, camera and audio checkpoints matched at 30, 60 and 240 Hz.",
 +        "Linux data-hp1 reached Lev_Tut1b through the occupied menu slot, card trade and first Flipendo round. Both files for slot 0 advanced on travel.",
 +        "Linux data-hp1 matched the position of both door leaves before and after a mid-motion save across eight simulation steps in two processes.",
@@ -984,10 +996,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..12deb22d6cb76eb91ef9240af28ccda360250b7a 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..6ee07bdcc8055c144ca729d1b7f9f3a6b48b04b9 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,33 @@ data-prototype:
+@@ -3399,3 +3399,35 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1006,7 +1018,9 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..12deb22d6cb76eb91ef9240af28ccda3
 +| Broom and input | DefUser alias 8 and live Options brake and boost bindings, `hp1_flight` compared idle against A and observed hover to Boost and back | Free flight controls and physics |
 +| Quidditch | All nine variants possessed BroomHarry. Three presented 120 frames each in `hp1_extended_smoke`. `hp1_match_outcome` matched a miss, renewed pursuit, 240–70 victory and exit flight over 51 seconds at seven rates from 30 to 240 Hz. `hp1_match_aspect` reproduced the result at five widths. | Losses, campaign handoff and other opponents |
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
-+| Flipendo | `hp1_flipendo` continued a new game through three books in Lev_Tut1b. After a fall the original game scripts restored the second checkpoint. A second run from the same occupied slot rode all six moving platforms. The third book stored two beans, four stars and five points. The exit segment from that save stunned three gnomes, collected a fifth star, entered Lev_Tut2 and advanced the first two hoops. | Extended end-to-end replay, optional stars and other routes |
++| Flipendo | `hp1_flipendo` continued a new game through three books in Lev_Tut1b. After a fall the original game scripts restored the second checkpoint. A second run from the same occupied slot rode all six moving platforms. The third book stored two beans, four stars and five points. The seventh process stunned three gnomes, collected a fifth star, entered Lev_Tut2 and advanced the first two hoops. | Optional stars and other routes |
++| Broom school | `hp1_broom_school` replayed a new game through all 82 hoops at 60 Hz, checked the referee’s decision and continued into Lev_Tut3 with 30 points on the same slot. | Other render rates and failure branches |
++| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
 +| Levels | Tut1 through Tut3, Hub2 through Hub5 and Hog1 and Hog2 have direct map imports. `hp1_tutorial` climbed and descended stairs with the stock Up and Down aliases. `hp1_climb` started from a new menu save, traversed three climbs and regained control after the first patrol. `hp1_first_travel` used the occupied slot to collect 26 beans and a card, pass the first Flipendo round and travel to Lev_Tut1b. Its autosave replaced both slot 0 files. | Further transitions and campaign history |
@@ -1022,10 +1036,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..12deb22d6cb76eb91ef9240af28ccda3
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..d99d680a218f9ccb8bd02d137cd15b8a3c21feff 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..d91026119f21028e2e705ec3cba0e42368d6a298 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,154 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,164 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1089,6 +1103,16 @@ index 924d0a44f806706f4714f5d12023cd562998626f..d99d680a218f9ccb8bd02d137cd15b8a
 +slot and preserve previously collected stars. The final process checks
 +three gnome stuns, the exit doors, the fifth star and entry into the
 +broom lesson, including the first two hoops.
++
++`hp1_broom_school` starts from a new game, checks the Flipendo sequence,
++loads the resulting slot and flies through all 82 hoops. It checks
++the referee's pass, arrival in Lev_Tut3 and a new save with 30 points.
++`hp1_school_books` adds the locks, mirror, levitation lesson and second
++Lev_Tut3 book. Each test starts with an empty private save directory.
++`hp1_school_exit` continues past the third book, rides both platforms,
++climbs the exit ledge and checks the new slot in Lev_Tut3b. These long
++offscreen replays use a 60 Hz step and offline audio.
++
 +`hp1_pawn_visibility` samples third-person idle and movement.
 +`hp1_release_aim` walks, stops and aims upward in Lev_Tut3 and
 +Lev3_DungeonB at 30, 60 and 240 Hz. It checks both velocity and position

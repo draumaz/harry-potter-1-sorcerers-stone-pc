@@ -43,7 +43,12 @@ world and resumed it in a fresh process. The [climb replay](#opening-save-and-fi
 continued through the first patrol. The [first transition](#first-campaign-transition)
 reached Lev_Tut1b and saved to the selected slot. The [Flipendo replay](#flipendo-challenge-and-broom-school)
 continued through three save books, a fall and a successful platform route.
-These are offline checks.
+The [full exit replay](#full-flipendo-replay-to-broom-school) reached
+Lev_Tut2 through the original menu slot. Later checks cover
+[all 82 hoops](#all-82-hoops-from-a-new-game) and
+[two more lessons](#two-lessons-on-the-same-campaign-slot) in one campaign.
+A [separate continuation](#third-book-and-the-courtyard-exit) reached
+Lev_Tut3b with 95 points. These are offline checks.
 The [desktop sweep](#full-map-qualification-after-collision-changes)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
@@ -2161,7 +2166,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-79 of 80 data-hp1 tests have passing evidence across the recorded Linux
+81 of 83 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2191,7 +2196,10 @@ All gates retain their original acceptance levels.
 | `hp1_extended_smoke` | Passed |
 | `hp1_first_travel` | Passed |
 | `hp1_flight` | Passed |
-| `hp1_flipendo` | Passed through the third book. The first extended run failed at the exit. The corrected final segment passed separately from that save. |
+| `hp1_flipendo` | Passed from a new game into broom school, seven processes |
+| `hp1_broom_school` | Passed all 82 hoops from a new game and entered Lev_Tut3 with 30 points |
+| `hp1_school_books` | Passed from a new game to the second Lev_Tut3 book, ten processes and 85 points |
+| `hp1_school_exit` | In progress, separate two-process continuation reached Lev_Tut3b with 95 points |
 | `hp1_frame_independence` | Passed |
 | `hp1_full_layout` | Failed |
 | `hp1_gameplay_timing` | Passed |
@@ -5776,6 +5784,223 @@ tb5b68sh, 8btqw9om and jqzjys8w. Offscreen draw counts were 10,601,
 8978 and 10182 and consumed the book by 11085. The saved world used
 slot 99. It is independent of the slot 0 campaign test.
 
+## Full Flipendo replay to broom school
+
+The corrected exit passed in the full hp1_flipendo CTest on Linux x86_64
+with US data-hp1 and the same Release b28c5881 reference player. The
+[earlier failure](#continuing-from-the-campaign-save) remains in the log.
+No imported checkpoint was used. The title created slot 0 and every
+subsequent process received only the two files written by its predecessor,
+except the deliberate death and recovery check which must leave both
+files unchanged. Tests/Hp1Flipendo.py changed just the input sequence
+for the middle cast in the exit room. No binding, door or collision rules
+changed for this check.
+
+```sh
+set -e
+b=out/hp1-managed
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_flipendo$'
+```
+
+Test 403 passed in 1138.49 seconds. See broom-training-control.log in
+Testing/HP2/plan-baseline/Artifacts and the seven startup directories in
+Testing/HP2/hp1_flipendo/Artifacts, in order. The suffixes are qwcm4avb,
+1p40604h, 16khgdob, nsr21xc9, _4ct9kid, _i_h4nd6 and 20ho3am6.
+The game reported 1,951, 45,019, 16,407, 13,840, 9,119, 15,753 and
+10,603 offscreen draws. This is 112,670 replay frames plus the loading
+draws. The third book matched the earlier run. The final autosave
+matched the isolated corrected exit byte for byte. The player reached
+the flight trial with one bean and ten points, after the fifth star
+and the exit story sequence. This is evidence for the reference
+interpreter and the offline mixer. It does not measure display FPS.
+
+## Broom school and the next two lessons
+
+The flight route starts from the save written on entry to Lev_Tut2.
+Tests/Hp1BroomSchool.py uses turn, pitch and acceleration keys from the
+US bindings. Tests/Hp1Flipendo.py exposes the opening as through_challenge
+and checks the exact player class after selecting slot 0. Each lesson
+receives the last pair of files, with its world and metadata replaced by
+the game. Tests/Hp1SchoolBooks.py applies the lock, mirror and levitation
+inputs in Tests/Hp1Campaign.py. The latter now shares the switch route
+with separate waits for the encounter. The extracted route with a 323-frame wait matched the
+previous standalone switch input byte for byte. The menu route waits 431 frames. Build/CMake/HP2Targets.cmake
+registers hp1_broom_school and hp1_school_books.
+
+On Linux x86_64 with US retail data-hp1, offline audio, Release b28c5881,
+60 Hz and a 640×480 offscreen target, a first turn sequence in ring7
+passed the lesson with 63 of 82 hoops. It expected one progress draw,
+but the level change and save brought the total to six. The follow-up
+ring8 passed 76. Early acceleration attempts missed turns and ring10
+entered GameRedo. Ring13 reached 77. Adjusting the last descent and the
+turn back into the courtyard resolved the remaining five. In ring14,
+the HUD showed 82 of 82 at 12599. The referee entered GamePass while the
+final hoop was disappearing, then GameExit before the next level.
+The check requires a single active hoop at each of 82 checkpoints in
+order, the final hoop transition and the new pawn in Lev_Tut3. The
+campaign slot now contains one bean and 30 house points on arrival.
+None of the control sequences need actor edits, a prebuilt world or
+level selection.
+
+The isolated lesson check in startup-et4s82wy passed all 14,600
+replay frames and 14,606 draws. It used the world from startup-lbbe6q09
+which is byte-identical to the autosave of the seven-process run.
+A separate continuation used that lesson's result and passed in
+startup-b7vl70vm and startup-s1dhfslc. The first checked the correct
+and incorrect verdicts, four spell targets, lock consumption, door
+angles and the new checkpoint with 35 points. The second checked
+four successful gestures, the block on its plate, the switch, moving
+gate, star pickup, second book and a return to walking with 85 points.
+The earlier classnext3 probe on the shorter flight route lost control
+during a turn and missed the book. Waiting for the encounter to finish
+kept the turn and jump under player control. The complete inputs and
+commands for the isolated checks are in the private campaign ledger.
+See flight-all-hoops.log and lesson-continuation.log under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. These results cover
+the individual segments. End-to-end CTest outcomes are recorded separately.
+
+## All 82 hoops from a new game
+
+On Linux x86_64, hp1_broom_school passed in 1353.52 seconds using
+the same Release interpreter b28c5881, local US retail data-hp1,
+640×480 offscreen at 60 Hz and offline audio. The eighth process loaded
+the actual slot from the seventh and passed all the hoop, referee,
+travel and save checks described above. The eight processes accounted
+for 127,270 replay frames and 127,298 offscreen draws including progress
+screens. The elapsed test time is wall time for the harness.
+
+```sh
+b=out/hp1-campaign
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_school$'
+```
+
+See Testing/HP2/plan-baseline/Artifacts/first-broom-control.log in that
+build. Under Testing/HP2/hp1_broom_school/Artifacts the runs were
+startup-yphgst5x, startup-8v4_qh45, startup-y6swjfh5, startup-a7qf1hmu,
+startup-jg0wpsy0, startup-_jqdxy7q, startup-sbzy6xno and startup-udpzch5f.
+Build/feature-gates.json and Docs/BEHAVIOR_MATRIX.md record this evidence.
+Docs/OPERATIONS.md describes the two new campaign tests. HP1 remains
+experimental. This replay covers one flight path at a fixed simulation rate.
+
+## Third book and the courtyard exit
+
+The campaign now has a two-process check in Tests/Hp1SchoolExit.py.
+It starts from the actual second book and clicks the occupied slot in
+both processes. Tests/Hp1Campaign.py shares the grate and first platform
+inputs and assertions between that check and the standalone route.
+The standalone F9 scripts were compared byte for byte before extraction.
+They still check both gnome encounters and the original book metadata.
+Build/CMake/HP2Targets.cmake and Docs/OPERATIONS.md add hp1_school_exit
+as a separate 12-process test starting at New Game.
+
+The first slot probes classnext20 through classnext22 failed their
+save checks. A positional argument in the private driver left the expected
+slot change unset. The game had written real new worlds. Their copies
+were used only for route finding. Classnext15 ended with status 143
+without a verdict. Classnext25 missed the first platform, died and
+reloaded, drawing 6,030 frames instead of 6,025. In standalone east9
+a successful exit drew 12,150 instead of the predicted 12,147. The
+campaign test requires exactly six progress draws for the two loads and
+save at the exit. Both files for slot 0 must advance each time.
+
+With the original 85-point files from startup-s1dhfslc, the strict
+continuation passed on b28c5881, Linux x86_64, data-hp1, Release
+interpreter, 640×480 offscreen, offline mixer and a 60 Hz step. It
+used the two modules in the private exit-dev directory before copying
+them to Tests. The first process, startup-6f0yygko, checked two grates,
+two switches, the raised doors, block placement on both plates and
+the third book. The second, startup-cs7o0760, checked the star, four
+jumps, progress on both moving platforms, the ledge climb, the exit
+and entry door angles, replacement of the old world, control of the
+new player and the Lev_Tut3b save with 95 points. Script null reads
+including BaseCam.CheckPosition remain visible in the game log.
+
+The exact isolated commands, inputs and first failures are recorded in
+campaign-7-probes.txt, courtyard-continuation.log and the corresponding
+menu.log files in out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+These checks started from a previous run. A complete run from scratch
+is a separate qualification.
+
+```sh
+b=out/hp1-campaign
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_school_exit$'
+```
+
+The log is Testing/HP2/plan-baseline/Artifacts/school-exit-control.log in
+that tree. The separate hp1_courtyard run after sharing gate_crossing
+passed in 357.65 seconds. It used the following command with
+shared-gate-control.log in the managed build.
+
+```sh
+b=out/hp1-managed
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_courtyard$'
+```
+
+## Broom timing and width probes
+
+These private probes used the same Lev_Tut2 world from the seven-process
+campaign replay and the same keys at equal simulation steps. The build,
+data, interpreter and mixer matched hp1_broom_school. See hood1 through
+hood5 and windtest1 and windtest2 in campaign-7-probes.txt. The logs and
+worlds remain under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+No generated saves, captures or fixture bytes are distributed.
+
+* At 640×480, 30 and 60 Hz matched actor, camera, animation and audio
+  records at all 21 checkpoints, including entry into Lev_Tut3. Both
+  files for slot 0 were byte-identical. This used 14,600 simulation steps.
+* The original 240 Hz probe ended with status 143 before the report.
+  It has no verdict.
+* At 1120×480 and 60 Hz the same inputs passed the lesson and matched
+  the slot metadata. An audio cue differed at step 12,560. An animation
+  differed at 13,900 and a shadow location differed at 14,060. The
+  saves differed. This is an open width discrepancy.
+* At 165 Hz and 640×480 the 40,150-frame probe drew 40,160 frames
+  including progress, four more than expected. Player and referee
+  positions still matched and the slot held 30 points in Lev_Tut3.
+  Audio cues, later animation records and world bytes differed.
+  A reduced comparison stopped after 3,200 simulation steps. The
+  60 Hz run drew 3,201 frames and used 1,278,111 random draws.
+  The 165 Hz run drew 8,805 instead of 8,801 and used 1,275,644
+  random draws. The first sampled audio difference occurred at step
+  2,900. The discrepancy is present after loading the occupied slot,
+  before flight controls begin.
+
+These rates describe fixed replay intervals. The tests do not measure
+display throughput or relax the existing frame count checks.
+
+## Two lessons on the same campaign slot
+
+The full hp1_school_books run started from an empty save directory and
+passed in 1561.21 seconds on Linux x86_64. It used the Release b28c5881
+reference interpreter with US retail data-hp1, offline audio and a
+640×480 offscreen target. The opening menu uses its original replay
+clock. The campaign continues at a 60 Hz step. The ten processes ran
+156,034 replay frames with 156,066 offscreen draws including progress.
+
+```sh
+b=out/hp1-courtyard
+cmake -S . -B "$b"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_school_books$'
+```
+
+See Testing/HP2/plan-baseline/Artifacts/school-books-control.log and
+Testing/HP2/hp1_school_books/Artifacts in that tree. In order, the
+processes ran in startup-af6aqpn6, startup-xnp4q9uc, startup-o9jm0urz,
+startup-aoc2mihx, startup-kykdgm2c, startup-ett1f1d8, startup-7v_0ra9x,
+startup-dq6gl86t, startup-jyjgfzne and startup-wd_h34tb.
+
+The first eight checked the same progression as hp1_broom_school.
+The last two loaded the saved slot through the menu and checked
+the original spell verdicts, doors, block, gate, star and both books.
+The first book held 35 points and the second held 85.
+Tests/Hp1SchoolBooks.py owns the two lessons. Build/feature-gates.json
+and Docs/BEHAVIOR_MATRIX.md record the new result. The third book
+and courtyard exit have a separate test.
+
 ## Changed files
 
 ```text
@@ -5792,6 +6017,7 @@ Docs/OPERATIONS.md
 Tests/CargoCachePolicyTests.py
 Tests/Hp1Admission.py
 Tests/Hp1BindingReconciliation.py
+Tests/Hp1BroomSchool.py
 Tests/Hp1Campaign.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
@@ -5799,6 +6025,8 @@ Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
+Tests/Hp1SchoolBooks.py
+Tests/Hp1SchoolExit.py
 Tests/Hp1Systems.py
 Tests/NativeFreeProducerTests.py
 crates/hp2-audio/Cargo.toml

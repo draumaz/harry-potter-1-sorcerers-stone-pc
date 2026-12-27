@@ -479,17 +479,21 @@ def wingardium_timing(binary, root):
     compare_rates(lambda rate: wingardium_run(binary, root, files, 640, rate))
 
 
+def gate_crossing(recovery):
+    # Let the scripted gate movement and the gnome encounter finish
+    # before turning toward the star and the next book.
+    return ("idle 1005\nhold Right 56\nidle 15\nhold Up 190\nhold Right 5\n"
+            "hold Up 338\nidle 30\nhold Right 42\nidle 22\nhold Up 216\nidle 6\n"
+            f"axis MouseY -20\nidle 2\nhold LeftMouse 64\nidle {recovery}\n"
+            "hold Right 43\nidle 2\nhold Up 420\nidle 1000\n")
+
+
 def advance_challenge(binary, root):
     # Reach both books in order. Save99 is written by the level twice.
     # Only the first restore uses an extra key binding.
     initial = write_checkpoint(binary, root)
     actions, drag = wingardium_route()
-    # Cast short of the bookcase and turn as soon as control returns.
-    # Keep moving toward the star through the gnome attacks.
-    crossing = ("idle 1005\nhold Right 56\nidle 15\nhold Up 190\nhold Right 5\n"
-                "hold Up 338\nidle 30\nhold Right 42\nidle 22\nhold Up 216\nidle 6\n"
-                "axis MouseY -20\nidle 2\nhold LeftMouse 64\nidle 323\n"
-                "hold Right 43\nidle 2\nhold Up 420\nidle 1000\n")
+    crossing = gate_crossing(323)
     script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Up 136\n"
               + actions + crossing)
     steps = [10760, 11560, 12425, 12600, 12650, 12700, 12750, 12800, 12900, 12950,
@@ -553,27 +557,57 @@ def challenge_save(binary, root):
             raise RuntimeError(f"Failed to descend the stairs after restoring in {work}")
 
 
+def grate_inputs():
+    return ("hold Right 46\nidle 22\nhold Up 315\nidle 16\nhold Right 3\nhold Up 112\nidle 25\n"
+            "hold Right 16\nidle 14\nhold LeftMouse 61\nidle 260\nhold Right 3\nidle 10\nhold Up 22\n"
+            "idle 25\naxis MouseY 3\nidle 23\nhold LeftMouse 68\nidle 590\nhold Right 82\nidle 17\n"
+            "hold Up 24\nidle 20\nhold Right 42\nidle 16\nhold Up 46\nidle 23\nhold Right 1\nidle 26\n"
+            "hold LeftMouse 60\nidle 235\nhold Left 5\nidle 23\nhold LeftMouse 62\nidle 533\n"
+            "hold LeftMouse 63\nidle 510\nhold Left 37\nidle 18\nhold Up 87\nidle 25\nhold Left 77\n"
+            "idle 50\nhold LeftMouse 52\nidle 558\nhold Down 85\nidle 30\nhold Left 187\nidle 80\n"
+            "press LeftMouse\nidle 545\nhold Right 73\nidle 19\nhold Left 21\nidle 15\nhold Up 148\n"
+            "idle 25\nhold Right 28\nidle 15\nhold Up 121\nidle 35\nhold Right 51\nidle 53\n"
+            "axis MouseY -5\nidle 23\nhold LeftMouse 169\nidle 168\nhold Left 5\nidle 31\n")
+
+
+def check_grates(work, step, actors, world):
+    def coordinate(name, axis):
+        return actors[f"{world}.{name}"]["location"][axis] / 1024
+
+    for grid, gate, move, lift, base in ((1, 40, 975, 1545, 600), (0, 39, 2628, 3369, 608)):
+        if (coordinate(f"GridMover{grid}", 1) != (-7552 if step < move else -7360)
+                or coordinate(f"Mover{gate}", 2) != (base if step < lift else base + 320)):
+            raise RuntimeError(f"Incorrect switch or gate {gate} at {step} in {work}")
+    for block, plate, start, end, x in ((13, 2, 4167, 5022, -4562), (10, 5, 7416, 7986, -5554)):
+        name = f"WingardiumBlock{block}"
+        height = 480 if step < start else 580 if step < end else 474
+        if (abs(coordinate(name, 2) - height) > 1
+                or coordinate(f"Mover{plate}", 2) != (448 if step < end else 424)):
+            raise RuntimeError(f"Incorrect lift or plate {plate} at {step} in {work}")
+        if step >= end and (abs(coordinate(name, 0) - x) > 1
+                            or abs(coordinate(name, 1) + 8064) > 3):
+            raise RuntimeError(f"Block {block} left its pedestal at {step} in {work}")
+    angle = actors[f"{world}.Mover29"]["rotation"][1] % 65536
+    height = coordinate("Mover25", 2)
+    if (angle != (16384 if step < 5136 else 41984)
+            or (step < 7986 and height != 432)
+            or (step == 7986 and not 432 < height < 624)
+            or (step >= 8043 and height != 624)):
+        raise RuntimeError(f"Incorrect exit at {step} in {work}")
+
+
 def third_book(binary, root):
     initial = advance_challenge(binary, root)
     # Move both grates, hit the switches behind them, and lower the two
     # pedestals. This is one input stream, including the hits on the exit path.
-    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Right 46\nidle 22\nhold Up 315\n"
-              "idle 16\nhold Right 3\nhold Up 112\nidle 25\nhold Right 16\nidle 14\nhold LeftMouse 61\n"
-              "idle 260\nhold Right 3\nidle 10\nhold Up 22\nidle 25\naxis MouseY 3\nidle 23\n"
-              "hold LeftMouse 68\nidle 590\nhold Right 82\nidle 17\nhold Up 24\nidle 20\n"
-              "hold Right 42\nidle 16\nhold Up 46\nidle 23\nhold Right 1\nidle 26\nhold LeftMouse 60\n"
-              "idle 235\nhold Left 5\nidle 23\nhold LeftMouse 62\nidle 533\nhold LeftMouse 63\n"
-              "idle 510\nhold Left 37\nidle 18\nhold Up 87\nidle 25\nhold Left 77\nidle 50\n"
-              "hold LeftMouse 52\nidle 558\nhold Down 85\nidle 30\nhold Left 187\nidle 80\n"
-              "press LeftMouse\nidle 545\nhold Right 73\nidle 19\nhold Left 21\nidle 15\nhold Up 148\n"
-              "idle 25\nhold Right 28\nidle 15\nhold Up 121\nidle 35\nhold Right 51\nidle 53\n"
-              "axis MouseY -5\nidle 23\nhold LeftMouse 169\nidle 168\nhold Left 5\nidle 31\n"
-              "hold Up 149\nidle 8\nhold Left 45\nidle 6\nhold Up 43\nidle 6\nhold Right 95\nidle 6\n"
-              "axis MouseY -6\nidle 106\nhold LeftMouse 189\nidle 352\nhold Down 84\nidle 30\n"
-              "hold Right 181\nidle 74\npress LeftMouse\nidle 366\nhold Left 48\nidle 12\nhold Up 500\n"
-              "idle 600\nhold Down 238\nidle 783\nhold Up 213\nidle 40\nhold Right 7\nidle 20\n"
-              "hold Up 67\nidle 40\nhold Right 43\nidle 20\nhold Up 69\nidle 30\nhold Left 43\n"
-              "idle 30\nhold Up 114\nidle 929\n")
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\n"
+              + grate_inputs()
+              + "hold Up 149\nidle 8\nhold Left 45\nidle 6\nhold Up 43\nidle 6\nhold Right 95\n"
+                "idle 6\naxis MouseY -6\nidle 106\nhold LeftMouse 189\nidle 352\nhold Down 84\n"
+                "idle 30\nhold Right 181\nidle 74\npress LeftMouse\nidle 366\nhold Left 48\nidle 12\n"
+                "hold Up 500\nidle 600\nhold Down 238\nidle 783\nhold Up 213\nidle 40\nhold Right 7\n"
+                "idle 20\nhold Up 67\nidle 40\nhold Right 43\nidle 20\nhold Up 69\nidle 30\n"
+                "hold Left 43\nidle 30\nhold Up 114\nidle 929\n")
     steps = [234, 975, 1545, 2628, 3369, 4167, 4851, 5022, 5136, 7416, 7815,
              7986, 8043, 8677, 8720, 8784, 8841, 8978, 9170, 9297, 9525, 9600,
              9987, 10182, 10225, 10430, 10990, 11042, 11085, 11128, 11849]
@@ -593,29 +627,7 @@ def third_book(binary, root):
         step = point["tick"]
         actors = {a["id"]: a for a in point["actors"]["value"]}
 
-        def coordinate(name, axis):
-            return actors[f"Save99.{name}"]["location"][axis] / 1024
-
-        for grid, gate, move, lift, base in ((1, 40, 975, 1545, 600), (0, 39, 2628, 3369, 608)):
-            if (coordinate(f"GridMover{grid}", 1) != (-7552 if step < move else -7360)
-                    or coordinate(f"Mover{gate}", 2) != (base if step < lift else base + 320)):
-                raise RuntimeError(f"Incorrect switch or gate {gate} at {step} in {work}")
-        for block, plate, start, end, x in ((13, 2, 4167, 5022, -4562), (10, 5, 7416, 7986, -5554)):
-            name = f"WingardiumBlock{block}"
-            height = 480 if step < start else 580 if step < end else 474
-            if (abs(coordinate(name, 2) - height) > 1
-                    or coordinate(f"Mover{plate}", 2) != (448 if step < end else 424)):
-                raise RuntimeError(f"Incorrect lift or plate {plate} at {step} in {work}")
-            if step >= end and (abs(coordinate(name, 0) - x) > 1
-                                or abs(coordinate(name, 1) + 8064) > 3):
-                raise RuntimeError(f"Block {block} left its pedestal at {step} in {work}")
-        angle = actors["Save99.Mover29"]["rotation"][1] % 65536
-        height = coordinate("Mover25", 2)
-        if (angle != (16384 if step < 5136 else 41984)
-                or (step < 7986 and height != 432)
-                or (step == 7986 and not 432 < height < 624)
-                or (step >= 8043 and height != 624)):
-            raise RuntimeError(f"Incorrect exit at {step} in {work}")
+        check_grates(work, step, actors, "Save99")
         if (("Save99.Star3" in actors) != (step < 8720)
                 or ("Save99.savepoint9" in actors) != (step < 11085)):
             raise RuntimeError(f"Incorrect star or book at {step} in {work}")
@@ -634,17 +646,54 @@ def third_book(binary, root):
     return {p.name: p.read_bytes() for p in (slot, info)}
 
 
+def first_platform_inputs():
+    return ("hold Right 57\nidle 17\nhold Up 152\nidle 20\nhold Right 62\nidle 241\nhold Right 39\n"
+            "idle 20\naxis MouseY -15\nidle 25\nhold LeftMouse 186\nidle 238\nhold Down 44\nidle 20\n"
+            "hold Left 143\nidle 73\nhold Up 32\nidle 65\npress LeftMouse\nidle 384\nhold Right 71\n"
+            "idle 18\nhold Up 101\nidle 20\nhold Left 31\nidle 18\nhold Up 97\nidle 8\nhold Right 36\n"
+            "idle 616\nhold Up 65\nidle 402\nhold Up 140\n")
+
+
+def check_first_platform(work, step, actors, world, ride):
+    player = actors[f"{world}.Harry1"]
+    if ({f"{world}.Star3", f"{world}.savepoint9"} & actors.keys()
+            or actors[f"{world}.Mover25"]["location"][2] != 624 * 1024
+            or actors[f"{world}.Mover29"]["rotation"][1] % 65536 != 41984
+            or any(actors[f"{world}.Mover{i}"]["location"][2] != 424 * 1024 for i in (2, 5))):
+        raise RuntimeError(f"Lost third book progress at {step} in {work}")
+    block = actors[f"{world}.WingardiumBlock0"]["location"][2] / 1024
+    pad = actors[f"{world}.Mover45"]["location"][2] / 1024
+    # The authored base position has a fractional component.
+    closed = -6047.98828125
+    wall = actors[f"{world}.Mover43"]["location"][1] / 1024
+    if (abs(block - (465 if step == 204 else 565 if step == 1184 else 474)) > 1
+            or pad != (448 if step < 1716 else 424)
+            or (step < 1828 and wall != closed)
+            or (step == 1828 and not -6144 < wall < closed)
+            or (step >= 1912 and wall != -6144)):
+        raise RuntimeError(f"Incorrect courtyard switch at {step} in {work}")
+    x, y, z = (v / 1024 for v in player["location"])
+    if step in (3088, 3564) and z < 525:
+        raise RuntimeError(f"Missed platform jump at {step} in {work}")
+    if 3130 <= step <= 3455:
+        platform = actors[f"{world}.LoopMover0"]
+        px, py, pz = (v / 1024 for v in platform["location"])
+        if (platform["state"] != "LoopMove" or player["state"] != "PlayerWalking"
+                or abs(px - x) > 10 or abs(py - y) > 4 or abs(z - pz - 92) > 1):
+            raise RuntimeError(f"Player left the moving platform at {step} in {work}")
+        ride.append(py)
+    if (f"{world}.Star4" in actors) != (step < 3620):
+        raise RuntimeError(f"Unexpected courtyard star lifetime at {step} in {work}")
+    if step == 3800 and (y < -5050 or abs(z - 476) > 1 or player["state"] != "PlayerWalking"):
+        raise RuntimeError(f"Failed to enter the far doorway in {work}")
+
+
 def courtyard(binary, root):
     files = third_book(binary, root)
     # Load the third book in a fourth process. The player has to lift
     # another block, jump on a moving platform, ride it, and jump off.
     script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\n"
-              "hold Right 57\nidle 17\nhold Up 152\nidle 20\nhold Right 62\nidle 241\nhold Right 39\n"
-              "idle 20\naxis MouseY -15\nidle 25\nhold LeftMouse 186\nidle 238\nhold Down 44\nidle 20\n"
-              "hold Left 143\nidle 73\nhold Up 32\nidle 65\npress LeftMouse\nidle 384\nhold Right 71\n"
-              "idle 18\nhold Up 101\nidle 20\nhold Left 31\nidle 18\nhold Up 97\nidle 8\n"
-              "hold Right 36\nidle 616\nhold Up 65\nidle 402\nhold Up 140\nidle 285\n"
-              "idle 200\n")
+              + first_platform_inputs() + "idle 285\nidle 200\n")
     keys = {3053: {"Ctrl"}, 3067: set(), 3529: {"Ctrl"}, 3543: set()}
     steps = [204, 1184, 1716, 1828, 1912, 3032, 3088, 3130, 3256, 3368, 3455,
              3564, 3592, 3620, 3800]
@@ -660,37 +709,7 @@ def courtyard(binary, root):
     for point in checkpoints(work, steps):
         step = point["tick"]
         actors = {a["id"]: a for a in point["actors"]["value"]}
-        player = actors["Save99.Harry1"]
-        if ({"Save99.Star3", "Save99.savepoint9"} & actors.keys()
-                or actors["Save99.Mover25"]["location"][2] != 624 * 1024
-                or actors["Save99.Mover29"]["rotation"][1] % 65536 != 41984
-                or any(actors[f"Save99.Mover{i}"]["location"][2] != 424 * 1024 for i in (2, 5))):
-            raise RuntimeError(f"Lost third book progress at {step} in {work}")
-        block = actors["Save99.WingardiumBlock0"]["location"][2] / 1024
-        pad = actors["Save99.Mover45"]["location"][2] / 1024
-        # The authored base position has a fractional component.
-        closed = -6047.98828125
-        wall = actors["Save99.Mover43"]["location"][1] / 1024
-        if (abs(block - (465 if step == 204 else 565 if step == 1184 else 474)) > 1
-                or pad != (448 if step < 1716 else 424)
-                or (step < 1828 and wall != closed)
-                or (step == 1828 and not -6144 < wall < closed)
-                or (step >= 1912 and wall != -6144)):
-            raise RuntimeError(f"Incorrect courtyard switch at {step} in {work}")
-        x, y, z = (v / 1024 for v in player["location"])
-        if step in (3088, 3564) and z < 525:
-            raise RuntimeError(f"Missed platform jump at {step} in {work}")
-        if 3130 <= step <= 3455:
-            platform = actors["Save99.LoopMover0"]
-            px, py, pz = (v / 1024 for v in platform["location"])
-            if (platform["state"] != "LoopMove" or player["state"] != "PlayerWalking"
-                    or abs(px - x) > 10 or abs(py - y) > 4 or abs(z - pz - 92) > 1):
-                raise RuntimeError(f"Player left the moving platform at {step} in {work}")
-            ride.append(py)
-        if ("Save99.Star4" in actors) != (step < 3620):
-            raise RuntimeError(f"Unexpected courtyard star lifetime at {step} in {work}")
-        if step == 3800 and (y < -5050 or abs(z - 476) > 1 or player["state"] != "PlayerWalking"):
-            raise RuntimeError(f"Failed to enter the far doorway in {work}")
+        check_first_platform(work, step, actors, "Save99", ride)
     if ride[-1] - ride[0] < 330 or any(b <= a for a, b in zip(ride, ride[1:])):
         raise RuntimeError(f"Missing forward platform travel in {work}")
 

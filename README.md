@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The Linux reference player boots the original menu and renders all 41 maps.** A new game reached the third Flipendo save book in slot 0. [Continuing from that save](Docs/HP1_PORT_STATUS.md#continuing-from-the-campaign-save) reached broom school in `Lev_Tut2` and cleared the first two hoops. The `Lev_Tut3` courtyard test starts separately.
+**The Linux reference player now reaches the second save book in `Lev_Tut3` from New Game.** The [ten-process campaign replay](Docs/HP1_PORT_STATUS.md#two-lessons-on-the-same-campaign-slot) follows slot 0 through Flipendo, all 82 flight hoops, Alohomora and Wingardium Leviosa. It ends with 85 house points. A [separate continuation](Docs/HP1_PORT_STATUS.md#third-book-and-the-courtyard-exit) reached `Lev_Tut3b` with 95 points.
 
 ### Campaign progress
 
@@ -16,13 +16,14 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [First level transition](Docs/HP1_PORT_STATUS.md#first-campaign-transition) | Collect 26 beans, trade for a card, learn Flipendo and travel from `Lev_Tut1` to `Lev_Tut1b`. The game replaces the opening save in slot 0. |
 | [Flipendo challenge](Docs/HP1_PORT_STATUS.md#flipendo-challenge-and-broom-school) | Roll the barrel, rotate the bridge, open a secret passage and push two blocks. Reloading through the menu now preserves the stars earned at each book. |
 | [Falls and platforms](Docs/HP1_PORT_STATUS.md#flipendo-challenge-and-broom-school) | Fall from the tower and respawn at the second book. On a successful run, ride all six moving platforms and reach the third book. |
-| [Broom school](Docs/HP1_PORT_STATUS.md#continuing-from-the-campaign-save) | Stun three gnomes, collect a fifth star and leave through the double doors. The next level saves ten house points and starts the flying lesson. |
+| [Entering broom school](Docs/HP1_PORT_STATUS.md#full-flipendo-replay-to-broom-school) | Stun three gnomes, collect a fifth star and leave through the double doors. The game saves in `Lev_Tut2` with ten points. |
+| [Flying lesson](Docs/HP1_PORT_STATUS.md#all-82-hoops-from-a-new-game) | Fly through **82 of 82 hoops** in order, pass the timed trial and enter `Lev_Tut3`. The 60 Hz replay checks the referee, the level change and the new save. |
 | [Alohomora](Docs/HP1_PORT_STATUS.md#first-lock-and-timing-results) | Trace the spell, miss a target, open a lock and watch both door panels swing open. |
 | [Chest and pickup](Docs/HP1_PORT_STATUS.md#pickup-collision-cost) | Open a chest, collect a bean and keep walking. The same 14 checkpoints matched at 30, 60 and 240 Hz. |
 | [Save book](Docs/HP1_PORT_STATUS.md#standalone-save-book) | Reach the book, write a checkpoint, load it in a new process and enter the next class. |
 | [Wingardium Leviosa](Docs/HP1_PORT_STATUS.md#wingardium-lesson-and-puzzle) | Complete four rounds, lift a block onto its pedestal and open the door. The puzzle passed at five aspect ratios through 32:9. All 23 checkpoints matched at 30, 60 and 240 Hz. |
-| [Second book in `Lev_Tut3`](Docs/HP1_PORT_STATUS.md#second-challenge-checkpoint) | Hit the switch with Flipendo, open the gate, collect the star and save again. On reload, the gate stays open, the star stays collected and the player descends the stairs. |
-| [Third book and courtyard in `Lev_Tut3`](Docs/HP1_PORT_STATUS.md#third-challenge-book-and-moving-platform) | Move two blocks onto plates, reach the third book and reload. Activate the next switch, ride a moving platform and jump off to collect a star. |
+| [Two lessons on the same slot](Docs/HP1_PORT_STATUS.md#two-lessons-on-the-same-campaign-slot) | Open the locks and mirror, collect the first book, complete four levitation rounds, cross the gate and save at the second book with 85 points. |
+| [Third book and courtyard](Docs/HP1_PORT_STATUS.md#third-book-and-the-courtyard-exit) | Starting from the second book, clear both grates, levitate the blocks and save again. After a menu reload, ride two platforms, climb the ledge and reach `Lev_Tut3b`. |
 | [Walking and aiming](Docs/HP1_PORT_STATUS.md#walking-and-aiming-after-key-release) | Release the movement key, come to a full stop and aim upward. All 14 checkpoints matched across two maps at 30, 60 and 240 Hz. |
 | [Saving in motion](Docs/HP1_PORT_STATUS.md#door-motion-across-a-manual-save) | Save while a door swings open. Both panels now follow the same path after reloading as they do during uninterrupted play. |
 | [Quidditch](Docs/HP1_PORT_STATUS.md#widescreen-effects-and-the-second-catch) | In a standalone match, miss the first catch, recover and win 240–70. The same result held at five aspect ratios at 60 Hz and seven render rates at 4:3. |
@@ -41,11 +42,11 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 ### Still open
 
 - [ ] **Native bindings** — Resolve the remaining networking and web functions. The full layout check currently stops at `IpDrv.InternetLink.Validate`.
-- [ ] **Campaign** — Connect the tested routes into a full playthrough. Finish broom training, reach `Lev_Tut3` from that save and verify the remaining puzzles, opponents and transitions.
+- [ ] **Campaign** — Connect the later lessons, puzzles and battles into a full playthrough and verify the ending.
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[79 of 80 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The Flipendo count covers the first six processes. The extended test missed a gnome on its first full run, and the corrected final segment passed separately. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[81 of 83 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The full native layout check still fails. The twelve-process campaign replay is awaiting its first complete result. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -72,6 +73,19 @@ ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 env -u WAYLAND_DISPLAY out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal" -window
 ```
 
-To replay the opening from a new game, run `ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_flipendo$'`. This long test uses a private save directory. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.
+To follow the campaign from a new game, run one of these tests in the assembled tree. Each starts with a private save directory. The long routes include the earlier sections.
+
+| CTest | Last checkpoint |
+| --- | --- |
+| `hp1_flipendo` | First two hoops in `Lev_Tut2` |
+| `hp1_broom_school` | All 82 hoops and entry into `Lev_Tut3` |
+| `hp1_school_books` | Second book in `Lev_Tut3` |
+| `hp1_school_exit` | Entry into `Lev_Tut3b` |
+
+```sh
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_school_books$'
+```
+
+After the opening menu, the campaign checks use an offscreen 60 Hz replay. The [flight timing probes](Docs/HP1_PORT_STATUS.md#broom-timing-and-width-probes) found differences at 165 Hz and 21:9. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.
 
 The shared engine is MIT licensed. See [LICENSE](LICENSE). Game content and trademarks belong to their respective owners.

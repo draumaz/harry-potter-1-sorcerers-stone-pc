@@ -10,18 +10,20 @@ from Hp1Menu import check_world_save, run
 
 
 def from_menu(binary, root, files, route, steps, captures, limit, targets, metadata, *, keys=None,
-              map_metadata=b"\x0aLEV_TUT1B\0", progress_frames=2):
+              map_metadata=b"\x0aLEV_TUT1B\0", progress_frames=2,
+              pawn="Harry save0.Harry0", drag=()):
     script = select_first_slot() + route + "idle 180\n"
     work, text = run(binary, root, "startup", script, limit, audio=True, size=(640, 480),
                      render_rate=60, checkpoints=steps, held_keys=keys, capture=captures,
-                     slot_files=files, advance_slot=0, progress_frames=progress_frames, timeout=1200)
-    if ("Browse: save0.usa" not in text or "Possessed PlayerPawn: Harry save0.Harry0" not in text
+                     slot_files=files, advance_slot=0, progress_frames=progress_frames, drag=drag,
+                     timeout=1200)
+    if (text.count("Browse: save0.usa") != 1 or f"Possessed PlayerPawn: {pawn}\n" not in text
             or "ChangePage Transient.FEStoryBookPage" in text
             or text.count("Saving game... filename:") != 1
             or re.findall(r"^SavePointStuff: Save to slot:(\d+)", text, re.M) != ["0"]):
         raise RuntimeError(f"Failed to advance the selected menu slot in {work}")
     hits = re.findall(r"^The Target is (\S+)", text, re.M)
-    if hits != [f"save0.{name}" for name in targets]:
+    if hits != ["None" if name is None else f"save0.{name}" for name in targets]:
         raise RuntimeError(f"Unexpected spell targets {hits} in {work}")
     slot = check_world_save(work)
     info = slot.with_name("GameSaveInfo0")
@@ -305,15 +307,14 @@ def finish_challenge(binary, root, files):
     return saved
 
 
-def main():
-    binary, root = map(Path, sys.argv[1:])
+def through_challenge(binary, root):
     files = first_travel(binary, root)
     files = first_book(binary, root, files)
     files = second_book(binary, root, files)
     fall_resume(binary, root, files)
     files = third_book(binary, root, files)
-    finish_challenge(binary, root, files)
+    return finish_challenge(binary, root, files)
 
 
 if __name__ == "__main__":
-    main()
+    through_challenge(*map(Path, sys.argv[1:]))
