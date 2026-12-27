@@ -61,6 +61,8 @@ The [21-process run](#the-greenhouse-exit-from-new-game) reached Lev2_Inc_B
 with three stars. Separate menu runs reached [two more books](#five-stars-in-the-second-greenhouse),
 cleared [the fountain](#the-fountain-and-return-to-the-grounds) with 155 points,
 won [the broom chase](#the-broom-chase) and traveled to Lev2_HogFront_3.
+The [30-process run](#forest-exit-from-new-game) carried that slot through the forest.
+The [32-process run](#river-crossing-from-new-game) reached the second Fire Seeds book.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2181,7 +2183,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-96 of 99 data-hp1 tests have passing evidence across the recorded Linux
+97 of 100 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2226,8 +2228,9 @@ All gates retain their original acceptance levels.
 | `hp1_chase` | Passed from New Game through takeoff, chase win and transfer back to the grounds with 155 points |
 | `hp1_forest` | Passed from New Game through the log, crab, stump climbs and first book in Lev2_Fire2 |
 | `hp1_bridges` | Passed from New Game through the second forest book, rotating log and transfer to Lev2_fire1 |
-| `hp1_fire_caves` | In progress, first two books in Lev2_fire1 after the pillars, gate and river crossing |
+| `hp1_fire_caves` | Passed from New Game through the first two books in Lev2_fire1 after the pillars, gate and river crossing |
 | `hp1_fire_seeds` | In progress, third and fourth books with three and twelve seeds in slot 0 |
+| `hp1_cave_return` | In progress, fifth book, final six pickups and travel to the first campaign match |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -7580,7 +7583,7 @@ and the full draw count. No manual saves enter the named test.
 
 Build/CMake/HP2Targets.cmake registers hp1_fire_caves and
 Docs/OPERATIONS.md and Docs/BEHAVIOR_MATRIX.md explain its limits.
-The full 32-process run is in progress. See caves-control.log under
+The [32-process run passed](#river-crossing-from-new-game). See caves-control.log under
 out/hp1-bark/Testing/HP2/plan-baseline/Artifacts. For the direct
 checks see cavebook.log, riverbook.log, b1match, b2match and
 campaign-18-probes.txt under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
@@ -7671,6 +7674,75 @@ before-tag.log and after-tag.log. See hp1_campaign/Artifacts for
 mistbook.log, crabbook.log, canter-shared.txt and campaign-19-probes.txt
 with the commands, tagcases, seedproof, b3match and b4match.
 
+## River crossing from New Game
+
+The [32-process command](#first-two-fire-seeds-books) passed in 3,426.04
+seconds on Linux x86_64. The a01777fc Release reference interpreter ran
+US data-hp1 at 60 Hz with offscreen rendering and offline audio. It
+completed 376,328 steps and 376,437 draws. The first 30 processes matched
+hp1_bridges at all 894 samples for tick, actors, camera, audio and
+animation. All 30 pairs of save and metadata files matched byte for byte.
+
+The final two processes reached the first cave book and the far bank
+with 155 points. Both metadata files and all 55 samples matched the
+earlier direct continuations. Both worlds differed in bytes. The first
+pair (startup-i6qp7d92 and startup-wdx_qih6) had 1,555 exports and
+1,475 active actors each. The second pair (startup-y_jwd4pt and
+startup-soto_yh4) had 1,557 exports and 1,477 active actors each.
+Total and active counts by class matched in both pairs.
+
+See out/hp1-bark/Testing/HP2, plan-baseline/Artifacts/caves-control.log
+and hp1_fire_caves/Artifacts. Build/feature-gates.json records the
+experimental result. The comparison commands are riverresults,
+cavematch, cavessmatch and cavessfields in the local ledger below.
+
+## From the fifth cave book to campaign Quidditch
+
+Tests/Hp1CaveReturn.py uses two more title menu loads on the same
+reference player and settings. Starting with startup-xv9r230d, the first
+load reached the last cave book with 15 seeds. The second crossed five
+platforms, collected two more groups of three seeds, stunned both
+snails, flipped the crab, rolled the last boulder and returned through
+the gate. The hut sequence played and the game replaced slot 0 with a
+Lev2_Quid1 save at 155 points. The test checks the new pawn and the
+referee's first two states before control returns.
+
+| Process | Samples | Steps | Draws | World bytes | Compared with |
+| --- | ---: | ---: | ---: | ---: | --- |
+| startup-ds7j_p0u | 17 | 6,534 | 6,536 | 5,343,566 | startup-68uifhdb |
+| startup-695gntai | 78 | 21,733 | 21,739 | 908,465 | startup-9_ac1dsx |
+
+Both worlds and both metadata files matched the independent title
+continuations byte for byte. The final six pickups are checked by actor
+lifetime. Two separate diagnostic saves before the exit (beet577 and
+beet586) showed 21 seeds. The broom pawn in beet585 showed zero.
+No diagnostic save is used by the CTest.
+
+Classnext147 took a hit and stopped short of the fifth book. Attempts
+152, 154 and 156 died near the crab. The changed approach jumps earlier
+and crosses while the crab is flipped. Attempt 157 opened the exit but
+stopped under the arch. The final replay changes the turn on the return
+path. The arrival requires six additional draws including travel.
+
+Build/CMake/HP2Targets.cmake registers hp1_cave_return. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md describe the test. The 36-process run from
+New Game is in progress. This gate ends before the first campaign match
+is played.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-canter
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_cave_return$'
+```
+
+See plan-baseline/Artifacts/hut-control.log under out/hp1-canter/Testing/HP2.
+Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts see icebook.log,
+hutbook.log, bark-shared.txt and campaign-20-probes.txt for the probes,
+hutproof, qstatsave, b5match and b6match.
+
 ## Changed files
 
 ```text
@@ -7690,6 +7762,7 @@ Tests/Hp1BindingReconciliation.py
 Tests/Hp1Bridges.py
 Tests/Hp1BroomSchool.py
 Tests/Hp1Campaign.py
+Tests/Hp1CaveReturn.py
 Tests/Hp1Chase.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
