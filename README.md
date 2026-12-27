@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The second dungeon book now saves the first ingredient.** The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#first-campaign-win-from-new-game) wins the first Quidditch match after 443,381 simulation steps. Separate title-menu loads cleared the Lumos challenge and reached the second dungeon book with Moly and 220 points.
+**The campaign now reaches the Lumos challenge from New Game.** The [39-launch replay](Docs/HP1_PORT_STATUS.md#lumos-from-new-game) wins the first Quidditch match, passes all four Lumos rounds and saves with 205 points. Separate title-menu loads reached the fourth dungeon book and verified recovery after defeat.
 
 ### Campaign progress
 
@@ -65,6 +65,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Dungeon entrance](Docs/HP1_PORT_STATUS.md#fourth-lumos-book-and-dungeon-entrance) | Jump onto the moving platform and cross to the teacher. The award raised the score from 205 to 225. Both map changes saved in slot 0 and walking resumed in `Lev3_Dungeon`. |
 | [Potions classroom](Docs/HP1_PORT_STATUS.md#first-two-dungeon-books) | Pass the cauldron, fall through the trapdoor and reach the first book. The save records a five-point deduction. |
 | [First ingredient](Docs/HP1_PORT_STATUS.md#first-two-dungeon-books) | Fill the pit with two blocks, push the third into position and climb to Moly. The second book saves the ingredient and the same 220 points. |
+| [Moving and falling stones](Docs/HP1_PORT_STATUS.md#moving-stones-and-dungeon-recovery) | Ride the lifts, take the first star and cross the collapsing platforms. Books three and four preserve Moly, one star and 220 points. |
+| [Dungeon recovery](Docs/HP1_PORT_STATUS.md#moving-stones-and-dungeon-recovery) | Take the second star and lose the encounter. The game reloads book four, restores the floor and returns the second star to the map. |
 
 ### Rendering and timing
 
@@ -96,7 +98,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[100 of 106 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Five longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[101 of 107 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Five longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -146,10 +148,11 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_fire_seeds` | [Third and fourth books from New Game](Docs/HP1_PORT_STATUS.md#fire-seed-inventory-from-new-game) |
 | `hp1_cave_return` | [Fifth cave book and arrival at campaign Quidditch from New Game](Docs/HP1_PORT_STATUS.md#cave-exit-from-new-game) |
 | `hp1_campaign_match` | [First campaign win and travel to `Lev3_Intro` from New Game](Docs/HP1_PORT_STATUS.md#first-campaign-win-from-new-game) |
-| `hp1_lumos` | Staircase book, four grades and travel to the challenge, full run in progress |
+| `hp1_lumos` | [Staircase book, four grades and travel to the challenge from New Game](Docs/HP1_PORT_STATUS.md#lumos-from-new-game) |
 | `hp1_gargoyles` | Three challenge books, recovery after death and a win against Peeves, full run in progress |
 | `hp1_lumos_exit` | Fourth book, challenge award and travel to `Lev3_Dungeon`, full run in progress |
 | `hp1_potions` | Classroom, first ingredient and two dungeon books, full run in progress |
+| `hp1_stones` | Third and fourth dungeon books and recovery after defeat, full run in progress |
 
 ```sh
 env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_campaign_match$'

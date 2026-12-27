@@ -65,13 +65,14 @@ cleared [the fountain](#the-fountain-and-return-to-the-grounds) with 155 points,
 won [the broom chase](#the-broom-chase) and traveled to Lev2_HogFront_3.
 The [30-process run](#forest-exit-from-new-game) carried that slot through the forest.
 The [37-process run](#first-campaign-win-from-new-game) cleared the
-caves and won the first campaign match. Direct title loads completed
-[all four Lumos rounds](#four-lumos-rounds) with a new slot at 205 points.
+caves and won the first campaign match. The [39-process run](#lumos-from-new-game)
+completed all four Lumos rounds and entered Lev3_Lumos with 205 points.
 Four more menu loads reached [three Lumos books](#three-lumos-books),
 restored the second after a loss and saved five stars at the third.
 Three more [cleared the challenge](#fourth-lumos-book-and-dungeon-entrance)
 and reached Lev3_Dungeon with 225 points. [Two dungeon books](#first-two-dungeon-books)
-recorded 220 points and the first ingredient.
+recorded 220 points and the first ingredient. [Two more](#moving-stones-and-dungeon-recovery)
+saved one star and restored the floor and second star after defeat.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2192,7 +2193,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-100 of 106 data-hp1 tests have passing evidence across the recorded Linux
+101 of 107 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2242,10 +2243,11 @@ All gates retain their original acceptance levels.
 | `hp1_cave_return` | Passed from New Game through the fifth book, final six pickups and travel to the first campaign match |
 | `hp1_campaign_match` | Passed from New Game through the catch, win, travel to Lev3_Intro and return of control |
 | `hp1_campaign_timing` | In progress, seven rates and five widths from the first campaign match slot |
-| `hp1_lumos` | In progress, staircase book, four Lumos rounds and transfer to Lev3_Lumos |
+| `hp1_lumos` | Passed from New Game through the staircase book, four Lumos rounds and transfer to Lev3_Lumos |
 | `hp1_gargoyles` | In progress, three challenge books, death and recovery, then the Peeves win |
 | `hp1_lumos_exit` | In progress, fourth book, platform ride, award and travel to Lev3_Dungeon |
 | `hp1_potions` | In progress, classroom, trapdoor, both sides of the pit and the first ingredient |
+| `hp1_stones` | In progress, two more dungeon books, collapsing floors and recovery after defeat |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8192,6 +8194,88 @@ see campaign-26-probes.txt, classnext180.log, classnext181.terminal,
 potbook.log and molybook.log. The ledger includes the exact probes,
 potcase, pittag, mocase, moresult, potstats, p2trapcheck and p2ok.
 
+## Lumos from New Game
+
+The [hp1_lumos command](#four-lumos-rounds) passed in 4669.70 s.
+The Linux x86_64 Release reference player a01777fc ran 39 processes,
+471,564 simulation steps and 471,696 offscreen draws on US data-hp1.
+The slot reached Lev3_Lumos with 205 points. The first 37 processes
+matched hp1_campaign_match at 1,128 samples and in both save files at
+every stage.
+
+The last two processes matched the standalone title loads in tick,
+actors, animation, camera, audio and both 28-byte metadata files.
+The saved packages differed. Import and export paths retained their
+order, and all serialized export bodies matched.
+
+| Stage | Process | Compared with | Samples | World bytes | Different bytes | Changed name positions |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Staircase | startup-5izvalfe | startup-v65fmhnn | 22 | 4,927,033 | 117 | 8 of 3,681 |
+| Lesson | startup-ep3pi5s3 | startup-ine4web_ | 52 | 4,812,430 | 69 | 5 of 3,351 |
+
+See out/hp1-forest/Testing/HP2 under plan-baseline/Artifacts/lumos-control.log
+and hp1_lumos/Artifacts. The local ledger below includes lumresults,
+lumm, lmat, lfld, lorder and lbyte. The earlier comparisons are also in
+lumos-shared.txt. Build/feature-gates.json records this result under
+the experimental profile.
+
+## Moving stones and dungeon recovery
+
+Tests/Hp1Stones.py continues slot zero at book two. Linux x86_64,
+Rust 1.99.1, Release HP1 reference player a01777fc, US data-hp1,
+640 × 480 offscreen, 60 Hz simulation and offline audio.
+
+* The first title load rode the sliding and rising platforms, took
+  the first star, unlocked the gate, activated the next platform and
+  reached the third book. Casting while the lift rose initially missed.
+  The successful route takes the star before turning back to the switch.
+* The next load jumped the falling stones and crossed two moving
+  platforms. Walking onto the first gap fell short. Jumping cleared
+  the stones, and a final left turn reached book four. Both books
+  retained Moly, one star and 220 points. The seven spell targets,
+  rotations, lock removal and fresh writes with identical metadata
+  are checked separately.
+* A third load collected the second star and stayed in the corridor.
+  The ghost hit twice before the player died. A quick-slot probe
+  lacked the selected campaign save for recovery. The menu run loaded
+  slot zero twice in the same process, restored the player at the
+  fourth book, raised all four stones, reset the door and restored
+  the second pickup. The first star and the fourth book stayed
+  collected. Neither file changed.
+
+| Title replay | Steps | Draws | Samples | World bytes | Accessed None |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| rockbook | 6,594 | 6,596 | 38 | 2,877,980 | 4,020 |
+| jumpbook | 5,744 | 5,746 | 40 | 2,870,776 | 3,419 |
+| ghostbook | 5,268 | 5,274 | 25 | 2,870,776 | 2,477 |
+
+All 103 shared samples matched the three probes in tick, actors,
+animation, camera and audio. The corresponding worlds and 30-byte
+metadata files matched byte for byte. All three runs still logged
+four storybook texture misses each.
+
+Build/CMake/HP2Targets.cmake registers hp1_stones. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md describe its coverage. No runtime code
+changed. The 51-process run from New Game is in progress. The next
+room and second ingredient remain outside this replay.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-forest
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_stones$'
+```
+
+The managed configuration listed 106 data-hp1 tests, with live audio
+registered separately. See out/hp1-forest/Testing/HP2 under
+plan-baseline/Artifacts/stones-control.log and hp1_stones/Artifacts.
+The local out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts directory
+holds campaign-27-probes.txt, classnext182 through classnext184 and the
+three title replays. The ledger includes the exact commands, d3proof,
+d4proof, d5proof, dmatch, dcompare, d5match, d5compare and dsstats.
+
 ## Changed files
 
 ```text
@@ -8236,6 +8320,7 @@ Tests/Hp1Potions.py
 Tests/Hp1Rain.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
+Tests/Hp1Stones.py
 Tests/Hp1Systems.py
 Tests/Hp1Vines.py
 Tests/NativeFreeProducerTests.py

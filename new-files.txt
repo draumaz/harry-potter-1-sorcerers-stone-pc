@@ -29,6 +29,7 @@ Tests/Hp1Potions.py
 Tests/Hp1Rain.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
+Tests/Hp1Stones.py
 Tests/Hp1Systems.py
 Tests/Hp1Vines.py
 crates/hp2-audio/src/embedded_music.rs
