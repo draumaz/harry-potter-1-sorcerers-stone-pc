@@ -55,8 +55,10 @@ passed all three snail gates and saved beyond them. The [timed flight](#flight-a
 Lev_Tut3 with identical saves at all seven tested rates. A [sixteen-process run](#from-new-game-to-the-greenhouse)
 entered Lev2_Inc_A. The [new image comparison](#flight-image-regression-at-120-hz) failed at 120 Hz.
 The [seventeenth process](#incendio-from-new-game) completed all four
-rounds and reached the first book with 145 points. [Direct continuations](#the-tree-and-the-courtyard)
-reached Lev2_Inc_B with three stars. These are offline checks.
+rounds and reached the first book with 145 points. The [nineteen-process replay](#all-three-books-from-new-game) reached the third book with one star.
+[Direct continuations](#the-tree-and-the-courtyard)
+reached Lev2_Inc_B with three stars. [Two more books](#five-stars-in-the-second-greenhouse)
+continued that slot to five stars and 145 points. These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
 The [desktop sweep](#shared-and-hp1-checks-after-the-lighting-change)
@@ -2176,7 +2178,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-88 of 92 data-hp1 tests have passing evidence across the recorded Linux
+89 of 93 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2214,8 +2216,9 @@ All gates retain their original acceptance levels.
 | `hp1_grounds` | Passed from New Game through all three snail lanes and the next save, 95 points |
 | `hp1_greenhouse` | Passed the pressure plate and transition into Lev2_Inc_A, sixteen processes and 95 points |
 | `hp1_incendio` | Passed all four rounds and the first greenhouse book with 145 points in seventeen processes |
-| `hp1_herbology` | In progress, three gnomes, a star and two Doxies before the third book |
+| `hp1_herbology` | Passed from New Game through three gnomes, a star and two Doxies to the third book in nineteen processes |
 | `hp1_rain` | In progress, tree crossing and the three pistons through the Lev2_Inc_B autosave |
+| `hp1_vines` | In progress, two more books, the double switches and a fifth star above the shaft |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Failed the additional 120 Hz image check at step 2260 after an earlier seven-rate state and save pass |
@@ -6906,6 +6909,76 @@ cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAY
 env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_aspect$'
 ```
 
+## All three books from New Game
+
+The [hp1_herbology command](#three-greenhouse-books) passed in 3029.84 s
+on Linux x86_64 with US data-hp1, the 811d4e33 interpreter, offline
+audio and a fixed 60 Hz step. Its 19 processes requested 255,987
+simulation steps and recorded 256,049 offscreen draws. The last three
+processes checked 28, 29 and 21 samples. All six files matched the
+direct continuations exactly. The second and third book records are
+identical, but the third book rewrote both the metadata and the changed
+world. It retained 145 points and one star.
+
+See herbology-control.log under
+out/hp1-campaign/Testing/HP2/plan-baseline/Artifacts and
+startup-aiuizoyp, startup-0hv6lt5p and startup-iovgbe4x under
+Testing/HP2/hp1_herbology/Artifacts. The comparison command is in
+campaign-14-probes.txt. Build/feature-gates.json and
+Docs/BEHAVIOR_MATRIX.md record the result without a gate change.
+
+## Five stars in the second greenhouse
+
+Tests/Hp1Vines.py follows one occupied slot into the next two books.
+The invariant is that the player can earn the fourth and fifth stars,
+open the exit and save again without an edited world or an extra save
+binding. Build/CMake/HP2Targets.cmake registers hp1_vines.
+Docs/OPERATIONS.md describes the route and Docs/BEHAVIOR_MATRIX.md
+separates local continuations from New Game evidence.
+
+Linux x86_64, US data-hp1, adf725d7 reference interpreter, 640 × 480
+offscreen, 60 Hz, offline audio. The first menu continuation used
+startup-c1sfqeby. The second used the resulting book. Each selected
+slot 0, matched the ordered spell targets and wrote one save.
+The menu records are 28 bytes with 145 points. Both world files and
+both records matched the respective discovery runs byte for byte.
+
+| Stage | Run | Comparison | Steps | Draws | Samples | World bytes | Stars |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| First book | startup-rwthupeg | startup-4m1u2ube | 7,241 | 7,243 | 30 | 2,782,415 | 4 |
+| Second book | startup-q_lt4vnx | startup-0jibcrc0 | 14,403 | 14,405 | 79 | 2,952,253 | 5 |
+
+The first book checks two switches, the knockback and stun of two
+gnomes, six limbs retracting and recovering twice, the exit and star.
+The second checks the replacement of six bushes in place, two sliding
+blocks and both wall switches, then the ascent, four jumps, the upper
+switch and the exit doors. Earlier takeoffs missed the upper ledge.
+Moving forward before casting brought the switch into aim. A plant hit
+interrupted the return through the doors in beet147. Stunning the plant
+first in beet152 allowed the player to collect the frog and reach
+the book. The final replay checks both pickups and the book disappearing.
+
+Exploration used disposable quick saves. In beet93 a save to slot 99
+added an unexpected draw. In beet114 a manual save changed the same
+file supplied for loading. In beet121 and beet122 the player fell or
+died and the restart requested slot 99, absent in those probe homes.
+These runs failed their setup or save checks and contribute no passes.
+The committed test uses the menu, keeps its save checks and starts
+from New Game. The full 23-process run is in progress.
+
+```sh
+b=out/hp1-flame
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-light/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_vines$'
+```
+
+See vine-control.log under Testing/HP2/plan-baseline/Artifacts.
+Direct runs, their input and comparison commands are under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts, in the directories
+above and campaign-13-probes.txt and campaign-14-probes.txt.
+The fountain, subsequent travel and campaign ending remain open.
+
 ## Changed files
 
 ```text
@@ -6939,6 +7012,7 @@ Tests/Hp1Rain.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1Systems.py
+Tests/Hp1Vines.py
 Tests/NativeFreeProducerTests.py
 crates/hp2-audio/Cargo.toml
 crates/hp2-audio/src/embedded_music.rs
