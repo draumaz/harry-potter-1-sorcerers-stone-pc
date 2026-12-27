@@ -4,9 +4,48 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ## Port progress
 
-![60% • 6 of 10 port milestones verified](Docs/progress.svg)
+![60% of port milestones verified. Campaign runs reached 26 of 29 maps, including two in local trials.](Docs/progress.svg)
 
-**Harry can now [get past the bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) and [reach the fifth stealth book](Docs/HP1_PORT_STATUS.md#fifth-cloak-book).** From a verified campaign save, the Linux player cleared the library, climbed the tower and returned from the mirror in `Lev4_Sneak2` with 74 beans, 217 points and all four ingredients. The longest verified [New Game replay](Docs/HP1_PORT_STATUS.md#stones-from-new-game) reaches the fourth dungeon book and recovers from defeat in 51 launches.
+**Harry has reached Devil’s Snare in a local Linux build.** After a manual reload, the flute put all three of Fluffy’s heads to sleep and the game saved in `Lev5_Snare`. Repeating the fight from the title menu is the next blocker.
+
+| How the run started | Furthest point reached |
+| --- | --- |
+| [New Game](Docs/HP1_PORT_STATUS.md#stones-from-new-game) | **18 maps.** The longest verified run reached the fourth dungeon book and recovered from defeat across 51 launches. |
+| [Campaign checkpoints](Docs/HP1_PORT_STATUS.md#fifth-cloak-book) | **6 more maps.** The published tests cover the troll, the second Quidditch win, the [moving bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) and the fifth cloak book after the mirror. |
+| Local development build | **2 more maps.** A title-menu run reached Fluffy’s save book. A separate manual reload reached Devil’s Snare. |
+
+The lower bar counts each `Lev*.unr` map once when campaign play reaches it. Direct map launches don’t count. Flying Keys, Chess and the final map remain. A complete playthrough from New Game to the ending is still open.
+
+### Latest local tests
+
+Three local checks passed on Linux. `hp1_weights` covered all four pressure plates. `hp1_table_collision` verified that a spell can clear the table and break the vase. `hp1_cloak_exit` followed Harry past the distracted cat, through a 25-bean card trade and into Fluffy’s room. The new checkpoint holds 49 beans, three stars, 217 house points and all four ingredients.
+
+The title-menu replay of the fight stayed in Fluffy’s map and recorded 12,828 of 12,830 expected frames. One extended smoke run timed out in `Lev3_Lumos` during a pause. The earlier [41-map sweep](Docs/HP1_PORT_STATUS.md#local-linux-player) passed on a previous build.
+
+<details>
+<summary>Port milestones and test results</summary>
+
+The upper bar counts ten equally weighted milestones. The campaign earns its milestone when the full playthrough passes.
+
+### Verified on Linux x86-64
+
+- [x] **Retail data** — The Rust loader and independent reader agreed on all 242 packages from the US PC release.
+- [x] **Menu and maps** — The original menu opened the tutorial. All 41 maps presented 240 frames each in the [map sweep](Docs/HP1_PORT_STATUS.md#full-map-qualification-after-collision-changes).
+- [x] **Rendering and audio** — The GPU rendered all 30 dual-format textures in both P8 and DXT1. Audio checks covered music, dialogue and ambient effects.
+- [x] **Widescreen and input** — Hor+ projection preserved vertical visibility. Menu alignment, mouse clicks and spell trajectories passed at five aspect ratios through 32:9.
+- [x] **Gameplay timing** — The 60 Hz simulation reproduced the same 3,060 steps of Quidditch scoring and pursuit at seven fixed render rates from 30 to 240 FPS. [Live movement tests](Docs/HP1_PORT_STATUS.md#live-clock-results) reached 4K on a virtual display.
+- [x] **Save and resume** — The player created a tutorial autosave and resumed it in a fresh process.
+
+### Still open
+
+- [ ] **Native bindings** — Resolve the remaining networking and web functions. The full layout check currently stops at `IpDrv.InternetLink.Validate`.
+- [ ] **Campaign** — Verify the save-book route through Fluffy, clear Devil’s Snare and the remaining chambers, then replay from New Game through the ending.
+- [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
+- [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
+
+Across the published test suite, **[110 of 118 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+
+</details>
 
 ### Campaign progress
 
@@ -52,7 +91,8 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 </details>
 
-#### Quidditch, Lumos and Potions
+<details>
+<summary>Quidditch, Lumos, Potions and the troll</summary>
 
 | Route | What passed |
 | --- | --- |
@@ -78,13 +118,20 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Chase book](Docs/HP1_PORT_STATUS.md#chase-save-book) | Jump nine gaps, steer through the bends and reach the book ahead of the troll. All four ingredients carried over. |
 | [Bathroom fight](Docs/HP1_PORT_STATUS.md#bathroom-and-second-campaign-match) | Protect Ron while he levitates the club. After the victory, the game saved 64 beans, three stars and all four ingredients on the broom pawn. |
 | [Second campaign match](Docs/HP1_PORT_STATUS.md#bathroom-and-second-campaign-match) | Catch up to the Snitch twice after losing it, make the catch in the third catch window, complete the victory lap and enter `Lev4_Sneak`. [Direct map entry](Docs/HP1_PORT_STATUS.md#second-match-direct-launch) still leaves the broom below the pitch. |
+
+</details>
+
+#### Stealth and the library
+
+| Route | What passed |
+| --- | --- |
 | [First cloak patrol](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) | Get caught, reload automatically, wait for the patrol and open the first gate. Both attempts matched all 21 checkpoints and both save files. |
 | [Second cloak patrol](Docs/HP1_PORT_STATUS.md#second-cloak-book) | Hit both switches, hide in the recess and reach the second book. All 23 checkpoints and both save files matched an independent replay. |
 | [Moving bookcase](Docs/HP1_PORT_STATUS.md#bookcase-collision) | The case completes its swing after a spell hit. Climb it, grab two ledges and activate the switch across the room. |
 | [Third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) | Hit 14 spell targets, cross the Lumos platforms and open the tower door. All 72 samples and both save files matched a separate replay. |
 | [Tower and return](Docs/HP1_PORT_STATUS.md#tower-and-return) | Rotate the bridge, pass both guards and ride the tower lift. The rooftop scene hands control back in `Lev4_Sneak2`. |
-| [Fifth cloak book](Docs/HP1_PORT_STATUS.md#fifth-cloak-book) | Follow the ghost across the balcony, visit the mirror and walk through the moving shelves. The new save and all 96 checkpoints matched a second run. |
 | [Fourth cloak book](Docs/HP1_PORT_STATUS.md#fourth-cloak-book) | Climb the second tilted bookcase, wait for the cat to jump and cross the upper shelves. The game saved two more beans and kept all four ingredients. |
+| [Fifth cloak book](Docs/HP1_PORT_STATUS.md#fifth-cloak-book) | Follow the ghost across the balcony, visit the mirror and walk through the moving shelves. The new save and all 96 checkpoints matched a second run. |
 
 ### Rendering and timing
 
@@ -100,26 +147,6 @@ The [local 24.6 MB Linux player](Docs/HP1_PORT_STATUS.md#local-linux-player) pre
 | [Saving in motion](Docs/HP1_PORT_STATUS.md#door-motion-across-a-manual-save) | Save while a door swings open. Both panels now follow the same path after reloading as they do during uninterrupted play. |
 | [Quidditch](Docs/HP1_PORT_STATUS.md#widescreen-effects-and-the-second-catch) | In a standalone match, miss the first catch, recover and win 240–70. The same result held at five aspect ratios at 60 Hz and seven render rates at 4:3. |
 | [Campaign match timing](Docs/HP1_PORT_STATUS.md#campaign-timing-from-new-game) | Start a new game and replay the first campaign win at seven render rates and five aspect ratios. All 26 gameplay samples, the random trace and both save files matched. |
-
-The bar counts ten equally weighted milestones. Progress within an open milestone appears in the table above.
-
-### Verified on Linux x86-64
-
-- [x] **Retail data** — The Rust loader and independent reader agreed on all 242 packages from the US PC release.
-- [x] **Menu and maps** — The original menu opened the tutorial. All 41 maps presented 240 frames each in the [map sweep](Docs/HP1_PORT_STATUS.md#full-map-qualification-after-collision-changes).
-- [x] **Rendering and audio** — The GPU rendered all 30 dual-format textures in both P8 and DXT1. Audio checks covered music, dialogue and ambient effects.
-- [x] **Widescreen and input** — Hor+ projection preserved vertical visibility. Menu alignment, mouse clicks and spell trajectories passed at five aspect ratios through 32:9.
-- [x] **Gameplay timing** — The 60 Hz simulation reproduced the same 3,060 steps of Quidditch scoring and pursuit at seven fixed render rates from 30 to 240 FPS. [Live movement tests](Docs/HP1_PORT_STATUS.md#live-clock-results) reached 4K on a virtual display.
-- [x] **Save and resume** — The player created a tutorial autosave and resumed it in a fresh process.
-
-### Still open
-
-- [ ] **Native bindings** — Resolve the remaining networking and web functions. The full layout check currently stops at `IpDrv.InternetLink.Validate`.
-- [ ] **Campaign** — Connect the later lessons, puzzles and battles into a full playthrough and verify the ending.
-- [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
-- [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
-
-**[110 of 118 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
