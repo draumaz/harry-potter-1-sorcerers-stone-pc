@@ -15,6 +15,7 @@ Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Forest.py
 Tests/Hp1Fountain.py
+Tests/Hp1Gargoyles.py
 Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
 Tests/Hp1Herbology.py

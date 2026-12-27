@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**All four Lumos rounds passed, and the game saved `Lev3_Lumos` with 205 points.** The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#fire-seed-inventory-from-new-game) reaches the fourth cave book with 12 Fire Seeds. Separate title-menu loads completed the caves, [won campaign Quidditch](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match) and [reached the Lumos challenge](Docs/HP1_PORT_STATUS.md#four-lumos-rounds).
+**The third Lumos book now saves five stars and 205 points.** The longest verified run [from New Game](Docs/HP1_PORT_STATUS.md#fire-seed-inventory-from-new-game) reaches the fourth cave book with 12 Fire Seeds. Separate title-menu loads cleared the caves, [won campaign Quidditch](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match), passed the Lumos lesson and reached the third challenge book.
 
 ### Campaign progress
 
@@ -41,12 +41,15 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [First campaign match](Docs/HP1_PORT_STATUS.md#winning-the-first-campaign-match) | Load the match, boost into pursuit and catch the Snitch. The referee declared the win. After the victory lap the game saved in `Lev3_Intro` and walking control returned. |
 | [Staircase book](Docs/HP1_PORT_STATUS.md#the-book-below-the-spiral-staircase) | Climb the hall stairs and pass the student in the corridor. Two menu replays produced identical saves at the book. |
 | [Lumos](Docs/HP1_PORT_STATUS.md#four-lumos-rounds) | Climb the spiral stairs, enter the classroom and trace the crescent four times. All four grades, the transfer to `Lev3_Lumos` and the return of walking control passed. |
+| [Lumos platforms](Docs/HP1_PORT_STATUS.md#three-lumos-books) | Light the bridges, catch the ledges, move the block onto the switch and ride the lift. The first two books saved two and four stars. |
+| [Peeves and the third book](Docs/HP1_PORT_STATUS.md#losing-and-winning-the-second-peeves-fight) | Lose the fight and recover the previous save automatically. On a winning run, land four hits, leave through the gates and save five stars. |
 | [Greenhouse lighting](Docs/HP1_PORT_STATUS.md#greenhouse-doors-and-floors) | Textures and lightmaps now appear on the doors and ground at 4:3 and 21:9. |
 | [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-broom-trial) | Complete the timed trial at five aspect ratios from 4:3 to 32:9. Gameplay, audio and both save files matched. |
 | [Flight timing](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs matched 21 state samples, 12 image checks and both save files. |
 | [Walking and aiming](Docs/HP1_PORT_STATUS.md#walking-and-aiming-after-key-release) | Release the movement key, come to a full stop and aim upward. All 14 checkpoints matched across two maps at 30, 60 and 240 Hz. |
 | [Saving in motion](Docs/HP1_PORT_STATUS.md#door-motion-across-a-manual-save) | Save while a door swings open. Both panels now follow the same path after reloading as they do during uninterrupted play. |
 | [Quidditch](Docs/HP1_PORT_STATUS.md#widescreen-effects-and-the-second-catch) | In a standalone match, miss the first catch, recover and win 240–70. The same result held at five aspect ratios at 60 Hz and seven render rates at 4:3. |
+| [Campaign match timing](Docs/HP1_PORT_STATUS.md#campaign-match-at-seven-rates) | Replay the first campaign win at seven render rates and five aspect ratios. All 26 gameplay samples, the random trace and both save files matched. |
 
 The bar counts ten equally weighted milestones. Progress within an open milestone appears in the table above.
 
@@ -66,7 +69,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[98 of 102 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Three longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[98 of 103 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. Four longer replays from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -117,6 +120,7 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_cave_return` | Fifth cave book and arrival at campaign Quidditch, full run in progress |
 | `hp1_campaign_match` | First campaign win and travel into `Lev3_Intro`, full run in progress |
 | `hp1_lumos` | Staircase book, four grades and travel to the challenge, full run in progress |
+| `hp1_gargoyles` | Three challenge books, recovery after death and a win against Peeves, full run in progress |
 
 ```sh
 env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_fire_seeds$'

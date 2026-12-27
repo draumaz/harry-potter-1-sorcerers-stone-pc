@@ -35,6 +35,8 @@ play through a collision. A [longer replay](#quidditch-catch-and-width-divergenc
 reaches a 240–70 win. After [isolating widescreen effects](#widescreen-effects-and-the-second-catch),
 all five aspect ratios matched all 3060 pursuit and score samples.
 The 4:3 replay also won at all seven rates.
+The [first campaign win](#campaign-match-at-seven-rates) matched the
+saved slot at seven rates and five widths.
 [Live movement](#live-clock-results) tracked wall time within 16.32 ms
 across eleven configurations on a virtual 240 Hz Xwayland display.
 This includes 1080p, 1440p and 4K. Some caps were missed.
@@ -66,6 +68,8 @@ The [34-process run](#fire-seed-inventory-from-new-game) reached the fourth
 Fire Seeds book. Direct title loads cleared the [cave exit](#from-the-fifth-cave-book-to-campaign-quidditch),
 [won the first match](#winning-the-first-campaign-match) and completed
 [all four Lumos rounds](#four-lumos-rounds) with a new slot at 205 points.
+Four more menu loads reached [three Lumos books](#three-lumos-books),
+restored the second after a loss and saved five stars at the third.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2186,7 +2190,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-98 of 102 data-hp1 tests have passing evidence across the recorded Linux
+98 of 103 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2236,6 +2240,7 @@ All gates retain their original acceptance levels.
 | `hp1_cave_return` | In progress, fifth book, final six pickups and travel to the first campaign match |
 | `hp1_campaign_match` | In progress, catch, win, travel to Lev3_Intro and regain control |
 | `hp1_lumos` | In progress, staircase book, four Lumos rounds and transfer to Lev3_Lumos |
+| `hp1_gargoyles` | In progress, three challenge books, death and recovery, then the Peeves win |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -7886,6 +7891,106 @@ Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts see stairbook.log,
 classnext168.log, classnext169.log, moonbook.log and campaign-22-probes.txt
 for the commands, l169proof, lproof and moonmatch.
 
+## Three Lumos books
+
+Tests/Hp1Gargoyles.py continues from the [lesson](#four-lumos-rounds).
+The game must carry both the occupied slot and the saved player inventory
+across each fresh process. We read the serialized star and point totals
+from the player as well as the menu metadata. On Linux x86_64 these
+runs used the US data-hp1 profile, Release reference interpreter a01777fc,
+640 × 480 offscreen at 60 Hz, offline audio and the original title menu.
+
+| Operation | Exploratory run | Contract replay | Simulation steps | Draws | Samples | Stars | World bytes |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| First book | startup-w5tt7pex | startup-6g68if_i | 13,446 | 13,448 | 52 | 2 | 4,812,881 |
+| Second book | startup-68wsr8a0 | startup-g4e1rc7h | 17,391 | 17,393 | 57 | 4 | 4,806,162 |
+| Automatic recovery | startup-ipzmgnj2 | startup-5fr9ny1v | 6,714 | 6,720 | 17 | 4 | 4,806,162 |
+| Third book | startup-i0s4vqnf | startup-18odio4s | 6,598 | 6,600 | 36 | 5 | 4,795,701 |
+
+The first book follows two switches, the central lift and four ledge
+grabs. The second follows the three-platform bridge, levitation puzzle
+and moving platform. On the last crossing the player catches the edge,
+climbs onto the platform and jumps through the arch. Both save files
+matched byte for byte within every pair. All 162 actor, animation,
+camera and audio samples matched, including the moving doors. The 28-byte
+metadata kept 205 points throughout. These comparisons use the same
+Rust binary. The runs started from the previous lesson save.
+
+### Losing and winning the second Peeves fight
+
+On the loss path the player picked up a fifth star and took repeated
+hits. Death triggered the second load of slot 0 without another menu
+selection or a save. The star returned, the encounter reset, all four
+gates reopened and the two original files stayed unchanged. An initial
+check assumed equal gate speeds and failed at door 42 after 635 steps
+from selection. The map uses 2, 0.5, 2 and 1 second movements. The
+test checks the four different intermediate heights.
+
+On the winning path the original title save led to a different aim
+than a diagnostic quickload. The first title attempt (startup-6r0_epcw)
+left the encounter active. A small turn on the approach put the player
+near the center. Six casts included a late shot and a miss. The four hits,
+the encounter gates, the exit door and the third book are all checked.
+The side passage past the barred door and its optional star remain open.
+
+Earlier diagnostics are retained. Beet620 turned too early on a moving
+platform, beet623 fell short, beet628 missed a gargoyle, beet631 fell
+from the third platform and beet644 missed the jump across the upper gap.
+Manual saves in beet640 and beet641 triggered the diagnostic harness's
+unchanged-slot check. Death in beet650 and beet651 drew five additional
+loading frames. Loading slot 0 directly with a key in beet655 and beet656
+left the default slot at 99. Death requested that absent slot and the
+process stopped. The title route tests selection and recovery together.
+The missing CommonRoom lookups and script null reads persist. No game
+files, captures, logs or saves are part of this distribution.
+
+Build/CMake/HP2Targets.cmake registers hp1_gargoyles. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md describe the coverage. The 43-process replay
+from New Game is in progress. The next platform room and the end of
+the challenge remain outside this test.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-courtyard
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_gargoyles$'
+```
+
+See plan-baseline/Artifacts/gargoyles-control.log under
+out/hp1-courtyard/Testing/HP2. The managed configuration lists 102
+data-hp1 tests. The cumulative index also includes opt-in live audio.
+Under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts see
+campaign-23-probes.txt for commands and helper sources, gcompare,
+torchmatch, glassmatch, backmatch, peepmatch and gstats. The direct
+logs are torchbook.log, glassbook.log, backglass.log and peepbook.log.
+
+## Campaign match at seven rates
+
+The first campaign win also passed a direct timing and width comparison
+from the slot at the cave exit. The same interpreter and US profile
+ran the 60 Hz input schedule in Tests/Hp1CampaignMatch.py for 13,160
+simulation steps per case. Each run selected the occupied slot, caught
+the Snitch, won, traveled to Lev3_Intro and returned control on foot.
+All 26 samples of actors, animation, camera and offline audio matched.
+The random seed, first 400 outputs, total count of 11,398,786 calls,
+4,920,922-byte world and menu metadata matched across all eleven runs.
+
+At 640 × 480 the configured render rates were 30, 60, 90, 120, 144, 165
+and 240 Hz. Twelve captures per rate used aligned simulation boundaries.
+The largest mean absolute channel difference against 60 Hz was 0.554
+at 120 and 240 Hz, within the existing 1.0 threshold. At 60 Hz the
+additional widths were 854, 1120, 768 and 1706, all at 480 pixels tall.
+The width comparison covers state and saves. It makes no pixel equality
+claim across aspect ratios. These were offscreen scheduling checks.
+They do not measure achieved frame rate, audio device latency or
+physical display output.
+
+See seekerclock.log and the seekerclockcmd entry in campaign-23-probes.txt
+in the same local artifact directory. This was a direct comparison,
+separate from the New Game gate.
+
 ## Changed files
 
 ```text
@@ -7916,6 +8021,7 @@ Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Forest.py
 Tests/Hp1Fountain.py
+Tests/Hp1Gargoyles.py
 Tests/Hp1Greenhouse.py
 Tests/Hp1Grounds.py
 Tests/Hp1Herbology.py
