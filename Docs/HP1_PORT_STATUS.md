@@ -54,11 +54,12 @@ same slot. The [next replay](#fifteen-processes-through-the-garden-gates)
 passed all three snail gates and saved beyond them. The [timed flight](#flight-at-seven-presentation-rates) reached
 Lev_Tut3 with identical saves at all seven tested rates. A [sixteen-process run](#from-new-game-to-the-greenhouse)
 entered Lev2_Inc_A. The [new image comparison](#flight-image-regression-at-120-hz) failed at 120 Hz.
-[Further continuations](#three-greenhouse-books) reached its third
-book with 145 points and one star. These are offline checks.
+The [seventeenth process](#incendio-from-new-game) completed all four
+rounds and reached the first book with 145 points. [Direct continuations](#the-tree-and-the-courtyard)
+reached Lev2_Inc_B with three stars. These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
-The [desktop sweep](#full-map-qualification-after-collision-changes)
+The [desktop sweep](#shared-and-hp1-checks-after-the-lighting-change)
 also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
 The HP2 binaries built, with four unresolved data-independent checks across
@@ -2175,7 +2176,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-87 of 91 data-hp1 tests have passing evidence across the recorded Linux
+88 of 92 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2212,8 +2213,9 @@ All gates retain their original acceptance levels.
 | `hp1_lower_hall` | Passed from New Game to Lev2_HogFront, fourteen processes and 95 points |
 | `hp1_grounds` | Passed from New Game through all three snail lanes and the next save, 95 points |
 | `hp1_greenhouse` | Passed the pressure plate and transition into Lev2_Inc_A, sixteen processes and 95 points |
-| `hp1_incendio` | In progress, four rounds and the first greenhouse book |
+| `hp1_incendio` | Passed all four rounds and the first greenhouse book with 145 points in seventeen processes |
 | `hp1_herbology` | In progress, three gnomes, a star and two Doxies before the third book |
+| `hp1_rain` | In progress, tree crossing and the three pistons through the Lev2_Inc_B autosave |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Failed the additional 120 Hz image check at step 2260 after an earlier seven-rate state and save pass |
@@ -6763,6 +6765,147 @@ is counted as a failure until the image comparison also passes.
 See timed-images-control.log and the partial broom-timing.json
 in the pacing build. No limit or gameplay check changed.
 
+## Incendio from New Game
+
+The [hp1_incendio command](#three-greenhouse-books) passed on the Linux
+811d4e33 interpreter in 2874.97 s. The US data-hp1 replay requested
+244,749 simulation steps and recorded 244,807 offscreen draws in 17
+processes at 60 Hz. The result covers four rounds from the stock menu,
+both plants, the switch and the first book. All 28 samples in the last
+process passed. Both files in startup-25kdy6xz matched the earlier
+startup-a493dv0l continuation byte for byte. The 3,890,217-byte world
+and 28-byte menu record held 145 points. See incendio-control.log
+under out/hp1-flame/Testing/HP2/plan-baseline/Artifacts and the replay
+directory under Testing/HP2/hp1_incendio/Artifacts.
+
+## The tree and the courtyard
+
+The invariant for Tests/Hp1Rain.py is a single slot through the
+fourth book and out of Lev2_Inc_A. The player must be able to reach
+the new map using the original controls, spells and saved state.
+Build/CMake/HP2Targets.cmake registers hp1_rain. Docs/OPERATIONS.md
+and Docs/BEHAVIOR_MATRIX.md record its scope. Build/feature-gates.json
+records hp1_incendio. The gate remains experimental.
+
+Two continuations from the third book passed using the occupied menu
+slot and offline audio at 60 Hz on Linux x86_64 with US retail data.
+The tree climb and jump used 811d4e33. The courtyard used adf725d7.
+The following saves matched separate b28c5881 discovery runs byte
+for byte, including the new 28-byte menu records.
+
+| Stage | Run | Comparison | Steps | Draws | Samples | World bytes | Stars |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Fourth book | startup-sfzcm9nl | startup-ivl3g5ic | 4,533 | 4,535 | 22 | 3,684,778 | 2 |
+| Lev2_Inc_B | startup-c1sfqeby | startup-hzarvnvc | 9,940 | 9,946 | 30 | 2,706,089 | 3 |
+
+The first route checks the entrance, climbs, spiral steps, second star
+and save. In the next room four gnomes were knocked back and stunned.
+In one attempt the second block drifted toward the third piston.
+Turning during the lift placed one block on each piston. The test checks
+all three lifts and positions, the barrier, the wall switch and paired
+exit doors. The third star and a cutscene led to Lev2_Inc_B, which
+saved 145 points in slot 0. The full run starts with an empty user
+directory and is assessed separately.
+
+```sh
+b=out/hp1-story
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-light/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_rain$'
+```
+
+See rain-control.log under Testing/HP2/plan-baseline/Artifacts.
+Direct runs and the exact diagnostic commands are under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts, in the named
+directories and campaign-12-probes.txt and campaign-13-probes.txt.
+
+## Counting presented images in broom school
+
+The [first failure](#flight-image-regression-at-120-hz) came from
+comparing different simulation steps. The old comment about two
+extra blits was wrong. In crates/hp2-launcher/src/reporters/fidelity.rs
+after_tick counts completed host ticks starting at one. In
+crates/hp2-wgpu/src/capture.rs the first presented index is zero.
+The slot load replaces a client draw. At 30 Hz that draw would have
+been on an intermediate simulation step without a blit. In this
+route only that rate has one additional blit after the slot load.
+
+The first short probe assumed two additional draws. It failed the
+draw tally at 8,101 instead of 8,102. Subsequent probes used the
+observed single additional draw before departure. HP2_RON_RENDER_TRACE
+and HP1_CLOCK_TRACE on 811d4e33 distinguished blits from offscreen
+draws and compared level time after the same number of simulation
+steps. Over 14,600 steps, the counts were 7,301 blits at 30 Hz,
+14,600 at 60 Hz and 29,200 at 120 Hz. The same index correction held
+after departure and the autosave. For the 12 aligned captures the
+worst channel mean absolute error against 60 Hz was zero at 30 Hz
+and 0.15987 at 120 Hz. The limit remains 1.0. See startup-rxdbu5uk,
+startup-r2v60b7m and startup-c9jr6p20 in the local campaign artifacts.
+
+Tests/Hp1BroomSchool.py now checks the requested boundaries are whole
+frames, uses the completed tick count minus one plus the slot blit
+when applicable, and writes all indices to the result. Simulation,
+audio, input, random stream, save and image checks remain in place.
+The seven-rate test is in progress on adf725d7.
+
+```sh
+b=out/hp1-aspect
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-light/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_timing$'
+```
+
+See boundary-control.log in Testing/HP2/plan-baseline/Artifacts
+and broom-timing.json in Testing/HP2/hp1_broom_timing/Artifacts.
+
+## Shared Linux suite after the lighting fix
+
+The [exact data-none selections](#shared-and-hp1-checks-after-the-lighting-change)
+produced 299 passes and five failures for 304 distinct CTest names
+on the Unix Makefiles preset. The first two failures are documented
+above. native_free_import, native_free_ucc and native_free_game all
+stopped because the inspector requires a Ninja build graph. The
+five previously run shared checks are logged in light-shared.log
+beside light-data-none.tsv. The initial log verifier looked for this
+shared log at the build root. After resolving the five relative paths
+against the ledger directory it verified all 304 names against CTest
+and the original logs. This did not rerun any test.
+
+A separate Ninja build uses a fresh codemodel query and the same five
+pinned source trees in its own _deps directory. Each source copy was
+compared recursively before the offline configuration. An independent
+rebuild on the regular preset covers the full shared binary target.
+
+The command ledger in campaign-13-probes.txt contains the complete
+guard and shared build commands. Both use CARGO_BUILD_JOBS=2, the
+linux-x64 preset and the hp2_verification_binaries target with
+--parallel 1. Each provenance test uses an exact CTest name.
+
+```sh
+b=out/hp1-guard
+mkdir -p "$b/.cmake/api/v1/query" "$b/_deps"
+touch "$b/.cmake/api/v1/query/codemodel-v2"
+for f in zlib bzip2 xz libarchive corrosion; do
+    cp -a --reflink=auto "out/linux-x64/_deps/hp2_$f-src" "$b/_deps/"
+    diff -qr "out/linux-x64/_deps/hp2_$f-src" "$b/_deps/hp2_$f-src"
+done
+cmake --preset linux-x64 -G Ninja -B "$b" -DFETCHCONTENT_FULLY_DISCONNECTED=ON
+CARGO_BUILD_JOBS=2 cmake --build "$b" --target hp2_verification_binaries --parallel 1
+for t in native_free_import native_free_ucc native_free_game; do
+    env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done
+```
+
+These builds are in progress. See guard-configure.log and guard-build.log
+in out/hp1-guard/Testing/HP2/plan-baseline/Artifacts, each native test’s
+Artifacts/guard.log, and light-hp2-build.log under the regular preset.
+The data-hp1 width comparison is also running with the corrected
+capture indices. Its log is angles-control.log in the courtyard build.
+
+```sh
+b=out/hp1-courtyard
+cmake --preset linux-x64 -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-light/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_broom_aspect$'
+```
+
 ## Changed files
 
 ```text
@@ -6792,6 +6935,7 @@ Tests/Hp1Incendio.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
+Tests/Hp1Rain.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1Systems.py

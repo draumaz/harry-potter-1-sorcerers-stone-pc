@@ -14,6 +14,7 @@ Tests/Hp1Incendio.py
 Tests/Hp1LowerHall.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
+Tests/Hp1Rain.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1Systems.py

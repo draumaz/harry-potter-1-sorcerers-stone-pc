@@ -142,10 +142,14 @@ def compare_flights(binary, root, files, cases, report):
     images = {}
     compare_images = len({width for width, _ in cases}) == 1
     for width, rate in cases:
+        if any(step * rate % 60 for step in steps):
+            raise ValueError(f"Flight checkpoints must land on whole frames at {rate} Hz")
         ticks = [step * rate // 60 for step in steps]
-        # FrameCapture uses a zero-based blit count. The menu and slot
-        # load have two extra blits. The 30 Hz intermediate step has none.
-        indices = [t * rate // 60 + 1 for t in captures]
+        # Fidelity counts completed ticks, FrameCapture numbers blits from
+        # zero. The slot load replaces a normal blit except at 30 Hz, when
+        # it occurs on the intermediate simulation step with no client blit.
+        slot_blits = int(rate == 30)
+        indices = [step * rate // 60 - 1 + slot_blits for step in captures]
         work, saved, actors = from_menu(
             binary, root, files, "idle 12600\n", ticks, indices,
             14600 * rate // 60, (), (1, 0, 30, -1), keys=flight_controls(),
@@ -173,7 +177,8 @@ def compare_flights(binary, root, files, cases, report):
             if stream != rng_60 or saved != slot_60:
                 raise RuntimeError(f"Random trace or saved slot diverged at {width}x480, {rate} Hz in {work}")
         row = dict(rate=rate, width=width, directory=work.name, checkpoints=len(steps),
-                   rng_calls=rng["call_count"], simulation_steps=14600)
+                   rng_calls=rng["call_count"], simulation_steps=14600,
+                   capture_indices=dict(zip(captures, indices, strict=True)))
         if compare_images:
             row["channel_errors"] = check_flight_images(images, work, width, rate, captures, indices)
         results.append(row)
