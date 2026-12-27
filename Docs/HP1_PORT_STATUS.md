@@ -86,7 +86,8 @@ The [chase replay](#chase-save-book) cleared all nine jumps and saved
 [Two more title loads](#bathroom-and-second-campaign-match) defeated
 the troll, won the second match and returned walking control in
 Lev4_Sneak. A [direct match launch](#second-match-direct-launch)
-still leaves the broom below the pitch.
+still leaves the broom below the pitch. The [checkpoint test](#first-cloak-patrol)
+now verifies capture, automatic recovery and the first stealth book.
 These are offline checks.
 The [greenhouse lighting test](#greenhouse-doors-and-floors) now
 sees textured floors and doors at both 4:3 and 21:9.
@@ -2207,7 +2208,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-105 of 113 data-hp1 tests have passing evidence across the recorded Linux
+106 of 115 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2268,6 +2269,8 @@ All gates retain their original acceptance levels.
 | `hp1_dittany` | In progress, fourth ingredient, return to the classroom and entry into Lev3_Troll |
 | `hp1_troll` | In progress, all nine running jumps and the save book before the bathroom |
 | `hp1_second_match` | In progress, bathroom victory, second campaign win and arrival in Lev4_Sneak |
+| `hp1_sneak` | Registered for New Game through the first stealth book, full replay pending |
+| `hp1_campaign_resume` | Passed the second_match to sneak segment from a verified local save. Requires an explicit checkpoint. |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -8785,6 +8788,65 @@ and 4f67a7f7 were made in the campaign artifact tree from the isolated
 source assembly at 6ba8eff. The trace is in Lev3_Quid2-c5jepwt5/menu.log.
 Direct entry remains unresolved.
 
+## First cloak patrol
+
+The first Lev4_Sneak patrol must catch a player crossing too early,
+restore the original slot and return control. Waiting until the patrol
+turns instead allows an aimed cast, gate rotation and a new book save.
+Tests/Hp1Sneak.py checks both from the title. Tests/Hp1Potions.py now
+checks the Hub4.InvisibleHarry class for this pawn. It still requires
+HarryPotter.Harry for the dungeon saves.
+
+The first capture diagnostic expected three additional draws and got
+six as the slot loaded twice. The strict contract now checks both map
+loads, possessions, capture, frozen and death states, restored patrol,
+zero casts and both original files. In the success case it checks the
+investigation, gate rotation, disappearing book and a rewritten world
+with identical, freshly written metadata. All four ingredients, three
+stars and 217 points survived. The slot displayed 64 beans.
+
+Tests/Hp1Resume.py records a private checkpoint after a successful
+Tests/Hp1SecondMatch.py or Tests/Hp1Sneak.py run. Build/CMake/HP2Targets.cmake
+registers hp1_sneak for the full replay and hp1_campaign_resume only
+with HP1_TEST_CAMPAIGN_CHECKPOINT. The latter validates the data tree
+and checks the local manifest, player and both slot hashes. This checks
+identity and accidental changes. It requires a trusted local source.
+Seven separate mutations of version, profile, player, manifest, slot
+digests and each save file were rejected.
+
+Linux x86_64, US retail data-hp1, Release interpreter a01777fc, offline
+audio, 640 × 480 at 60 Hz. For this measurement skseed used the existing
+second_win result from cloakentry and required both recorded hashes
+and the binary identity. No new playthrough is inferred from this run.
+
+```sh
+cmake -S . -B out/hp1-managed
+ctest --test-dir out/hp1-managed -N -L data-hp1
+b=out/hp1-flame
+p=out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts
+cmake -S . -B "$b" -DHP1_TEST_CAMPAIGN_CHECKPOINT="$PWD/$p/checkpoint-ctrtee1s/checkpoint.json" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+The managed tree listed 113 HP1 tests without the optional checkpoint.
+The two-process segment passed in **124.79 s**. hp1_sneak remains a
+separate 64-process New Game test with no result yet. Its assertions
+also passed in two independent title loads from the same local save.
+
+| Result | Segment process | Independent | Steps | Offscreen draws | Samples |
+| --- | --- | --- | ---: | ---: | ---: |
+| Caught and restored | startup-bmpc36_9 | startup-y8a_r6zg | 5,086 | 5,092 | 11 |
+| First book | startup-ivfs7dp6 | startup-ea1qiy0z | 5,155 | 5,157 | 10 |
+
+Actors, animation, audio, camera and both files matched in each pair.
+See out/hp1-flame/Testing/HP2 under plan-baseline/Artifacts/sk-short-control.log
+and hp1_campaign_resume/Artifacts. The new checkpoint is checkpoint-xgh7z9at.
+The local ledger at $p/campaign-34-probes.txt includes beet919 through
+beet927, classnext204 and 205, cloakloss, cloakbook, skdata, skproof,
+skm, skqc, skstats, skcm, resinit, skconf, skseed, skreject, skgate1,
+skshort, skq2 and the edits to this file, Docs/BEHAVIOR_MATRIX.md,
+Docs/OPERATIONS.md and Build/feature-gates.json. The gate stays experimental.
+
 ## Changed files
 
 ```text
@@ -8832,9 +8894,11 @@ Tests/Hp1Mucus.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Potions.py
 Tests/Hp1Rain.py
+Tests/Hp1Resume.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1SecondMatch.py
+Tests/Hp1Sneak.py
 Tests/Hp1Stones.py
 Tests/Hp1Systems.py
 Tests/Hp1Troll.py

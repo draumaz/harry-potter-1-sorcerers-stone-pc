@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a55e697b3c73e2e6a34df51ff059649c9fa8c5a8 100644
+index 7ddf7ca302c2327c37c28355249d16ef84c25abc..8e92c141a4a7f1dfe5ee12cdb469cd17ed9312d9 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a55e697b3c73e2e6a34df51ff059649c
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,383 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,395 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -182,6 +182,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a55e697b3c73e2e6a34df51ff059649c
 +option(HP1_TEST_HIGH_REFRESH "Measure HP1 live WGPU frame pacing on a native display" OFF)
 +option(HP1_TEST_DXT1_GPU "Verify HP1 compressed textures on a BC1-capable GPU" OFF)
 +option(HP1_TEST_LIVE_AUDIO "Run HP1 title music through a live Linux PulseAudio sink" OFF)
++set(HP1_TEST_CAMPAIGN_CHECKPOINT "" CACHE FILEPATH "Optional local HP1 campaign checkpoint.json")
 +set(HP1_REFERENCE_PLAYER "" CACHE FILEPATH "Opt-in HP1 interpreter build of hp2_game_rust")
 +option(HP1_BUILD_REFERENCE_PLAYER "Provide the separate Linux HP1 interpreter build target" OFF)
 +if(HP1_BUILD_REFERENCE_PLAYER)
@@ -388,6 +389,17 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a55e697b3c73e2e6a34df51ff059649c
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1SecondMatch.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
 +    set_tests_properties(hp1_second_match PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 54000)
++    hp2_add_behavior_test(hp1_sneak "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Sneak.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_sneak PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 54000)
++    if(HP1_TEST_CAMPAIGN_CHECKPOINT)
++        hp2_add_behavior_test(hp1_campaign_resume "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1Resume.py" "${HP1_REFERENCE_PLAYER}"
++            "${HP1_TEST_DATA_ROOT}" "${HP1_TEST_CAMPAIGN_CHECKPOINT}"
++        )
++        set_tests_properties(hp1_campaign_resume PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 7200)
++    endif()
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -561,7 +573,7 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a55e697b3c73e2e6a34df51ff059649c
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4796,7 @@ if(APPLE
+@@ -4367,7 +4808,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -571,10 +583,10 @@ index 7ddf7ca302c2327c37c28355249d16ef84c25abc..a55e697b3c73e2e6a34df51ff059649c
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d359aa51e08b08a4adc23bca9362c24de0..248145baec55653f6cfc6ce2f25188d7d156418d 100644
+index 8404d9d359aa51e08b08a4adc23bca9362c24de0..9043889f2f64e502e8c9d56116c198a424bdc983 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,56 @@
+@@ -2,6 +2,57 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -585,6 +597,7 @@ index 8404d9d359aa51e08b08a4adc23bca9362c24de0..248145baec55653f6cfc6ce2f25188d7
 +        "Linux data-hp1 hp1_surface_lighting checked door, gravel and grass textures in two Lev2_Inc_A views at 640x480 and 1120x480.",
 +        "Linux data-hp1 hp1_broom_aspect matched campaign flight state, audio, RNG and the save at five viewport widths spanning 4:3 to 32:9 at 60 Hz.",
 +        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz. The aligned image test passed at all seven rates with a maximum channel error of 0.24027 or lower.",
++        "Linux data-hp1 hp1_campaign_resume checked capture, reload and the first cloak book from a local second-match save.",
 +        "Linux data-hp1 hp1_potions reached both dungeon books and saved the first ingredient with 220 points from New Game.",
 +        "Linux data-hp1 hp1_lumos_exit cleared the Lumos challenge and entered Lev3_Dungeon with 225 points from New Game.",
 +        "Linux data-hp1 hp1_gargoyles continued from New Game through recovery at the second Lumos book and saved five stars and 205 points at the third.",
@@ -1175,10 +1188,10 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..7a2cc007cbd1da4fc9ca82313afe3237f1fca032 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..bbb07241dc8232abf7738087cee0a9994cddf0b2 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,62 @@ data-prototype:
+@@ -3399,3 +3399,63 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1225,6 +1238,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..7a2cc007cbd1da4fc9ca82313afe3237
 +| Troll chase | A menu load crossed nine gaps and saved 61 beans, three stars and 217 points at the book before the bathroom. | Full `hp1_troll` run |
 +| Bathroom battle | The club rose, moved over the troll and fell. The game saved all four ingredients and 64 beans on the new broom pawn. | Full `hp1_second_match` run |
 +| Second Quidditch match | The title slot led to three catch windows, a win, a victory lap and a switch to the invisible pawn and patrol in Lev4_Sneak. | Full `hp1_second_match` run. Direct map entry and quickload leave the broom below the pitch. |
++| First cloak patrol | Crossing early caused capture, death and an automatic reload of both unchanged files. Waiting for the patrol enabled the first book with all four ingredients. | `hp1_campaign_resume` passed this segment. Full `hp1_sneak` pending. |
 +| Connected lessons | `hp1_school_books` started a new game, reached Lev_Tut3 through the flying lesson, opened the three locks, completed the levitation rounds and used two more books on slot 0. The second held 85 points. `hp1_school_exit` continued from New Game through the third book, both moving platforms and the exit to Lev_Tut3b with 95 points. | Later campaign maps |
 +| Walking and aiming | `hp1_release_aim` verified full stops after movement and upward aim on two floors with different normals. Fourteen simulation checkpoints matched at 30, 60 and 240 Hz. | Other floors and moving bases |
 +| Third-person visibility | `hp1_pawn_visibility` checked the rendered player during idle and walking in Lev_Tut3 on 4:3, 16:9 and 21:9 viewports. The HP1 physics path excludes the extra HP2 stair smoothing offset. | Other meshes and camera transitions |
@@ -1242,10 +1256,10 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..7a2cc007cbd1da4fc9ca82313afe3237
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a44f806706f4714f5d12023cd562998626f..172149d73aceda540609ea9d912f2ba542d1167a 100644
+index 924d0a44f806706f4714f5d12023cd562998626f..3e96ee06a4b390437e8fd77390e00d07c992d552 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,269 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,285 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1394,6 +1408,22 @@ index 924d0a44f806706f4714f5d12023cd562998626f..172149d73aceda540609ea9d912f2ba5
 +patrol in Lev4_Sneak. Launching Lev3_Quid2 directly skips a stage
 +of the introduction and leaves the broom below the pitch.
 +These long offscreen replays use a 60 Hz step and offline audio.
++
++The full `hp1_sneak` test starts from New Game. For shorter development
++cycles, `hp1_second_match` and `hp1_sneak` also write a local checkpoint
++under HP2_ARTIFACT_DIR after all their checks pass. Supply the printed
++path from the previous stage in a build with the same reference player.
++
++```sh
++cmake -S . -B "$b" -DHP1_TEST_CAMPAIGN_CHECKPOINT="$checkpoint"
++env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
++```
++
++`hp1_campaign_resume` rechecks the data tree, player identity and the
++hashes of both save files. After second_match it runs the two stealth
++title loads. This is evidence for the specified segment only. Use
++checkpoints produced locally by a trusted run. Never publish these files.
++Clear HP1_TEST_CAMPAIGN_CHECKPOINT to remove this optional test.
 +
 +`hp1_broom_aspect` replays the whole timed trial at 60 Hz with a
 +480-pixel viewport height. It compares 640, 1120, 854, 768 and 1706

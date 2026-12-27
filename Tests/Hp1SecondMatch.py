@@ -99,4 +99,7 @@ def second_match(binary, root):
 
 
 if __name__ == "__main__":
-    second_match(*map(Path, sys.argv[1:]))
+    from Hp1Resume import save_checkpoint
+
+    binary, root = map(Path, sys.argv[1:])
+    save_checkpoint(binary, root, "second_match", second_match(binary, root))

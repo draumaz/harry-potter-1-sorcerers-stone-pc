@@ -1,0 +1,63 @@
+"""Run just the next HP1 title-menu segment from a local verification checkpoint."""
+
+import hashlib
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+SLOT = ("Save0.usa", "GameSaveInfo0")
+
+
+def identity(binary, root):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Build"))
+    from prepare_hp1_data import MANIFEST_NAME, check_tree, hash_file, load_manifest
+
+    check_tree(root, load_manifest(root))
+    return {"profile": "data-hp1", "version": 1, "player": hash_file(binary)[1],
+            "manifest": hash_file(root / MANIFEST_NAME)[1]}
+
+
+def hashes(files):
+    return {name: hashlib.sha256(files[name]).hexdigest() for name in SLOT}
+
+
+def save_checkpoint(binary, root, stage, files, *, source=None):
+    # Only called after the normal route's gameplay and save assertions pass.
+    data = identity(binary, root)
+    data.update(stage=stage, files=hashes(files), source=source)
+    folder = Path(tempfile.mkdtemp(prefix="checkpoint-", dir=os.environ["HP2_ARTIFACT_DIR"]))
+    for name in SLOT:
+        (folder / name).write_bytes(files[name])
+    path = folder / "checkpoint.json"
+    path.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    print(f"HP1 checkpoint after {stage} in {path}", flush=True)
+
+
+def load_checkpoint(binary, root, path):
+    data = json.loads(path.read_bytes())
+    for key, expected in identity(binary, root).items():
+        if data.get(key) != expected:
+            raise RuntimeError(f"Wrong HP1 checkpoint {key} in {path}")
+    files = {name: (path.parent / name).read_bytes() for name in SLOT}
+    if hashes(files) != data.get("files"):
+        raise RuntimeError(f"Changed HP1 checkpoint files in {path.parent}")
+    return data["stage"], files
+
+
+def resume(binary, root, path):
+    from Hp1Sneak import caught, first_book
+
+    stage, files = load_checkpoint(binary, root, path)
+    print(f"HP1 segment after {stage} from {path}", flush=True)
+    if stage == "second_match":
+        output = first_book(binary, root, caught(binary, root, files))
+        end = "sneak"
+    else:
+        raise ValueError(f"No HP1 segment registered after {stage}")
+    save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    resume(*map(Path, sys.argv[1:]))

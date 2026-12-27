@@ -13,8 +13,9 @@ def dungeon_save(work, stars, *, deduction=False, pawn="Harry1", points=220):
 
     path, = (work / "Home").rglob("Save/Save0.usa")
     raw, package = _read_package(path, path.name, hp1=True)
+    player_class = "hub4.invisibleharry" if pawn == "InvisibleHarry0" else "harrypotter.harry"
     player, = (e for e in active_exports(raw, package, path.name)
-               if e["class_path"].casefold() == "harrypotter.harry")
+               if e["class_path"].casefold() == player_class)
     values = overrides(raw, package, path.name, player, hp1_save=True)
     if (player["object_path"] != f"Save0.{pawn}" or values.get(("numStars", 0)) != stars
             or values.get(("numHousePointsHarry", 0)) != points
