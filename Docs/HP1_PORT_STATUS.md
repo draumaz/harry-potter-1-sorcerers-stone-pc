@@ -10,6 +10,13 @@ successive runs, including the first failures and later fixes.
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
 41 maps (9840 frames) with a 60 Hz simulation and two presents per step.
+The [Alohomora replay](#first-lock-and-timing-results) matched 16
+checkpoints over 114 simulated seconds at 30, 60 and 240 Hz. Player
+visibility after stair movement is covered at three aspect ratios.
+The [standalone save](#standalone-save-book) restored in a fresh process
+and entered the next lesson. The [pickup](#pickup-collision-cost) matched
+at 14 checkpoints at 30, 60 and 240 Hz. The [Wingardium lesson](#wingardium-lesson-and-puzzle)
+and first levitation puzzle matched at 23 checkpoints at those rates.
 See [final timing results](#presentation-pose-isolation-and-final-clock-checks)
 and [test index](#named-hp1-tests).
 The [combat timing checks](#hp1-presentation-clock-and-random-draws) on
@@ -18,14 +25,17 @@ records at 14 checkpoints across 30, 60 and 240 Hz. All seven rates
 matched RNG counts over two seconds. The spell hit a live target.
 The [Quidditch test](#quidditch-verification) matched pursuit progress on
 all 1440 simulation steps at seven presentation rates. It covers scoreless
-play through a collision. Scoring and match outcomes remain unverified.
+play through a collision. A [longer replay](#quidditch-catch-and-width-divergence)
+reaches a 240–70 win. After [isolating widescreen effects](#widescreen-effects-and-the-second-catch),
+all five aspect ratios matched all 3060 pursuit and score samples.
+The 4:3 replay also won at all seven rates.
 [Live movement](#live-clock-results) tracked wall time within 16.32 ms
 across eleven configurations on a virtual 240 Hz Xwayland display.
 This includes 1080p, 1440p and 4K. Some caps were missed.
 The opening replay entered Lev_Tut1 through the stock menu, saved the
 world and resumed it in a fresh process. This is offline evidence.
-The X11 sweep on an earlier reference build presented
-120 frames per map on all 41 maps. Offline mixer tests verified title music,
+The [desktop sweep](#full-map-qualification-after-collision-changes)
+also presented 120 frames per map on the current reference build. Offline mixer tests verified title music,
 ambient effects and dialogue. The editor builders now run. Full layout fails at IpDrv.InternetLink.Validate.
 The HP2 binaries built, with four unresolved data-independent checks across
 environments and no HP2 retail or prototype qualification. See the
@@ -2141,21 +2151,25 @@ git status --short -uall
 
 ## Named HP1 tests
 
-60 of 61 registered data-hp1 tests have passing evidence across the recorded
-Linux builds. This is a cumulative index, not a single clean-suite run.
-The machine-local index for both games is out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
-Both optional live test groups were enabled for registration. The full layout
-test is still blocked on missing IpDrv bindings. No fallback,
-fixture refresh or gate promotion was applied.
+71 of 73 data-hp1 tests have passing evidence across the recorded Linux
+builds. This cumulative index includes the optional live audio and refresh
+groups. The earlier machine-local index for both games is
+out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
+Later entries use the named logs below. Full layout still stops at an IpDrv
+binding. The expanded five-width lesson failed before the effect fix.
+All gates remain at their original acceptance levels.
 
 | CTest name | Latest recorded outcome |
 |---|---|
+| `hp1_alohomora` | Passed |
+| `hp1_alohomora_timing` | Passed |
 | `hp1_audio` | Passed |
 | `hp1_audio_sweep` | Passed |
 | `hp1_audio_timing` | Passed |
 | `hp1_auxiliary_class_bind` | Passed |
 | `hp1_binding_reconciliation` | Passed |
 | `hp1_capture` | Passed |
+| `hp1_chest_collision` | Passed |
 | `hp1_class_bind` | Passed |
 | `hp1_cutscene` | Passed |
 | `hp1_data_admission` | Passed |
@@ -2184,14 +2198,20 @@ fixture refresh or gate promotion was applied.
 | `hp1_native_inventory` | Passed |
 | `hp1_new_game` | Passed |
 | `hp1_package_manifest` | Passed |
+| `hp1_pawn_visibility` | Passed |
+| `hp1_pickup` | Passed |
 | `hp1_quidditch` | Passed |
+| `hp1_match_aspect` | Passed |
+| `hp1_match_outcome` | Passed |
 | `hp1_match_timing` | Passed |
 | `hp1_render_rng` | Passed |
 | `hp1_rust_package_audit` | Passed |
 | `hp1_save_isolation` | Passed |
 | `hp1_save_roundtrip` | Passed |
 | `hp1_save_timing` | Passed |
+| `hp1_savepoint` | Passed |
 | `hp1_slot_metadata` | Passed |
+| `hp1_slot_palette` | Passed |
 | `hp1_smoke` | Passed |
 | `hp1_spell` | Passed |
 | `hp1_spell_inventory` | Passed |
@@ -2209,8 +2229,11 @@ fixture refresh or gate promotion was applied.
 | `hp1_ui_alignment` | Passed |
 | `hp1_wand` | Passed |
 | `hp1_wide_cutscene` | Passed |
+| `hp1_wide_effects` | Passed |
 | `hp1_wide_lesson` | Passed |
 | `hp1_widescreen_projection` | Passed |
+| `hp1_wingardium` | Three widths passed. Five-width run failed at 32:9. Post-fix 32:9 probe passed. |
+| `hp1_wingardium_timing` | Passed |
 
 
 ## Remaining limits
@@ -2220,8 +2243,8 @@ The full native inventory, HP1 script export and accepted frozen AOT inputs
 are unresolved. HP2 retail and prototype data are unavailable and the HP2
 data-independent failures above remain open. The 59.88 Hz host cannot qualify
 high-refresh scanout. No interpolated poses are implemented. The samples
-cover specific gameplay transitions, one Incendio lesson and live target,
-and untargeted wand trajectories. Other spells, extended Quidditch and
+cover specific gameplay transitions, Incendio and Alohomora lessons,
+a live target, a locked door and untargeted wand trajectories. Other spells, extended Quidditch and
 broom play, the full campaign, every UI and cinematic layout, original Windows
 saves, live dialogue synchronization and sustained frame pacing on other
 hardware remain unqualified. The reference profile remains experimental.
@@ -3831,6 +3854,1070 @@ CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/bc1-fin
 tail -4 "$d/bc1-final-build.log"
 ```
 
+## Resumed Linux reference qualification
+
+The staged US data was still present. The mounted disc directory was empty.
+No further copy was needed. The source baseline remained `1f8aa95`. All
+106 changed paths matched the isolated port before new work. The x86_64
+managed `hp1-reference` release executable had SHA-256
+`45d82d9a0572c239db83dba9c3b30a2e141e8c595a5a4be26e4e3a03ff0573a1`.
+The first command stopped at `hp1_loader_manifest` because the local
+managed build lacked its comparison file. The preceding
+`hp1_package_manifest` passed (1.75 s). The retained audit from the
+other Linux build and the newly installed copy both hashed to
+`d7ac5b6f91d4d2b89a2b69bd84043fc1a5f39e861883f9596f7a83de88c5c5d5`.
+No golden was changed or regenerated. The reader then matched the audit
+(5.06 s), admission passed (0.49 s), and the tutorial (92.49 s) and spell
+projection (40.49 s) passed. Both renderer probes in `Lev_Tut3` and
+`Lev3_Intro` logged P8 and DXT1 uploads. These are offline draws.
+No HP2 claim follows from the profile checks.
+
+```sh
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_package_manifest hp1_loader_manifest hp1_data_admission hp1_tutorial hp1_spell_projection; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/resume27.log"
+```
+
+```sh
+set -e
+src=out/hp1-linux-x64/goldens/hp1-package-audit.json
+dst=out/hp1-managed/goldens/hp1-package-audit.json
+test ! -e "$dst"
+mkdir -p "$(dirname "$dst")"
+cp -n "$src" "$dst"
+sha256sum "$src" "$dst"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_loader_manifest hp1_data_admission hp1_tutorial hp1_spell_projection; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/resume27-audit.log"
+```
+
+The exact test logs are in `out/hp1-managed/Testing/HP2/plan-baseline/Artifacts`.
+The manually replayed inputs, captures and process logs for this investigation
+are in `out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts`. The initial
+directories are `Lev_Tut3-vljd_877` and `Lev3_Intro-kj9quwol`. The movement
+checkpoints passed while the player mesh was intermittently missing on
+inspection. Further visual evidence is required.
+
+## Third-person visibility first failure
+
+The new `hp1_pawn_visibility` contract in `Tests/Hp1Campaign.py` and
+`Build/CMake/HP2Targets.cmake` requires the visible player silhouette
+during both idle and movement with the stock HP1 camera. The unmodified
+managed release was preserved before instrumentation. The following
+Linux x86_64 `data-hp1` test failed after 6.30 s at frame 285 on a
+640×480 viewport with zero foreground pixels in the sampled region.
+The test's `Artifacts/Lev_Tut3-nb_ea911` directory retains captures and
+the fidelity report. The pixel iteration later switched to RGB bytes
+to avoid the deprecated Pillow iterator. The threshold was unchanged.
+
+```sh
+set -e
+d=out/hp1-managed/Testing/HP2/plan-baseline/Artifacts
+b=out/hp1-campaign-baseline
+test ! -e "$b"
+cmake --preset linux-x64 -B "$b" -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/baseline_v1" >"$d/visibility-baseline-configure.log" 2>&1 || { tail -20 "$d/visibility-baseline-configure.log";exit 1; }
+sha256sum out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/baseline_v1
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R '^hp1_pawn_visibility$'
+```
+
+For the same map the 0.1 s diagnostic replay with a 55-tick pause and
+23-tick Up hold produced non-finite saved vertical offsets on 66 steps
+out of 92. The player passed the visibility flags. Its animation boxes
+had valid extents but the mesh transform contained NaNs.
+`Engine.Pawn` has MaxStepHeight, with no StepHeight or StepWidth in
+the US layout. Their reserved native slots were zero. The HP2
+StepUpDownStairs routine had written a zero divided by zero into
+SavedPrePivotZ. The player is missing from idle screenshots in
+`Lev_Tut1` as well. This is a gameplay issue even though the cameras,
+actor checkpoints and frame counts were correct.
+
+Local transcript and input provenance are in
+`out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/visibility-investigation.txt`.
+Temporary diagnostics in the Engine owners for dynamic sprites, sprite
+draws, lighting, skeletal bounds and physics dispatch were removed.
+The last probe directory is `Lev_Tut3-hb5ti_cx`. The build records are
+`vis-probe*-build.log` in the managed plan-baseline artifact directory.
+`Docs/OPERATIONS.md` now explains first-time setup of the machine-local
+audit. No test creates or updates its own comparison file.
+
+## Retail save directory format evidence
+
+The user-supplied US ISO in the workspace is still available read-only
+for inspection. The first `bsdtar -tf` listing returned zero entries.
+The root listing from xorriso identified `/save`. Its `-ipath` option was
+unavailable, so the successful command selected the directory directly.
+All 30 files are 17,462-byte BMP thumbnails. Each has a 40-byte header,
+pixel offset 1078, one plane, 128×128 dimensions, 8 bits per pixel, no
+compression and 16,384 bytes of pixels. There is no Windows world or
+slot sidecar for a read compatibility test. No thumbnail was saved,
+staged in the data root or used as a fixture. This is format evidence
+only. The command read the selected BMP streams in memory.
+
+```sh
+set -eo pipefail
+d=out/hp1-managed/Testing/HP2/plan-baseline/Artifacts
+xorriso -indev ../HARRY_POTTER_US.iso -find /save -exec lsdl -- 2>"$d/iso-save-tree.log" | tee "$d/iso-save-tree.txt"
+set -eo pipefail
+d=out/hp1-managed/Testing/HP2/plan-baseline/Artifacts
+python3 -B - "$d/iso-save-tree.txt" <<'PY' | tee "$d/iso-save-bmp.log"
+from collections import Counter
+from pathlib import Path
+import struct,subprocess,sys
+files=[s.split("'")[1][1:] for s in Path(sys.argv[1]).read_text().splitlines() if s.startswith('-')]
+print('files',len(files),Counter(Path(n).suffix.lower() for n in files))
+signatures=Counter()
+for name in files:
+ if not name.endswith('.bmp'): continue
+ data=subprocess.check_output(['7z','x','-so','../HARRY_POTTER_US.iso',name])
+ sig,size,reserved,offset,header,w,h,planes,depth,compression,size_image=struct.unpack_from('<2sIIIIiiHHII',data)
+ assert len(data)==size and sig==b'BM'
+ signatures[size,offset,header,w,h,planes,depth,compression,size_image]+=1
+print(signatures)
+PY
+```
+
+The header counts and file listing are local in `iso-save-bmp.log` and
+`iso-save-tree.txt` under the managed plan-baseline artifact directory.
+HP2 save repair remains excluded.
+
+## HP1 pawn visibility and HP2 physics regression
+
+The shared dispatch keeps HP2 stair smoothing and physical step collision.
+HP1 passes the profile decision from
+`crates/hp2-engine/src/actor_physics_owner.rs` to
+`crates/hp2-engine/src/physic/dispatch.rs` so the HP2-only visual
+offset is never computed for HP1. No ABI, walk, collision, RNG or
+renderer rule was changed. The public HP2 fixture entry retains the
+original path. `Docs/ARCHITECTURE.md` and `Docs/BEHAVIOR_MATRIX.md`
+record this distinction.
+
+`Build/CMake/HP2Targets.cmake` now registers the existing
+`crates/hp2-engine/tests/physic_dispatch.rs` under
+`engine_physic_dispatch_contracts` without modifying the 1,200-case
+fixture. This Linux `data-none` check passed before (628.29 s including
+a cold build) and after (14.84 s including an incremental build).
+These are CTest durations, not runtime performance measurements.
+
+```sh
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/physic-before-configure.log" 2>&1 || { tail -24 "$d/physic-before-configure.log";exit 1; }
+tail -3 "$d/physic-before-configure.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in engine_physic_dispatch_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/physic-before.log"
+```
+
+The managed `hp1-reference` Linux release SHA-256 was
+`ff065a8a577a6e906f1f3b6a4e97f32469d2597ccfd83190601c0010f79a2650`.
+`hp1_pawn_visibility` passed in 32.99 s. The second part of this
+command ran the campaign checks described separately below.
+
+```sh
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/pivot-fix-configure.log" 2>&1 || { tail -24 "$d/pivot-fix-configure.log";exit 1; }
+tail -3 "$d/pivot-fix-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/pivot-fix-build.log" 2>&1 || { tail -30 "$d/pivot-fix-build.log"; exit 1; }
+tail -4 "$d/pivot-fix-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/pivot-fix-build.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_pawn_visibility engine_physic_dispatch_contracts hp1_alohomora hp1_alohomora_timing; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/pivot-fix.log"
+```
+
+All seven samples at each size passed. In the player region the 640×480
+60 Hz replay had 6,010–6,739 matching pixels, the 854×480 120 Hz replay
+5,870–6,504, and 1120×480 at 240 Hz had 5,871–6,497. The original
+failure had zero. Visual inspection of the local captures at frames
+285, 680 and 1460 confirmed a centered moving or idle player and nearby
+students. These are simulated presentations with offscreen WGPU, with
+no claim of actual monitor cadence. The captures remain local under
+`out/hp1-managed/Testing/HP2/hp1_pawn_visibility/Artifacts`.
+
+```sh
+python3 -B - <<'PY'
+from pathlib import Path
+from PIL import Image
+import struct
+p=Path('out/hp1-managed/Testing/HP2/hp1_pawn_visibility/Artifacts')
+for d in sorted(p.glob("Lev_Tut3-*/capture")):
+ sizes=[]
+ for f in sorted(d.glob("frame_*.png")):
+  with Image.open(f) as im:
+   w,h=im.size
+   region=im.convert("RGB").crop((w//2-52,270,w//2+52,470))
+   sizes.append(sum(1 for r,g,b in struct.iter_unpack("BBB",region.tobytes()) if r+5 < b < 100 and g < b))
+ print(d.parent.name,w,h,len(sizes),min(sizes),max(sizes))
+PY
+```
+
+The original `hp1_alohomora` baseline already passed (282.80 s).
+The named visibility contract was necessary to detect the defect.
+
+```sh
+set -eo pipefail
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-campaign-baseline --no-tests=error --output-on-failure -R '^hp1_alohomora$' | tee out/hp1-managed/Testing/HP2/plan-baseline/Artifacts/aloho-before.log
+```
+
+## Indexed thumbnails and tutorial replay
+
+The shared image factory already imports the disc's bitmap format.
+`Tests/Hp1Menu.py` and `Build/CMake/HP2Targets.cmake` add an independent
+`hp1_slot_palette` test with a four-color synthetic indexed BMP. It checks
+checkpoint selection, the script's second lookup for a level thumbnail,
+case-insensitive matching, all four quadrants, centered 4:3 page placement
+and unchanged slot inputs. `Docs/OPERATIONS.md` and
+`Docs/BEHAVIOR_MATRIX.md` describe the coverage.
+
+The first exploratory 400-frame 0.05 s fast replay without audio remained
+on the opening logo (`startup-duq53pnt`). The 0.10 s deterministic audio
+run of the new-game path reached FESlotPage (`startup-pj5ee6xz`).
+The fallback probe (`startup-ptsfhdtb`) logged NoFindImport for the
+intentionally absent checkpoint file, then loaded the mixed-case level
+file. The formal checks require the specific attempt sequence and final
+load. This does not establish equal-time startup with audio disabled.
+
+The separate `out/hp1-campaign` Linux build uses the same managed binary
+as the post-fix tests, with the same machine-local audit hash. The
+`data-hp1` palette contract passed across five widths in 29.32 s.
+`hp1_slot_metadata` was interrupted with SIGTERM (143). It stopped during
+the splash/main menu transition, well before its 260 s timeout. No
+assertion or process failure report was produced. The session termination
+source is unknown. The verbose standalone test completed in 42.21 s.
+`hp1_tutorial` passed in 93.09 s and `hp1_jump_timing` in 39.79 s.
+The opening replay still emits script Accessed None warnings. Both
+slot runs are retained in the campaign build's test and plan-baseline
+artifact directories.
+
+```sh
+set -e
+b=out/hp1-campaign
+d=out/hp1-managed/Testing/HP2/plan-baseline/Artifacts
+cmake --preset linux-x64 -B "$b" -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-managed/hp1-reference/release/hp2_game_rust" >"$d/campaign-configure.log" 2>&1 || { tail -15 "$d/campaign-configure.log";exit 1; }
+mkdir -p "$b/Testing/HP2/plan-baseline/Artifacts" "$b/goldens"
+cp -n out/hp1-managed/goldens/hp1-package-audit.json "$b/goldens/hp1-package-audit.json"
+sha256sum "$b/goldens/hp1-package-audit.json"
+tail -3 "$d/campaign-configure.log"
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_slot_palette hp1_slot_metadata hp1_tutorial hp1_jump_timing; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/pivot-slots.log"
+```
+
+```sh
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cp -n "$b/Testing/Temporary/LastTest.log.tmpe049a" "$d/slot-interrupted.txt"
+cp -n "$b/Testing/HP2/hp1_slot_metadata/Artifacts/startup-y3x3n1w2/menu.log" "$d/slot-menu-interrupted.log"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_slot_metadata$' >"$d/slot-metadata-verbose.log" 2>&1 || { tail -16 "$d/slot-metadata-verbose.log";exit 1; }
+tail -13 "$d/slot-metadata-verbose.log"
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_tutorial hp1_jump_timing; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/pivot-tutorial.log"
+```
+
+## First lock and timing results
+
+Linux x86_64, experimental US data-hp1. Use the managed reference
+interpreter with the stair correction, offscreen WGPU, deterministic
+audio and the commands and logs in the preceding pawn visibility entry.
+The same `pivot-fix.log` run completed `hp1_alohomora` in 227.56 s and
+`hp1_alohomora_timing` in 293.86 s. The hit replays at 640×480,
+854×480 and 1120×480 opened the first lock. Moving the aim off the lock
+left the door closed. The 4:3 presentation-rate comparison matched all 16
+samples of actor, animation, audio and camera state at 30, 60 and 240 Hz
+over 114 simulated seconds. These tests in `Tests/Hp1Campaign.py` and
+`Build/CMake/HP2Targets.cmake` cover the first lesson round and timeout
+of the next round. They do not cover the later chests, doors or a
+perfect grade. Updated `Docs/BEHAVIOR_MATRIX.md` and
+`Build/feature-gates.json`. The profile remains experimental.
+
+A separate Linux campaign configuration exercised the current metadata
+and loopback contracts before further work on optional native packages.
+With the same staged root, the Rust package audit (14.98 s), native
+inventory (74.85 s), map binding (33.10 s), auxiliary binding (18.68 s)
+and reconciliation (64.89 s) all passed, including CTest dependencies.
+Class bind (19.96 s), InternetLink (38.04 s) and UDP loopback (4.72 s)
+passed. The reconciliation pass accounts for known absences. It does
+not qualify full layout. No HP2 retail or prototype content was available.
+
+```sh
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_binding_reconciliation hp1_class_bind hp1_internet_link hp1_udp_link; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/binding-baseline27.log"
+python3 -m json.tool Build/feature-gates.json >/dev/null
+git diff --check
+```
+
+## Mirror room and mesh collision
+
+Linux x86_64, US data-hp1, managed Linux reference build and WGPU
+offscreen. Keep HP2 BoxPrim validation and trace ordering unchanged.
+`crates/hp2-engine/src/actor_owner.rs` now uses the existing local
+collision box for HP1 CT_Shape actors whose primitive is their mesh.
+Spawned and PostLoad both run this validation. The mesh origin, model
+scale and actor scale are applied before calculating dimensions. This
+change uses no map, spell or object-name special cases.
+
+In Lev_Tut3 the selected chest's authored radius and height were
+31.4296875 and 48.574211. The unscaled box gave 15.714844 and 24.287106.
+At step 8268 the spell was about 42 units above the base. Three casts
+selected the chest and passed through the visible lid. A separate
+restored-world trace showed the collision box reaching Z 752.92, while
+the line test's box only reached 728.64. The first named replay on
+ff065a8a failed at 8268 with the chest still in waitforspell (150.47 s).
+The new test in `Tests/Hp1Campaign.py` and `Build/CMake/HP2Targets.cmake`
+uses the original first-lock inputs and the two subsequent casts.
+
+```sh
+set -eo pipefail
+b=out/hp1-campaign-baseline
+d=out/hp1-managed/Testing/HP2/plan-baseline/Artifacts
+cmake -S . -B "$b" -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/pivot_v2" >"$d/chest-baseline-configure.log" 2>&1 || { tail -20 "$d/chest-baseline-configure.log";exit 1; }
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R '^hp1_chest_collision$' |tee "$d/chest-baseline.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/chest-configure.log" 2>&1 || { tail -24 "$d/chest-configure.log";exit 1; }
+tail -3 "$d/chest-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/chest-build.log" 2>&1 || { tail -30 "$d/chest-build.log"; exit 1; }
+tail -4 "$d/chest-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/chest-build.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_chest_collision hp1_tutorial hp1_jump_timing hp1_spell_projection; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/chest-resolved.log"
+```
+
+The first corrected build, da812322, reached turnover at 8268 and
+completed the animation. The extended test failed at 8650 (90.49 s).
+Its initial pickup filter required the JellyBean suffix and missed
+GreenPurpleCheckerBean. Inspection of the frame and actor records in
+`out/hp1-managed/Testing/HP2/hp1_chest_collision/Artifacts/Lev_Tut3-x14o6ed1`
+confirmed four drops. Verified all five direct subclasses using this
+metadata query, then required exactly four nearby actors of those classes
+in state beano. The interrupted batch did not run its remaining tests.
+
+```sh
+PYTHONPATH=Build python3 -B - <<'PY'
+from package79_reference import PackageReader
+from pathlib import Path
+p=Path('HarryPotter1/Unreal/System/HProps.u')
+data=PackageReader(p.name,p.read_bytes()).read()
+print([(i['object_path'],i.get('super_path')) for i in data['exports'] if i['class_path']=='Core.Class' and 'bean' in i['object_path'].lower()][:24])
+PY
+```
+
+The later build fe77fe35 passed hp1_chest_collision in 114.58 s, including
+8,700 draws, the bookcase opening and closing, the mirror handoff, the
+descending spell, chest animation and four drops. hp1_tutorial passed
+in 97.18 s, hp1_jump_timing in 85.79 s and hp1_spell_projection in 52.23 s.
+The exact commands are in the diagnostic header section below.
+See `Docs/ARCHITECTURE.md`, `Docs/OPERATIONS.md` and
+`Docs/BEHAVIOR_MATRIX.md` for the scope. Taking a pickup is a separate
+contract. Exploratory inputs and numeric traces are local under
+`out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts`, including
+`mirror-diagnostics.txt`, `geometry-first.txt`, `chest-60.log` and
+`quickchest.log`. Temporary geometry logging was removed.
+
+The concurrent Linux HP2 data-none engine_world_collision_contracts run
+started before the correction and compiled the engine after it. It failed
+in 886.58 s in the same four skeletal_scene checks. Compared all four
+counts and all 104 mismatch records directly with the untouched 1f8aa95
+checkout. The 108 selected lines were byte-identical (SHA-256
+52d820c8a50e84ef0069d823abd7b4473d76edc0489c27862b7d97171d62fa4d).
+This is a failure. No fixture changed.
+
+```sh
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in engine_world_collision_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/shape-baseline.log"
+set -eo pipefail
+d=out/linux-x64/Testing/HP2/plan-baseline/Artifacts
+for file in out/hp2-baseline-1f8aa95/engine_world_collision_contracts.log "$d/shape-baseline.log"; do
+grep -E '^case [0-9]+:|^[a-z_]+: [0-9]+ mismatching fields' "$file" > "$d/$(basename "$file").skeletal"
+done
+sha256sum "$d"/*.skeletal
+cmp "$d/engine_world_collision_contracts.log.skeletal" "$d/shape-baseline.log.skeletal"
+grep 'mismatching fields' "$d/shape-baseline.log.skeletal"
+```
+
+## Diagnostic headers for the reference player
+
+The direct-map autosave error showed a process named hp1_game in a log
+headed HP2. `crates/hp2-platform/src/crash_reporter/log.rs` now uses
+profile-specific title and version text for fatal errors, panic and
+signal reports. The signal path retains static strings. The JSON schema
+and diagnostic markers stay compatible. `crates/hp2-game/src/main.rs`
+and `crates/hp2-game/src/boot_services.rs` reuse the process name on
+stderr. Added a second platform contract in `Build/CMake/HP2Targets.cmake`
+and verified the real launch failure in `Tests/Hp1Admission.py`.
+
+Linux data-none crash_log_contracts passed in 38.58 s before editing.
+The stronger data-hp1 hp1_save_isolation check failed on the old label
+in 3.43 s. Both platform builds then passed (1.71 and 25.04 s), and the
+reference player passed hp1_save_isolation in 7.13 s. The artifact
+directories below retain both failure and success logs.
+
+```sh
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_TEST_DEBUG=0
+for t in crash_log_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/crash-before.log"
+set -eo pipefail
+b=out/hp1-campaign-baseline
+d="out/hp1-managed/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_save_isolation; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/crash-runtime-before.log"
+set -e
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/crash-configure.log" 2>&1 || { tail -24 "$d/crash-configure.log";exit 1; }
+tail -3 "$d/crash-configure.log"
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_TEST_DEBUG=0
+for t in crash_log_contracts platform_hp1_crash_log_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/crash-after.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/crash-combined-configure.log" 2>&1 || { tail -24 "$d/crash-combined-configure.log";exit 1; }
+tail -3 "$d/crash-combined-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/crash-combined-build.log" 2>&1 || { tail -30 "$d/crash-combined-build.log"; exit 1; }
+tail -4 "$d/crash-combined-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/crash-combined-build.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_save_isolation hp1_chest_collision hp1_tutorial hp1_jump_timing hp1_spell_projection; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/chest-and-crash.log"
+```
+
+## Standalone save book
+
+US HP1 `data-hp1` on Linux x86_64, managed reference player. Keep the six
+menu slots and the identity checks for every file. When no menu slot is
+selected HPConsole directs the first Lev_Tut3 save book to slot 99.
+Observed this in two independent 100 ms probes, both after restoring an
+engine-written snapshot and from a clean map launch. The latter never
+issued a manual save or load. At 60 Hz the first named test failed after
+10,123 offscreen draws (150.51 s). The script requested Save99.usa and
+the original range check stopped execution. The failed home and crash
+report are under
+`out/hp1-campaign-baseline/Testing/HP2/hp1_savepoint/Artifacts/Lev_Tut3-3n2lk8kf`.
+
+`crates/hp2-engine/src/game_save_owner.rs` now permits precisely 0 through
+5 and 99. The regular-file, v76, package and single Engine.Level checks
+still run before reading or replacing a file. `Tests/Hp1Admission.py`
+rejects out-of-range slots 6, 98 and 100, absent slots 1 and 99, and
+repair requests. `Tests/Hp1Menu.py` verifies the requested slot's package
+name. `Tests/Hp1Campaign.py` and `Build/CMake/HP2Targets.cmake` add
+`hp1_savepoint`. The original direct-map probe artifacts and commands are
+under `out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts` in
+`mirror-diagnostics.txt`, `autobook.log`, `Lev_Tut3-zi4z9srl` and
+`Lev_Tut3-ijmynyyr`.
+
+```sh
+set -eo pipefail
+b=out/hp1-campaign-baseline
+d=out/hp1-managed/Testing/HP2/plan-baseline/Artifacts
+cmake -S . -B "$b" -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/shape_v3" >"$d/savepoint-baseline-configure.log" 2>&1 || { tail -20 "$d/savepoint-baseline-configure.log";exit 1; }
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R '^hp1_savepoint$' |tee "$d/savepoint-baseline.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/save99-configure.log" 2>&1 || { tail -24 "$d/save99-configure.log";exit 1; }
+tail -3 "$d/save99-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/save99-build.log" 2>&1 || { tail -30 "$d/save99-build.log"; exit 1; }
+tail -4 "$d/save99-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/save99-build.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_savepoint hp1_save_isolation hp1_save_roundtrip hp1_new_game; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/standalone-checkpoint.log"
+```
+
+On c78a9bb1 the first test passed in 78.24 s. Save99.usa was 3,289,266
+bytes and GameSaveInfo99 was 26 bytes. No numbered menu slot was written.
+hp1_save_isolation (12.21 s), hp1_save_roundtrip (28.83 s) and
+hp1_new_game (259.34 s) passed. On caa99be8 the stronger test also
+validated the two subsequent lock removals, both door rotations and the
+book disappearing. A new process given only the world and sidecar
+loaded the checkpoint via a stock key binding, walked into the
+classroom and reached the next spell lesson. This passed in 91.05 s
+on the indexed-play run below. These are engine-written snapshots.
+Windows saves and later inter-level travel still lack qualification.
+
+The exploratory LOADGAME command on frame 21 of a fresh 60 Hz scene
+recorded two extra draws, not the five expected by the helper. The
+world restored correctly. LoadMap draws while flash fog is positive,
+so the starting scene affects this count. Issuing LOADGAME on frame
+121 retained the exact five-draw assertion and captured both sides of
+the transition. See `Lev_Tut3-mij3zz8v`, `Lev_Tut3-ccyiwzg2` and
+`resume99.log` under the campaign probe directory.
+
+## Pickup collision cost
+
+Keep movement, hit tests, callback order, script values and random draws
+intact. In a 60 Hz Lev_Tut3 replay restored from the mirror-room save, a
+bean entered its collection animation. On the fifteenth Move request the
+delta reached (3139174.8, 556327.9, 4546833.5). The collision hash
+entered a dense traversal of 433,336,445,808 cells. The direct probe
+timed out in 240 s. Host permissions denied perf cycles sampling. Two
+separate debugger samples reached actor_line_check from the VM Move
+native. A diagnostic build recorded the span and timed out in 240 s.
+No process or kernel settings were changed. Temporary tracing was
+removed. See `pickup-diagnostics.txt` and the logs in
+`Lev_Tut3-46yt0lb9`, `Lev_Tut3-viob_ym5`, `Lev_Tut3-r6f2i_wx`
+and `Lev_Tut3-o396t49i` in the campaign artifacts. The first named
+hp1_pickup test reproduced the stall on da812322. Its second process
+timed out in 120 s, total 215.60 s.
+
+`crates/hp2-engine/src/actcol.rs`, `actcol/sparse.rs` and
+`collision_owner.rs` keep the dense walk for normal moves, HP2 and
+reentrant clients. Only the HP1 canonical owner opts in. Large queries
+enumerate candidate cells from live hash links, check the bucket as
+well as the stored location, sort in original coordinate order and
+visit each occupied cell once. Coordinates can exceed 255 so three-byte
+unpacking would miss valid cells. Primitive callbacks and hit insertion
+remain shared. No input, movement delta or time step is clipped.
+
+`Build/CMake/HP2Targets.cmake` registers the isolated collision test and
+the replay in `Tests/Hp1Campaign.py`. The first data-none test configuration
+attempted to build the entire engine's library tests with only the
+reference feature. Unrelated tests require the compiled script module
+and EngineOwner::new. That invocation failed to compile in 120.23 s.
+The default feature configuration ran the original actcol fixture in
+81.56 s before the edit. The two new dense comparison tests and the
+bit-exact fixture passed in 56.28 s after it. The separate HP2
+engine_world_collision_contracts still failed (3.76 s) with the same
+104 baseline mismatches. No test or tolerance was removed.
+
+```sh
+set -e
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/actcol-before-configure.log" 2>&1 || { tail -24 "$d/actcol-before-configure.log";exit 1; }
+tail -3 "$d/actcol-before-configure.log"
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in engine_actcol_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/actcol-before.log"
+set -e
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/actcol-default-configure.log" 2>&1 || { tail -24 "$d/actcol-default-configure.log";exit 1; }
+tail -3 "$d/actcol-default-configure.log"
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in engine_actcol_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done > "$d/actcol-default.log" 2>&1 || { tail -11 "$d/actcol-default.log";exit 1; }
+grep -E "test result|actcol.*Passed" "$d/actcol-default.log" |tail -3
+set -eo pipefail
+b=out/hp1-campaign-baseline
+d=out/hp1-managed/Testing/HP2/plan-baseline/Artifacts
+cmake -S . -B "$b" -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/shape_v3" >"$d/pickup-baseline-configure.log" 2>&1 || { tail -20 "$d/pickup-baseline-configure.log";exit 1; }
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R '^hp1_pickup$' |tee "$d/pickup-baseline.log"
+set -e
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/actcol-indexed-configure.log" 2>&1 || { tail -24 "$d/actcol-indexed-configure.log";exit 1; }
+tail -3 "$d/actcol-indexed-configure.log"
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in engine_actcol_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done > "$d/actcol-indexed.log" 2>&1 || { tail -11 "$d/actcol-indexed.log";exit 1; }
+grep -E "test result|actcol.*Passed" "$d/actcol-indexed.log" |tail -3
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in engine_world_collision_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done > "$d/shape-indexed.log" 2>&1 || { grep -E "Test #|mismatching fields|^error:" "$d/shape-indexed.log"|tail -8;exit 1; }
+tail -10 "$d/shape-indexed.log"
+set -eo pipefail
+d=out/linux-x64/Testing/HP2/plan-baseline/Artifacts
+for file in out/hp2-baseline-1f8aa95/engine_world_collision_contracts.log "$d/shape-indexed.log"; do
+grep -E '^case [0-9]+:|^[a-z_]+: [0-9]+ mismatching fields' "$file" > "$d/$(basename "$file").skeletal"
+done
+sha256sum "$d"/*.skeletal
+cmp "$d/engine_world_collision_contracts.log.skeletal" "$d/shape-indexed.log.skeletal"
+grep 'mismatching fields' "$d/shape-indexed.log.skeletal"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/indexed-configure.log" 2>&1 || { tail -24 "$d/indexed-configure.log";exit 1; }
+tail -3 "$d/indexed-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/indexed-build.log" 2>&1 || { tail -30 "$d/indexed-build.log"; exit 1; }
+tail -4 "$d/indexed-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/indexed-build.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_pickup hp1_savepoint; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/indexed-play.log"
+```
+
+On caa99be8 hp1_pickup passed in 112.67 s including setup. Restored
+runs completed at 30, 60 and 240 Hz. Each compared 14 checkpoints over
+17.5 simulated seconds including four nearby beans, one in killbean,
+three remaining, and the player moving beyond the chest. All actor,
+animation, audio and camera records matched. These are deterministic
+offline tests. The configured rates are not throughput measurements.
+Updated `Docs/ARCHITECTURE.md`, `Docs/BEHAVIOR_MATRIX.md`,
+`Docs/OPERATIONS.md` and `Build/feature-gates.json` for the observed scope.
+The generated collision span is still unusually large. The new walk
+handles it without inferring script intent or claiming that an original
+Windows runtime emits the same value.
+
+## Direct checkpoint selection
+
+Linux x86_64, X11, experimental data-hp1, managed release reference
+player caa99be8. Tests/Hp1Menu.py now checks the expected slot and
+pawn on cold load. Tests/Hp1Campaign.py exercises the standalone
+Lev_Tut3 book via `-LOAD=99` as well as F9. An invalid package version
+or class must fail even with a valid backup. The lower-case travel URL
+is checked independently. The original numbered broom slot assertions
+remain in force.
+
+The first named run was interrupted by SIGTERM during the 10600-step
+replay. A concurrent classroom diagnostic was also interrupted at
+06:14:32 UTC. The logs stopped 54 ms apart without a player crash
+header or a test verdict. Retained the partial logs and timestamps in
+out/hp1-campaign/Testing/HP2/plan-baseline/Artifacts/cold99-* and
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/wing-complete-SIGTERM.log. The standalone
+four-case check on the existing checkpoint passed. After that diagnostic
+completed, the verbose named checks passed in 97.26, 21.98 and 23.04 s
+respectively. Per-test outputs are under
+out/hp1-campaign/Testing/HP2/<name>/Artifacts. The independent source
+snapshot and full diagnostic commands are local under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/cold99-commands.txt and
+out/hp1-managed/Testing/HP2/hp1_savepoint/Artifacts/Lev_Tut3-18nkbhbq.
+This exercises saves written by the reference engine. Windows retail
+save compatibility is still unknown.
+
+```sh
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_savepoint hp1_save_roundtrip hp1_save_timing; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done | tee "$d/cold99-verbose.log" >/dev/null
+grep 'Passed\|Failed' "$d/cold99-verbose.log"
+```
+
+## Wingardium lesson and puzzle
+
+Invariant for Tests/Hp1Campaign.py and Build/CMake/HP2Targets.cmake on
+Linux x86_64, offscreen X11, data-hp1 release caa99be8. Use normal
+movement, the original save book, an F9 restore, relative mouse input
+and spell controls. No prebuilt save or script state is installed.
+The four-round sequence has 23 observations over 194 simulation seconds
+after the first process writes the checkpoint. Each round must enter
+Template, Draw and Judge with a successful grade. The spell must target
+WingardiumBlock3, lift it 100 units, carry it onto Mover12, lower the
+platform by 24 units, swing Mover23 and return control to the player.
+The shared rate comparison checks all recorded actor, animation, audio
+and camera fields on matched steps.
+
+The first exploratory trace scored 24 percent. Refining the steering
+allowed the first lesson round. A 94 percent trace still failed the
+last round. The initial block turn missed the platform. Reducing the
+turn and adjusting the approach succeeded. A diagnostic command also
+contained an invalid literal newline escape and stopped in the fixture
+parser. The corrected probe was interrupted alongside the cold-load
+test above. A subsequent instrumented shell recorded all four grades
+and the completed puzzle in Lev_Tut3-kxly2yj9. Probe commands and
+local logs are under out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/wing-probes.txt.
+
+The initial three-width hp1_wingardium passed in 349.84 s. Inspected
+the 640, 854 and 1120 by 480 lesson images, and the 640 by 480
+raised block. A separate check of those four lesson frames per width
+found a maximum mean channel difference of 0.0070 on the 0–255 scale
+against the central 4:3 gesture area. See lesson-alignment.log in the
+probe directory. The replay counter overlaps the caption at the lower
+edge. The crop excludes that strip. The new five-width variant adds
+768 and 1706 by 480 and checks the gesture region directly. Its result
+and the rate tests are recorded separately when available.
+Artifacts for this first run are in
+out/hp1-campaign/Testing/HP2/hp1_wingardium/Artifacts/Lev_Tut3-{thlcp5e1,j_zwwe22,49e2e8ox}.
+
+```sh
+set -e
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/wing-configure.log" 2>&1 || { tail -24 "$d/wing-configure.log";exit 1; }
+tail -3 "$d/wing-configure.log"
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_wingardium hp1_wingardium_timing hp1_alohomora_timing hp1_pickup; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/wing.log"
+```
+
+## Full map qualification after collision changes
+
+Experimental Linux X11 data-hp1 reference release caa99be8 on AMD
+Radeon RX 5600M (RADV NAVI10). The four unchanged smoke contracts
+below passed in 244.80, 40.82, 96.16 and 577.95 s. Both sweeps
+covered the complete 41-map set. The 120-frame desktop sweep
+presented 4920 frames, and the 240-frame timeline sweep presented
+9840. The three-map smoke and seven-map extended smoke presented
+360 and 840 frames. Each report verified the profile and no occluded,
+outdated or failed frames. These launch checks do not verify end-to-end
+level completion or measure uncapped performance. Transcript at
+out/hp1-managed/Testing/HP2/plan-baseline/Artifacts/shape-sweeps.log. Per-map JSON is under each named
+test's Artifacts/wgpu-smoke-*/ directory.
+
+```sh
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_timeline_sweep hp1_smoke hp1_extended_smoke hp1_desktop_sweep; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/shape-sweeps.log"
+python3 -B - <<'PY'
+from pathlib import Path
+import json
+base = Path('out/hp1-managed/Testing/HP2')
+for name,count,ticks in [('timeline_sweep',41,240),('smoke',3,120),('extended_smoke',7,120),('desktop_sweep',41,120)]:
+ work = base / ('hp1_'+name) / 'Artifacts'
+ reports = [json.loads(f.read_bytes()) for f in work.glob('wgpu-smoke-*/wgpu-smoke-report.json')]
+ print(name,len(reports),sum(r['data']['frame_tally']['presented'] for r in reports))
+ maps = {r['command'][1].casefold() for r in reports}
+ assert len(maps)==len(reports)==count
+ if count==41: assert maps=={p.stem.casefold() for p in Path('HarryPotter1/Unreal/Maps').iterdir() if p.suffix.casefold()=='.unr'}
+ if count==3: assert maps=={'startup','entry','lev_tut1'}
+ assert all(r['status']=='pass' and r['data']['profile']=='data-hp1' and
+            r['data']['frame_tally']=={'presented':ticks,'occluded':0,'outdated':0,'other_failure':0} for r in reports)
+PY
+```
+
+## Quidditch catch and width divergence
+
+Linux X11 data-hp1 release caa99be8 with a fixed 60 Hz input timeline
+and offline audio. The preceding hp1_wingardium_timing command passed
+in 647.11 s. The 4:3 levitation route matched all 23 observations at
+30, 60 and 240 presentations per simulated second. Updated
+Docs/OPERATIONS.md, Docs/BEHAVIOR_MATRIX.md and Build/feature-gates.json
+without promoting the profile.
+
+Tests/Hp1Menu.py uses ordinary key presses, holds and releases for
+concurrent steering and throttle. Tests/Hp1Flight.py and
+Build/CMake/HP2Targets.cmake add hp1_match_aspect and hp1_match_outcome.
+The initial probe followed the Snitch to 26 percent progress. Closer
+flight reached 100. Early Ctrl attempts failed. A temporary instrumented
+game_tick_owner.rs build logged positions and supplied key events to
+find the two approaches. That code was removed. A separately encoded
+replay matched the entire input stream. Stock controls on the unmodified
+reference player reproduced the first failed grab, pursuit dropping to
+75, a second complete pursuit, a 240–70 score at step 2352, GameWon,
+the catch animation and the scripted victory path. Both muted and
+offline sound 640 by 480 runs won over 3480 steps. Directly starting
+the match still logs 1842 BaseCam.CheckPosition null reads of
+PossibleVictim in the muted run, plus five other null reads and
+unresolved StoryBookTest references. No original PC result is inferred.
+
+The first hp1_match_aspect run failed. The 4:3 branch matched the
+route with 4355437 random draws in 3060 steps. At 1120 by 480 the
+second catch window opened on step 2228 instead of 2230. The first
+pursuit difference was already visible at 1472. At 713 steps the
+two widths reported 1229987 and 1231760 random draws. A shorter
+diagnostic initially supplied an empty steering schedule and failed
+its fixture precondition. Omitting steering entirely for these 60
+steps revealed the first consumer change at ordinal 24831, engine
+tick index 2. A Bludger_FX0 particle update precedes Bludger_FX1
+only in the wide run. One second consumed 91835 versus 91683 draws.
+Shadow location differed on step 2 and a player animation by step 15.
+
+Diagnostic commands and machine-local observations are under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/match-route-commands.txt, including the scripts
+pilot.py, verify_match.py and match_drift.py in that directory.
+Reference outputs are in Quid_HuffleA-{hd3yylm1,5zjww08t,9cc8fjme}.
+The first failing CTest transcript is
+out/hp1-managed/Testing/HP2/plan-baseline/Artifacts/match-aspect-before.log. Each replay uses a private
+test home. The time and aspect tests are independent and strict.
+
+```sh
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/matchnew-configure.log" 2>&1 || { tail -24 "$d/matchnew-configure.log";exit 1; }
+tail -3 "$d/matchnew-configure.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_match_aspect; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/match-aspect-before.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_match_outcome hp1_match_timing; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/match-outcome-43.log"
+```
+
+## Widescreen effects and the second catch
+
+Linux X11 x86_64, US data-hp1, interpreter, offline sound for the
+full matches. The caa99be8 reference passed hp1_match_outcome in
+337.16 s and hp1_match_timing in 170.85 s using the commands above.
+The seven 4:3 rates matched 3060 referee samples, 23 world, camera,
+audio and animation checkpoints, 4355437 random calls and the first
+400 outputs. The replay catches the Snitch on its second attempt and
+wins 240–70. These are deterministic input timelines. No actual
+presentation throughput or full-season result is inferred.
+
+The same build passed hp1_alohomora_timing after the comparison
+refactor (288.85 s). The final hp1_pickup invocation in wing.log ended
+with SIGTERM, status 143, before a CTest verdict. Its first replay
+had recorded 8321 draws. The second had passed its chest interaction
+before the interruption. No crash trace explained the signal.
+The separate run with signal logging passed in 112.42 s. Extending
+hp1_wingardium to five widths then failed in 512.57 s. Inspection of
+the private 640 and 1706 by 480 captures showed the same gesture
+and grade at step 5960 but the success particles were absent on the
+wide view. Maximum channel mean error reached 63.6899 against the
+unchanged threshold of 1.0. See Lev_Tut3-0vkrux98 and Lev_Tut3-q9f5td6s
+under out/hp1-campaign/Testing/HP2/hp1_wingardium/Artifacts.
+
+```sh
+set -e
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+p="$b/Testing/HP2/hp1_pickup/Artifacts"
+cp -n "$b/Testing/Temporary/LastTest.log.tmp6449a" "$d/pickup-SIGTERM.txt"
+for w in Lev_Tut3-siojwl3o Lev_Tut3-szzpq68e; do
+cp -n "$p/$w/menu.log" "$d/pickup-$w-SIGTERM.log"
+stat -c '%y %s %n' "$p/$w/menu.log"
+done |tee "$d/pickup-times.log"
+grep -hE '^History:|^WgpuDrv: frames|^hp1_game:|^The Target is |^<HP1_SCRIPT_BACKEND>' "$d"/pickup-*-SIGTERM.log|tail -8
+ls "$p/Lev_Tut3-szzpq68e/capture"|tail -4
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+trap 'date -u >> "$d/pickup-term-event.log"; exit 143' TERM
+for t in hp1_pickup; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R "^$t$"
+done | tee "$d/pickup-control.log" >/dev/null
+grep 'Passed\|Failed' "$d/pickup-control.log"
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_wingardium; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/wing-five-baseline.log"
+```
+
+A screen-edge filter restored the first second's random count while
+still changing the consumer at ordinal 58686. By 713 steps the totals
+were 1227165 versus 1229987. That experiment was discarded. A second
+probe retained full 4:3 occlusion and sprite order before submitting
+the wider scene. The resulting 21:9 match reproduced all 3060 steps.
+The integrated implementation also reproduced that result at 32:9.
+A second revision carries separate display particles across steps for
+emitters outside the gameplay view. It copies emission state, wind,
+particles and a private random cursor, and only reads the display
+list between steps. The 21:9 and 32:9 probe results still matched
+the 4:3 match and all 91835 extended samples of the one-second 21:9
+trace agreed. The 32:9 classroom control passed all 23 checkpoints.
+Its step 5960 error fell to 0.0047 with a maximum of 0.0073 over
+the four rounds. Intermediate diagnostic code is absent from the
+release target. Local commands, including rejected probes, are in
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/visibility-commands.txt.
+See preview-stage*.log, preview-class.log and classify-side.log
+there. Display-list changes affected the peripheral particles
+between the two revisions, including at steps 2, 3, 4 and 59.
+
+The changed owners are hp2-core/src/rng_private.rs,
+hp2-render/src/scene_pipeline.rs and hp2-engine/src/{core_owner,
+render_world_owner,render_scene_draw_owner,render_actor_owner,
+render_actor_dynamic_owner,render_actor_particle_provider,
+particle,particle_fx_owner,particle_fx_owner/preview,
+particle_list_owner,wind,wind_owner}.rs under crates. The index below
+includes all paths. Build/CMake/HP2Targets.cmake, Tests/Hp1Flight.py
+and Tests/Hp1Menu.py register a one-second full consumer comparison.
+The build also has an isolated data-none state and cursor test.
+The first unit configuration disabled the catalog, which prevented
+existing engine library tests from compiling (missing compiled_script
+and EngineOwner::new). The library test now retains its normal feature
+set and adds hp1-reference. The reference player itself still builds
+without the catalog.
+
+```sh
+set -e
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/visual-configure.log" 2>&1 || { tail -24 "$d/visual-configure.log";exit 1; }
+tail -3 "$d/visual-configure.log"
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in renderer_hp1_effect_state_contracts rng_seed_contracts core_extended_rng_trace_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" -V --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/visual.log"
+set -e
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/visual-catalog-configure.log" 2>&1 || { tail -24 "$d/visual-catalog-configure.log";exit 1; }
+tail -3 "$d/visual-catalog-configure.log"
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in renderer_hp1_effect_state_contracts rng_seed_contracts core_extended_rng_trace_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" -V --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/visual-catalog.log" >/dev/null
+rg 'test result:|Test #.+Passed' "$d/visual-catalog.log"
+set -e
+cp -n out/hp1-managed/hp1-reference/release/hp2_game_rust out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/shape_v5
+sha256sum out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts/shape_v5
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/effects-configure.log" 2>&1 || { tail -24 "$d/effects-configure.log";exit 1; }
+tail -3 "$d/effects-configure.log"
+set -e
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+cmake -S . -B "$b" >"$d/effects-configure.log" 2>&1 || { tail -24 "$d/effects-configure.log";exit 1; }
+tail -3 "$d/effects-configure.log"
+set -e
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+CARGO_BUILD_JOBS=4 cmake --build "$b" --target hp1_reference_player >"$d/effects-build.log" 2>&1 || { tail -30 "$d/effects-build.log"; exit 1; }
+tail -4 "$d/effects-build.log"
+sha256sum "$b/hp1-reference/release/hp2_game_rust"|tee -a "$d/effects-build.log"
+set -eo pipefail
+b=out/hp1-managed
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_wide_effects hp1_match_aspect; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/effects-match.log"
+set -eo pipefail
+b=out/hp1-campaign
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in hp1_wingardium; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/wing-five-effects.log"
+```
+
+Reference build 6834e93c1061197fdb3c813e869a3b11424836d21ffe0b1a9e82f19b5ba6efb7.
+hp1_wide_effects passed in 29.37 s. The 640, 1120 and 1706 by 480
+views each consumed the same 91835 draws in order, including their
+native callers. At 1120 the isolated emitters advanced 13 times at
+both 60 and 240 Hz. At 1706 they advanced 29 times at 60 and 30 Hz.
+No isolated update occurred at 640. See
+out/hp1-managed/Testing/HP2/hp1_wide_effects/Artifacts/effects.json.
+The reference at 60 Hz and the 240 Hz case compared 59 states and
+the 30 Hz case compared 29 states on common time boundaries.
+The added visibility traversal has yet to be profiled on hardware.
+
+The hp1_match_aspect run passed in 176.56 s on 6834e93c.
+Every one of the 3060 steps, 23 checkpoints, first 400 random outputs,
+and total of 4355437 draws matched at widths 640, 768, 854, 1120 and
+1706 by 480. Artifacts are in
+out/hp1-managed/Testing/HP2/hp1_match_aspect/Artifacts/match-outcome.json.
+This is one opponent via direct map entry. Match handoff, losses and
+other opponents remain open.
+
+On out/linux-x64, renderer_hp1_effect_state_contracts passed the one
+Core and two Engine tests in 208.78 s including the build.
+rng_seed_contracts passed 22 tests with eight preexisting ignores in
+4.38 s and core_extended_rng_trace_contracts passed four in 28.32 s.
+Logs are in out/linux-x64/Testing/HP2/plan-baseline/Artifacts/visual-catalog.log.
+These data-none results do not qualify an HP2 retail installation.
+
 ## Changed files
 
 ```text
@@ -3847,8 +4934,10 @@ Docs/OPERATIONS.md
 Tests/CargoCachePolicyTests.py
 Tests/Hp1Admission.py
 Tests/Hp1BindingReconciliation.py
+Tests/Hp1Campaign.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
+Tests/Hp1Flight.py
 Tests/Hp1Menu.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Systems.py
@@ -3879,15 +4968,19 @@ crates/hp2-core/src/localize.rs
 crates/hp2-core/src/native_runtime_init.rs
 crates/hp2-core/src/property_link.rs
 crates/hp2-core/src/property_link/hp1.rs
+crates/hp2-core/src/rng_private.rs
 crates/hp2-core/src/saved_package_admission.rs
 crates/hp2-core/src/script_profile.rs
 crates/hp2-core/src/script_profile/hp1.rs
 crates/hp2-core/tests/hp1_package_audit.rs
 crates/hp2-core/tests/snapshot_forwarding.rs
 crates/hp2-engine/Cargo.toml
+crates/hp2-engine/src/actcol.rs
+crates/hp2-engine/src/actcol/sparse.rs
 crates/hp2-engine/src/actor_audio_core.rs
 crates/hp2-engine/src/actor_audio_vm_native.rs
 crates/hp2-engine/src/actor_owner.rs
+crates/hp2-engine/src/actor_physics_owner.rs
 crates/hp2-engine/src/actor_script_vm_native.rs
 crates/hp2-engine/src/audio.rs
 crates/hp2-engine/src/audio_core_host.rs
@@ -3897,6 +4990,7 @@ crates/hp2-engine/src/audio_owner/hp1.rs
 crates/hp2-engine/src/brush_builder.rs
 crates/hp2-engine/src/camera_owner.rs
 crates/hp2-engine/src/canvas_vm_native.rs
+crates/hp2-engine/src/collision_owner.rs
 crates/hp2-engine/src/console_vm_native.rs
 crates/hp2-engine/src/core_owner.rs
 crates/hp2-engine/src/game_draw_owner.rs
@@ -3909,11 +5003,16 @@ crates/hp2-engine/src/game_travel_owner.rs
 crates/hp2-engine/src/internet_link.rs
 crates/hp2-engine/src/level_player_owner.rs
 crates/hp2-engine/src/lib.rs
+crates/hp2-engine/src/particle.rs
 crates/hp2-engine/src/particle_fx.rs
 crates/hp2-engine/src/particle_fx_owner.rs
+crates/hp2-engine/src/particle_fx_owner/preview.rs
+crates/hp2-engine/src/particle_list_owner.rs
+crates/hp2-engine/src/physic/dispatch.rs
 crates/hp2-engine/src/platform_owner.rs
 crates/hp2-engine/src/render_actor_dynamic_owner.rs
 crates/hp2-engine/src/render_actor_lod_provider.rs
+crates/hp2-engine/src/render_actor_owner.rs
 crates/hp2-engine/src/render_actor_particle_provider.rs
 crates/hp2-engine/src/render_actor_sprite_owner.rs
 crates/hp2-engine/src/render_device_owner.rs
@@ -3921,11 +5020,14 @@ crates/hp2-engine/src/render_device_owner/content_texture_tests.rs
 crates/hp2-engine/src/render_owner.rs
 crates/hp2-engine/src/render_scene_draw_owner.rs
 crates/hp2-engine/src/render_stats_owner.rs
+crates/hp2-engine/src/render_world_owner.rs
 crates/hp2-engine/src/script_console_owner.rs
 crates/hp2-engine/src/script_layout.rs
 crates/hp2-engine/src/sound_owner.rs
 crates/hp2-engine/src/texture_image_owner.rs
 crates/hp2-engine/src/url_owner.rs
+crates/hp2-engine/src/wind.rs
+crates/hp2-engine/src/wind_owner.rs
 crates/hp2-engine/tests/console_ini_retail_numeric_enum.rs
 crates/hp2-engine/tests/console_ini_retail_restart.rs
 crates/hp2-engine/tests/console_ini_transactional_runtime.rs
@@ -3939,5 +5041,6 @@ crates/hp2-platform/Cargo.toml
 crates/hp2-platform/src/crash_reporter.rs
 crates/hp2-platform/src/crash_reporter/log.rs
 crates/hp2-platform/src/window_lifecycle.rs
+crates/hp2-render/src/scene_pipeline.rs
 crates/hp2-wgpu/src/lib.rs
 ```

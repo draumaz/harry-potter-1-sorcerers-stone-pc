@@ -1,0 +1,432 @@
+"""Exercise the US HP1 campaign through normal controls and the reference player."""
+
+import json
+import math
+import re
+import struct
+import sys
+from pathlib import Path
+
+from Hp1Display import image
+from Hp1Menu import check_world_save, cold_load, run
+
+
+def checkpoints(work, ticks):
+    records = json.loads((work / "flight.json").read_bytes())["checkpoints"]
+    if [record["tick"] for record in records] != ticks:
+        raise RuntimeError(f"Incomplete campaign checkpoints in {work}")
+    return records
+
+
+def pawn_visibility(binary, root):
+    # The scene moves from the introductory camera to the player's back.
+    # Its warm floor contrasts with the dark blue robe in the center of the
+    # lower half. Verify that a valid actor actually reaches the framebuffer.
+    script = "tick 0.016666667\nidle 330\nhold Up 60\nidle 100\n"
+    steps = [285, 300, 315, 325, 340, 355, 365]
+    for width, rate in ((640, 60), (854, 120), (1120, 240)):
+        ticks = [step * rate // 60 for step in steps]
+        work, _ = run(binary, root, "Lev_Tut3", script, 375 * rate // 60, audio=True,
+                      size=(width, 480), checkpoints=ticks, render_rate=rate,
+                      capture=ticks, timeout=360)
+        for point in checkpoints(work, ticks):
+            tick = point["tick"]
+            player, = (a for a in point["actors"]["value"] if a["id"] == "Lev_Tut3.Harry1")
+            if player["state"] != "PlayerWalking":
+                raise RuntimeError(f"Unexpected scene at {tick} in {work}")
+            frame = image(work, tick)
+            if frame.size != (width, 480):
+                raise RuntimeError(f"Unexpected viewport at {tick} in {work}")
+            region = frame.crop((width // 2 - 52, 270, width // 2 + 52, 470))
+            mask = region.convert("L")
+            mask.putdata([255 if r + 5 < b < 100 and g < b else 0
+                          for r, g, b in struct.iter_unpack("BBB", region.tobytes())])
+            bounds = mask.getbbox()
+            area = mask.histogram()[255]
+            print(f"frame={tick} width={width} pixels={area} bounds={bounds}", flush=True)
+            if not bounds or bounds[3] - bounds[1] < 80 or area < 1600:
+                raise RuntimeError(f"Missing player silhouette at frame {tick} in {work}")
+
+
+def lock_drag():
+    # Relative mouse input, sampled in a 1024x768 viewport. Each segment
+    # takes an integral number of six-step intervals at 60 Hz.
+    path = [(506, 180), (423, 187), (357, 213), (315, 253), (307, 309), (330, 361),
+            (391, 385), (468, 400), (307, 589), (710, 589), (558, 400), (653, 376),
+            (698, 350), (716, 311), (710, 253), (672, 220), (607, 189), (522, 180)]
+    return lesson_stroke(path)
+
+
+def lesson_stroke(path):
+    drag = []
+    for (x, y), (u, v) in zip(path, path[1:]):
+        frames = math.ceil(math.hypot(u - x, v - y) / 23)
+        delta = (u - x) / (0.72 * frames) / 6, (y - v) / (0.72 * frames) / 6
+        drag.extend([delta] * (6 * frames))
+    return drag
+
+
+def lock_route(drag, hit=True):
+    # Move to the teacher, pass one round and let the next expire. A small
+    # change to the second mouse input should turn the cast into a miss.
+    turn = -112 if hit else -45
+    return ("tick 0.016666667\nidle 330\nhold Up 240\nidle 1247\n"
+            f"hold LeftMouse {len(drag) + 1}\nidle {4228 - len(drag)}\n"
+            f"axis MouseX -32\nidle 15\naxis MouseX {turn}\nidle 27\n"
+            "hold LeftMouse 60\n")
+
+
+def alohomora_run(binary, root, width, rate, hit):
+    drag = lock_drag()
+    script = lock_route(drag, hit) + "idle 850\n"
+    rounds = {1200: "Template", 1800: "Draw", 2160: "Draw", 2400: "Judge",
+              3600: "Template", 3960: "Draw", 4440: "Judge"}
+    states = {360: "PlayerWalking", **dict.fromkeys(rounds, "SpellLearning"),
+              6000: "PlayerWalking", 6120: "playeraiming", 6170: "playeraiming"}
+    if hit:
+        states.update({6210: "CutIdleing", 6370: "CutMovingTo", 6480: "CutIdleing"})
+    states[6840] = "PlayerWalking"
+    ticks = [step * rate // 60 for step in states]
+    work, text = run(binary, root, "Lev_Tut3", script, 6900 * rate // 60,
+                     audio=True, checkpoints=ticks, size=(width, 480),
+                     capture=[step * rate // 60 for step in (2160, 6170, 6370, 6840)],
+                     render_rate=rate, drag=drag, timeout=900)
+    grades = re.findall(r"^Playing sound spell_trace_(incorrect|correct)\s*$", text, re.M)
+    if grades != ["correct", "incorrect"]:
+        raise RuntimeError(f"Unexpected lock lesson verdicts {grades} in {work}")
+    result = {}
+    for step, point in zip(states, checkpoints(work, ticks), strict=True):
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        player = actors["Lev_Tut3.Harry1"]
+        if player["state"] != states[step]:
+            raise RuntimeError(f"Unexpected player state {player['state']} at {step} in {work}")
+        if step in rounds:
+            if (actors["Lev_Tut3.SpellLearnTrigger0"]["state"] != rounds[step]
+                    or not any(a["class"] == "HPBase.SpellBlackboard" for a in actors.values())):
+                raise RuntimeError(f"Missing lesson stage at {step} in {work}")
+        spells = [a for a in actors.values() if a["class"] in ("HPBase.spellAloho", "HPBase.spellnone")]
+        if len(spells) != int(step == 6170):
+            raise RuntimeError(f"Unexpected projectile lifetime at {step} in {work}")
+        if spells:
+            expected = "HPBase.spellAloho" if hit else "HPBase.spellnone"
+            if (spells[0]["class"] != expected or spells[0]["state"] != "Flying"
+                    or not any(spells[0]["velocity"])):
+                raise RuntimeError(f"Incorrect projectile at {step} in {work}")
+        lock = actors.get("Lev_Tut3.PadLock0")
+        if (lock is not None) != (not hit or step < 6210) or (lock and lock["class"] != "HProps.PadLock"):
+            raise RuntimeError(f"Incorrect lock lifetime at {step} in {work}")
+        panels = [actors[f"Lev_Tut3.Mover{i}"] for i in range(2)]
+        angles = [p["rotation"][1] % 65536 for p in panels]
+        if step == 6370 and angles != [16384, 49152]:
+            raise RuntimeError(f"Door did not swing open in {work}")
+        if step in (6000, 6840):
+            crossed = player["location"][0] > panels[0]["location"][0]
+            if angles != [0, 0] or crossed != (hit and step == 6840):
+                raise RuntimeError(f"Incorrect door or player position at {step} in {work}")
+        result[step] = {key: point[key] for key in ("actors", "animation", "audio", "camera")}
+    return result
+
+
+def alohomora(binary, root):
+    alohomora_run(binary, root, 640, 60, False)
+    for width in (640, 854, 1120):
+        alohomora_run(binary, root, width, 60, True)
+
+
+def alohomora_timing(binary, root):
+    compare_rates(lambda rate: alohomora_run(binary, root, 640, rate, True))
+
+
+def compare_rates(replay):
+    baseline = replay(60)
+    for rate in (30, 240):
+        sample = replay(rate)
+        if sample.keys() != baseline.keys():
+            raise RuntimeError(f"Different simulation checkpoints at {rate} Hz")
+        for step, expected in baseline.items():
+            changes = [k for k, v in expected.items() if sample[step][k] != v]
+            if changes:
+                raise RuntimeError(f"{changes} diverged at simulation step {step} and {rate} Hz")
+
+
+def mirror_route(drag):
+    return (lock_route(drag) + "idle 687\nhold Left 26\nidle 42\nhold LeftMouse 58\n"
+            "idle 184\nhold Up 151\nidle 819\n")
+
+
+# Direct HProps.Jellybean subclasses in the US package.
+BEANS = {"HProps.BlueJellyBean", "HProps.GreenJellyBean", "HProps.SpottedJellyBean",
+         "HProps.GreenPurpleCheckerBean", "HProps.RedBlackStripeBean"}
+
+
+def chest_collision(binary, root):
+    drag = lock_drag()
+    script = (mirror_route(drag) + "axis MouseX 14\naxis MouseY -12\nidle 42\n"
+              "hold LeftMouse 58\nidle 540\n")
+    ticks = [6840, 6970, 7090, 7280, 7590, 8110, 8210, 8240, 8268, 8280, 8350, 8480, 8650]
+    work, text = run(binary, root, "Lev_Tut3", script, 8700, audio=True, size=(640, 480),
+                     checkpoints=ticks, capture=(7090, 7590, 8110, 8240, 8280, 8350, 8480, 8650),
+                     render_rate=60, drag=drag, timeout=900)
+    targets = re.findall(r"^The Target is (\S+)", text, re.M)
+    if targets != ["Lev_Tut3.spellTrigger4", "Lev_Tut3.spellTrigger8", "Lev_Tut3.bronzechest0"]:
+        raise RuntimeError(f"Unexpected selection {targets} in {work}")
+    for point in checkpoints(work, ticks):
+        step = point["tick"]
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        chest = actors["Lev_Tut3.bronzechest0"]
+        book = actors["Lev_Tut3.Mover8"]
+        player = actors["Lev_Tut3.Harry1"]
+        if step in (6840, 7280, 8110):
+            opened = step == 7280
+            if (book["rotation"][1] % 65536 != (0 if opened else 49152)
+                    or player["state"] != ("CutMovingTo" if opened else "PlayerWalking")
+                    or (player["location"][1] < book["location"][1]) != (step != 6840)):
+                raise RuntimeError(f"Incorrect mirror passage at {step} in {work}")
+        if step == 8240:
+            shot, = (a for a in actors.values() if a["class"] == "HPBase.spellAloho")
+            if shot["state"] != "Flying" or shot["velocity"][2] >= 0:
+                raise RuntimeError(f"Expected a descending spell at {step} in {work}")
+        if chest["state"] != ("waitforspell" if step < 8268 else "turnover"):
+            raise RuntimeError(f"Chest state {chest['state']} at {step} in {work}")
+        if step in (8110, 8350, 8650):
+            sequence, = (a["sequence"] for a in point["animation"]["value"] if a["id"] == chest["id"])
+            if sequence != {8110: "Start", 8350: "Open", 8650: "End"}[step]:
+                raise RuntimeError(f"Chest animation {sequence} at {step} in {work}")
+            drops = [a for a in actors.values() if a["class"] in BEANS and a["state"] == "beano"
+                     and math.dist(a["location"], chest["location"]) < 300 * 1024]
+            if len(drops) != (4 if step == 8650 else 0):
+                raise RuntimeError(f"Unexpected chest drops at {step} in {work}")
+
+
+def pickup(binary, root):
+    # A real save at the end of the mirror sequence fixes the scene and RNG
+    # history for a second process. Turning while aiming selects the chest.
+    drag = lock_drag()
+    work, _ = run(binary, root, "Lev_Tut3", mirror_route(drag) + "press F5\nidle 210\n",
+                  8320, audio=True, size=(640, 480), bindings=("F5=SAVEGAME 0",),
+                  checkpoints=(8110, 8124, 8200), progress_frames=1, drag=drag,
+                  capture=(8110,), timeout=900, render_rate=60)
+    slot = check_world_save(work)
+    files = {"Save0.usa": slot.read_bytes()}
+    compare_rates(lambda rate: pickup_run(binary, root, files, rate))
+
+
+def pickup_run(binary, root, files, rate):
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 38\n"
+              "axis MouseX 100\naxis MouseX 100\naxis MouseX 100\naxis MouseX 98\n"
+              "axis MouseY -22\nidle 55\nhold LeftMouse 58\nidle 290\n"
+              "hold Up 209\nidle 166\nidle 300\n")
+    steps = [120, 122, 160, 340, 476, 520, 540, 580, 600, 630, 666, 780, 928, 1040]
+    ticks = [step * rate // 60 for step in steps]
+    captures = [step * rate // 60 for step in (232, 340, 476, 520, 540, 666, 780, 928)]
+    work, text = run(binary, root, "Lev_Tut3", script, 1050 * rate // 60, audio=True,
+                     size=(640, 480), bindings=("F9=LOADGAME 0",), slot_files=files,
+                     checkpoints=ticks, progress_frames=5, capture=captures,
+                     render_rate=rate, timeout=max(120, rate * 2))
+    if "The Target is Save0.bronzechest0" not in text or "HPSounds.magic_sfx.pickups.pickup" not in text:
+        raise RuntimeError(f"Missing pickup after restore in {work}")
+    result = {}
+    for step, point in zip(steps, checkpoints(work, ticks), strict=True):
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        if step >= 476:
+            player = actors["Save0.Harry1"]
+            chest = actors["Save0.bronzechest0"]
+            drops = [a for a in actors.values() if a["class"] in BEANS
+                     and math.dist(a["location"], chest["location"]) < 350 * 1024]
+            if len(drops) != (4 if step <= 520 else 3):
+                raise RuntimeError(f"Pickup count changed at {step} in {work}")
+            if sum(a["state"] == "killbean" for a in drops) != int(step == 520):
+                raise RuntimeError(f"Unexpected pickup state at {step} in {work}")
+            if step == 1040 and (player["state"] != "PlayerWalking"
+                                 or player["location"][1] <= chest["location"][1]):
+                raise RuntimeError(f"Player failed to move past the chest in {work}")
+        result[step] = {key: point[key] for key in ("actors", "animation", "audio", "camera")}
+    return result
+
+
+def savepoint_route(drag):
+    return (mirror_route(drag)
+            + "hold Right 63\nidle 23\naxis MouseY -24\nidle 42\nhold LeftMouse 58\n"
+              "idle 290\nhold Up 200\nidle 122\nhold Left 36\nidle 25\n"
+              "axis MouseY -11\nidle 44\nhold LeftMouse 58\nidle 285\n"
+              "hold Up 442\nidle 160\nhold Up 266\nidle 320\n")
+
+
+def write_checkpoint(binary, root):
+    # Direct map travel bypasses FESlotPage. The save book must commit the
+    # script's standalone checkpoint without taking a numbered menu slot.
+    drag = lock_drag()
+    ticks = [8110, 8380, 8750, 8900, 9140, 9470, 9600, 9930, 10100, 10250, 10400, 10550]
+    work, text = run(binary, root, "Lev_Tut3", savepoint_route(drag), 10600, audio=True,
+                     size=(640, 480), checkpoints=ticks, render_rate=60, drag=drag,
+                     progress_frames=1, capture=(8750, 9470, 9600, 10100, 10250, 10400), timeout=900)
+    if "SavePointStuff: Save to slot:99" not in text or "Saving game... filename:" not in text:
+        raise RuntimeError(f"Missing standalone checkpoint in {work}")
+    selected = re.findall(r"^The Target is (\S+)", text, re.M)
+    if selected != [f"Lev_Tut3.spellTrigger{i}" for i in (4, 8, 9, 10)]:
+        raise RuntimeError(f"Unexpected lock route {selected} in {work}")
+    for point in checkpoints(work, ticks):
+        step = point["tick"]
+        actors = {a["id"]: a for a in point["actors"]["value"]}
+        for key, removed in (("PadLock2", 8750), ("PadLock1", 9470), ("savepoint7", 10250)):
+            if (f"Lev_Tut3.{key}" in actors) != (step < removed):
+                raise RuntimeError(f"Unexpected {key} lifetime at {step} in {work}")
+        if step in (8380, 8750, 9140, 9470):
+            doors = (6, 7) if step < 9140 else (11, 14)
+            angles = [actors[f"Lev_Tut3.Mover{i}"]["rotation"][1] % 65536
+                      for i in doors]
+            expected = {8380: [0, 0], 8750: [49152, 16384],
+                        9140: [49152, 16384], 9470: [32768, 32768]}[step]
+            if angles != expected:
+                raise RuntimeError(f"Unexpected door angles {angles} at {step} in {work}")
+    slot = check_world_save(work, 99)
+    info = slot.with_name("GameSaveInfo99")
+    if (info.read_bytes() != struct.pack("<4i", 0, 0, 5, -1) + b"\x09Lev_Tut3\0"
+            or {p.name for p in slot.parent.iterdir()} != {slot.name, info.name}):
+        raise RuntimeError(f"Incorrect direct-map save directory in {work}")
+    return {p.name: p.read_bytes() for p in (slot, info)}
+
+
+def resume_checkpoint(binary, root, files, steps, limit, capture, *, actions="", rate=60,
+                      drag=(), width=640):
+    script = ("tick 0.016666667\nidle 120\npress F9\nidle 69\nhold Up 136\n"
+              + actions + f"idle {limit}\n")
+    ticks = [step * rate // 60 for step in steps]
+    work, text = run(binary, root, "Lev_Tut3", script, limit * rate // 60, audio=True,
+                     bindings=("F9=LOADGAME 99",), progress_frames=5, render_rate=rate,
+                     size=(width, 480), capture=[t * rate // 60 for t in capture],
+                     checkpoints=ticks, slot_files=files, drag=drag, timeout=900)
+    if ("Possessed PlayerPawn: Harry Save99.Harry1" not in text
+            or "SavePointStuff: Save to slot:" in text):
+        raise RuntimeError(f"Missing possession or repeated save on restore in {work}")
+    return work, text, checkpoints(work, ticks)
+
+
+def savepoint(binary, root):
+    files = write_checkpoint(binary, root)
+    cold_load(binary, root, files["Save99.usa"], position=99, pawn="Harry", actor="Harry1")
+    steps = [120, 121, 160, 240, 320, 400, 920, 1040, 1440]
+    work, _, points = resume_checkpoint(binary, root, files, steps, 1470, [121, 320, 920, 1440])
+    for point in points:
+        step = point["tick"]
+        actors = {a["id"].split(".")[-1]: a for a in point["actors"]["value"]}
+        if step == 120:
+            if not {"savepoint7", "PadLock1", "PadLock2"} <= actors.keys():
+                raise RuntimeError(f"Missing initial save book or locks in {work}")
+            continue
+        player = actors["Harry1"]
+        if (player["id"] != "Save99.Harry1"
+                or {"savepoint7", "PadLock0", "PadLock1", "PadLock2"} & actors.keys()):
+            raise RuntimeError(f"Restored removed actors at step {step} in {work}")
+        if step in (121, 160):
+            if (player["state"] != "PlayerWalking"
+                    or math.dist(player["location"], (-3423 * 1024, -9536 * 1024, 749 * 1024)) > 2 * 1024):
+                raise RuntimeError(f"Incorrect player position on restore in {work}")
+        if step in (160, 320):
+            angles = [actors[f"Mover{i}"]["rotation"][1] % 65536 for i in (15, 16)]
+            if angles != ([32768, 32768] if step == 160 else [49152, 16384]):
+                raise RuntimeError(f"Incorrect classroom door at {step} in {work}")
+        if step >= 920 and (player["state"] != "SpellLearning"
+                            or actors["SpellLearnTrigger1"]["state"] != "Template"):
+            raise RuntimeError(f"Missing lesson after restore in {work}")
+
+
+def compare_lesson_frames(work, width, reference):
+    from PIL import ImageChops, ImageStat
+
+    # Compare the equal-height central gesture and wand in all four rounds.
+    # Keep the replay counter and the edge-anchored HUD out of this crop.
+    for step in (1860, 4160, 5960, 7560):
+        frame = image(work, step)
+        if frame.size != (width, 480):
+            raise RuntimeError(f"Unexpected classroom viewport at step {step} in {work}")
+        center = width // 2
+        region = frame.crop((center - 156, 90, center + 156, 388))
+        if step == 1860:
+            stroke = sum(r > 220 and g < 195 and b < 195
+                         for r, g, b in struct.iter_unpack("BBB", region.tobytes()))
+            if stroke < 4000:
+                raise RuntimeError(f"Missing first-round gesture at {width} in {work}")
+        baseline = reference.setdefault(step, region)
+        error = max(ImageStat.Stat(ImageChops.difference(region, baseline)).mean)
+        print(f"width={width} step={step} lesson channel error={error:.4f}", flush=True)
+        if error > 1.0:
+            raise RuntimeError(f"Wingardium alignment drift at step {step} in {work}")
+
+
+def wingardium_run(binary, root, files, width, rate, reference=None):
+    # Four successive rounds followed by turning, aiming, raising the
+    # block, steering it to the pedestal and releasing the spell.
+    drag = lesson_stroke([(310, 182), (319, 196), (448, 612), (519, 183),
+                          (595, 611), (737, 185)])
+    actions = "".join(f"idle {delay}\nhold LeftMouse {len(drag) + 1}\n"
+                      for delay in (1306, 1275, 1250, 1210))
+    actions += ("idle 2810\nhold Right 34\nidle 20\naxis MouseY -18\nidle 44\n"
+                "hold LeftMouse 180\nidle 128\nhold Left 97\nhold Up 42\n"
+                "idle 23\npress LeftMouse\n")
+    lesson = {step: state for times in ((1060, 1860, 2360), (3060, 3560, 4160),
+                                        (4860, 5360, 5960), (6560, 7060, 7560))
+              for step, state in zip(times, ("Template", "Draw", "Judge"), strict=True)}
+    puzzle = {8660: "CutIdleing", 9260: "CutMovingTo", 9960: "PlayerWalking",
+              10260: "playeraiming", 10460: "wingspell", 10560: "wingspell",
+              10620: "wingspell", 10640: "PlayerWalking", 10680: "PlayerWalking",
+              10760: "CutIdleing", 11560: "PlayerWalking"}
+    steps = [*lesson, *puzzle]
+    work, text, points = resume_checkpoint(
+        binary, root, files, steps, 11640, [1860, 4160, 5960, 7560, 9260, 10260,
+                                            10460, 10620, 10760, 11560],
+        actions=actions, rate=rate, drag=drag * 4, width=width)
+    if reference is not None:
+        compare_lesson_frames(work, width, reference)
+    grades = re.findall(r"^Playing sound spell_trace_(incorrect|correct)\s*$", text, re.M)
+    targets = re.findall(r"^The Target is (\S+)", text, re.M)
+    if grades != ["correct"] * 4 or [t for t in targets if t != "None"] != ["Save99.WingardiumBlock3"]:
+        raise RuntimeError(f"Unexpected lesson grades or spell targets {grades}, {targets} in {work}")
+    result = {}
+    for step, point in zip(steps, points, strict=True):
+        actors = {actor["id"]: actor for actor in point["actors"]["value"]}
+        player = actors["Save99.Harry1"]
+        trigger = actors.get("Save99.SpellLearnTrigger1", {})
+        if (player["state"] != puzzle.get(step, "SpellLearning")
+                or trigger.get("state") != lesson.get(step)):
+            raise RuntimeError(f"Unexpected player or lesson state at step {step} in {work}")
+        block = actors["Save99.WingardiumBlock3"]["location"]
+        platform = actors["Save99.Mover12"]["location"]
+        angle = actors["Save99.Mover23"]["rotation"][1] % 65536
+        if step == 9960:
+            origin = block
+        if 10460 <= step <= 10620:
+            if abs(block[2] - origin[2] - 100 * 1024) > 1024:
+                raise RuntimeError(f"Incorrect lift height at step {step} in {work}")
+            if step == 10620 and block[1] - origin[1] < 250 * 1024:
+                raise RuntimeError(f"Block did not move toward pedestal in {work}")
+        if step <= 10640 and (platform[2] != 720 * 1024 or angle != 32768):
+            raise RuntimeError(f"Premature puzzle activation at step {step} in {work}")
+        if step == 10680 and not (696 * 1024 < platform[2] < 720 * 1024 and 32768 < angle < 53248):
+            raise RuntimeError(f"Missing puzzle transition in {work}")
+        if step >= 10760 and (platform[2] != 696 * 1024 or angle != 53248
+                              or math.dist(block[:2], platform[:2]) > 3 * 1024
+                              or abs(block[2] - platform[2] - 50 * 1024) > 1024):
+            raise RuntimeError(f"Block or door did not settle at step {step} in {work}")
+        result[step] = {key: point[key] for key in ("actors", "animation", "audio", "camera")}
+    return result
+
+
+def wingardium(binary, root):
+    files = write_checkpoint(binary, root)
+    reference = {}
+    for width in (640, 768, 854, 1120, 1706):
+        wingardium_run(binary, root, files, width, 60, reference)
+
+
+def wingardium_timing(binary, root):
+    files = write_checkpoint(binary, root)
+    compare_rates(lambda rate: wingardium_run(binary, root, files, 640, rate))
+
+
+if __name__ == "__main__":
+    checks = {"pawn_visibility": pawn_visibility, "alohomora": alohomora,
+              "alohomora_timing": alohomora_timing, "chest_collision": chest_collision,
+              "savepoint": savepoint, "pickup": pickup,
+              "wingardium": wingardium, "wingardium_timing": wingardium_timing}
+    checks[sys.argv[3]](Path(sys.argv[1]), Path(sys.argv[2]))

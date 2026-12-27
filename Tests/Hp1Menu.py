@@ -11,16 +11,34 @@ import sys
 import tempfile
 
 from InputScriptSmoke import (
-    IST_AXIS, IST_HOLD, KEY_IDS, apply_bindings, compile_replay, parse_fixture, validate_launch_safe_frames,
+    IST_AXIS, IST_HOLD, IST_PRESS, IST_RELEASE, KEY_IDS, apply_bindings, compile_replay,
+    parse_fixture, validate_launch_safe_frames,
 )
+
+
+def overlay_keys(frames, changes):
+    # Simultaneous steering and throttle use the same down/hold/up events as
+    # the fixture parser. Index by replay frame, before presentation scaling.
+    if not changes or min(changes) <= 0 or max(changes) >= len(frames) or changes[max(changes)]:
+        raise ValueError("Held keys need an idle launch and a final release")
+    previous = set()
+    for index, frame in enumerate(frames):
+        keys = changes.get(index, previous)
+        for key in sorted(previous | keys):
+            action = IST_RELEASE if key not in keys else IST_HOLD if key in previous else IST_PRESS
+            frame.append((KEY_IDS[key], action))
+        previous = keys
 
 
 def run(binary, root, level, script, ticks, audio=False, checkpoints=(), *,
         slot_files=None, timeout=240, bindings=(), progress_frames=0, live_audio=False,
-        drag=(), size=None, render_rate=None, capture=(), trace_rng=False, trace_match=False):
+        drag=(), size=None, render_rate=None, capture=(), trace_rng=False, trace_match=False,
+        held_keys=None):
     if any(t <= 0 or t >= ticks for t in checkpoints):
         raise ValueError("Fidelity checkpoints must be positive and precede the tick limit")
     tick, frames = parse_fixture(script)
+    if held_keys is not None:
+        overlay_keys(frames, held_keys)
     if drag:
         held = [frame for frame in frames if any(
             event[:2] == (KEY_IDS["LeftMouse"], IST_HOLD) for event in frame)]
@@ -58,6 +76,9 @@ def run(binary, root, level, script, ticks, audio=False, checkpoints=(), *,
         env["HP1_MATCH_TRACE"] = "1"
     if trace_rng:
         env.update(HP2_RNG_TRACE=str(work / "rng.json"), HP2_RNG_TRACE_LIMIT="400")
+        if trace_rng == "effects":
+            env.update(HP2_RNG_TRACE_LIMIT="200000", HP2_RNG_TRACE_EXTENDED="1",
+                       HP1_EFFECT_TRACE="1")
     if checkpoints:
         points = [{"id": f"tick:{n}", "position": "tick", "tick": n} for n in checkpoints]
         manifest = work / "points.json"
@@ -534,6 +555,52 @@ def spell_lesson(binary, root, size=None, render_rate=None):
     return label_size
 
 
+def indexed_thumbnail():
+    # Same 40-byte DIB header, 256-entry palette and bottom-up 128x128
+    # scanlines as the US slot thumbnails. Use four synthetic colors.
+    colors = [(0, 0, 0), (247, 14, 237), (5, 221, 243), (228, 241, 9), (13, 246, 24)]
+    palette = b"".join(bytes((b, g, r, 0)) for r, g, b in colors).ljust(1024, b"\0")
+    rows = bytes([3] * 64 + [4] * 64) * 64 + bytes([1] * 64 + [2] * 64) * 64
+    return colors[1:], (struct.pack("<2sIII", b"BM", 1078 + len(rows), 0, 1078)
+            + struct.pack("<IiiHHIIiiII", 40, 128, 128, 1, 8, 0, len(rows), 0, 0, 0, 0)
+            + palette + rows)
+
+
+def slot_palette(binary, root):
+    from Hp1Display import image
+
+    metadata = struct.pack("<4i", 17, 2, 31, 7) + b"\x09Lev_Tut1\0"
+    colors, bitmap = indexed_thumbnail()
+    for width in (1024, 1366, 1228, 1792, 2730):
+        left = (width - 1024) // 2
+        # The level-wide file uses the mixed case on the US disc. The
+        # slot page tries the checkpoint first and then the level.
+        level_only = width in (1366, 2730)
+        filename = "SGS Lev_tut1.bmp" if level_only else "SGS Lev_Tut17.bmp"
+        expected = [r"..\Save\SGS Lev_Tut17.bmp"]
+        if level_only:
+            expected.append(r"..\Save\SGS Lev_Tut1.bmp")
+        script = f"tick 0.10\nidle 320\nmouse {left + 530} 595\nidle 2\npress LeftMouse\nidle 100\n"
+        work, text = run(binary, root, "startup", script, 400, size=(width, 768),
+                         audio=True, capture=[399],
+                         slot_files={"GameSaveInfo0": metadata, filename: bitmap})
+        attempts = re.findall(r"^Trying Thumbnail File :(.*)$", text, re.M)
+        loaded = re.findall(r"^Loaded Thumbnail File :(.*)$", text, re.M)
+        if ("ChangePage Transient.FESlotPage" not in text
+                or attempts != expected or loaded != expected[-1:]):
+            raise RuntimeError(f"Unexpected thumbnail attempts {attempts} or result {loaded} in {work}")
+        frame = image(work, 399)
+        if frame.size != (width, 768):
+            raise RuntimeError(f"Incorrect slot page viewport in {work}")
+        # The first slot is centered at (227, 246) on the 4:3 page.
+        # Sample the interiors to allow for filtering at the edges.
+        for (x, y), color in zip(((170, 190), (281, 190), (170, 301), (281, 301)), colors, strict=True):
+            area = frame.crop((left + x - 30, y - 30, left + x + 30, y + 30))
+            if any(abs(value - target) > 5
+                   for limits, target in zip(area.getextrema(), color, strict=True) for value in limits):
+                raise RuntimeError(f"Incorrect indexed thumbnail at {x}, {y} in {work}")
+
+
 def slot_metadata(binary, root):
     # Synthetic sidecar using the five reflected Engine.GameSaveInfo fields.
     # No world save or user data is required. The level and save point must
@@ -554,16 +621,16 @@ def slot_metadata(binary, root):
         raise RuntimeError(f"Thumbnail lookup failed for slot zero in {work}: {attempted}")
 
 
-def check_world_save(work):
+def check_world_save(work, slot=0):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Build"))
     from package79_reference import PackageReader
 
-    package_path, = (work / "Home").rglob("Save/Save0.usa")
+    package_path, = (work / "Home").rglob(f"Save/Save{slot}.usa")
     package = PackageReader(package_path.name, package_path.read_bytes()).read()
     summary = package["summary"]
     imports = {entry["object_path"] for entry in package["imports"]}
     levels = [entry["object_path"] for entry in package["exports"] if entry["class_path"] == "Engine.Level"]
-    if ((summary["version"], summary["licensee"]) != (76, 0) or levels != ["Save0.MyLevel"]
+    if ((summary["version"], summary["licensee"]) != (76, 0) or levels != [f"Save{slot}.MyLevel"]
             or not {"HPBase", "HarryPotter"} <= imports or "HGame" in imports):
         raise RuntimeError(f"Incorrect HP1 snapshot identity in {package_path}")
     return package_path
@@ -634,7 +701,7 @@ def save_roundtrip(binary, root, render_rate=None):
     cold_load(binary, root, snapshot.read_bytes())
 
 
-def cold_load(binary, root, snapshot):
+def cold_load(binary, root, snapshot, *, position=0, pawn="BroomHarry", actor="BroomHarry0"):
     # A second process gets only the world package. Supply a valid backup
     # alongside the wrong-version probe to catch any HP2 recovery fallback.
     foreign = snapshot[:4] + struct.pack("<H", 79) + snapshot[6:]
@@ -643,17 +710,17 @@ def cold_load(binary, root, snapshot):
         raise RuntimeError("Missing Level name in snapshot")
     # The stock menu also travels by filename, bypassing the LOADGAME command.
     for version, payload, request in (
-        ("76", snapshot, "-LOAD=0"),
-        ("79", foreign, "-LOAD=0"),
-        ("76-class", wrong_class, "-LOAD=0"),
-        ("79-url", foreign, "save0.usa"),
+        ("76", snapshot, f"-LOAD={position}"),
+        ("79", foreign, f"-LOAD={position}"),
+        ("76-class", wrong_class, f"-LOAD={position}"),
+        ("79-url", foreign, f"save{position}.usa"),
     ):
         work = Path(tempfile.mkdtemp(prefix=f"cold-v{version}-", dir=os.environ["HP2_ARTIFACT_DIR"]))
         home = work / "Home"
         data = home / ".local/share"
         user = (home / "Library/Application Support/Harry Potter 1/User"
                 if sys.platform == "darwin" else data / "harry-potter-1/User")
-        slot = user / "Save/Save0.usa"
+        slot = user / f"Save/Save{position}.usa"
         slot.parent.mkdir(parents=True)
         slot.write_bytes(payload)
         if version != "76":
@@ -671,13 +738,13 @@ def cold_load(binary, root, snapshot):
         if slot.read_bytes() != payload:
             raise RuntimeError(f"Load changed the original snapshot at {slot}")
         if version == "76":
-            if (proc.returncode or "Possessed PlayerPawn: BroomHarry Save0.BroomHarry0" not in text
+            if (proc.returncode or f"Possessed PlayerPawn: {pawn} Save{position}.{actor}" not in text
                     or "<HP1_SCRIPT_BACKEND> data-hp1 reference-interpreter" not in text
                     or "WgpuDrv: frames presented=0 occluded=13 outdated=0 other_failure=0" not in text
                     or re.search(r"History:|execUndefined|no Rust binding|unrecognized core native", text, re.I)):
                 raise RuntimeError(f"Cold HP1 save load failed, see {log}")
         elif (proc.returncode <= 0 or "Expected an HP1 v76 game slot" not in text
-              or "possessed playerpawn: broomharry save0." in text.lower()):
+              or f"possessed playerpawn: {pawn.lower()} save{position}." in text.lower()):
             raise RuntimeError(f"Expected rejection of an incompatible slot in {log}")
 
 
@@ -806,6 +873,8 @@ def main() -> None:
         return save_roundtrip(binary, root)
     if sys.argv[3:] == ["--slot_metadata"]:
         return slot_metadata(binary, root)
+    if sys.argv[3:] == ["--slot_palette"]:
+        return slot_palette(binary, root)
     if sys.argv[3:] == ["--live_audio"]:
         work, text = run(binary, root, "startup", "tick 0.05\nidle 330\n", 320,
                          live_audio=True, checkpoints=[319])
