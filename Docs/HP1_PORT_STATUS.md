@@ -2151,13 +2151,13 @@ git status --short -uall
 
 ## Named HP1 tests
 
-71 of 73 data-hp1 tests have passing evidence across the recorded Linux
+72 of 73 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
 Later entries use the named logs below. Full layout still stops at an IpDrv
-binding. The expanded five-width lesson failed before the effect fix.
-All gates remain at their original acceptance levels.
+binding. The five-width lesson passed after the effect fix.
+All gates retain their original acceptance levels.
 
 | CTest name | Latest recorded outcome |
 |---|---|
@@ -2232,7 +2232,7 @@ All gates remain at their original acceptance levels.
 | `hp1_wide_effects` | Passed |
 | `hp1_wide_lesson` | Passed |
 | `hp1_widescreen_projection` | Passed |
-| `hp1_wingardium` | Three widths passed. Five-width run failed at 32:9. Post-fix 32:9 probe passed. |
+| `hp1_wingardium` | Passed at five widths |
 | `hp1_wingardium_timing` | Passed |
 
 
@@ -4917,6 +4917,32 @@ rng_seed_contracts passed 22 tests with eight preexisting ignores in
 4.38 s and core_extended_rng_trace_contracts passed four in 28.32 s.
 Logs are in out/linux-x64/Testing/HP2/plan-baseline/Artifacts/visual-catalog.log.
 These data-none results do not qualify an HP2 retail installation.
+
+## Five-width classroom confirmation
+
+Reference 6834e93c, Linux X11, data-hp1. The complete five-width
+hp1_wingardium run above passed in 530.21 s with the original grade,
+target, mover and image assertions. Maximum channel mean error over
+20 comparisons was 0.0073. At step 5960 the 32:9 frame measured
+0.0047. See out/hp1-campaign/Testing/HP2/plan-baseline/Artifacts/wing-five-effects-CTest.log
+and hp1_wingardium/Artifacts in the same test tree. The scope ends at
+return of player control after the first pedestal puzzle.
+
+The separate Linux data-none renderer checks passed. The shared
+scene pipeline ran six Lumos tests (12.64 s). The console ran three
+(0.15 s), the light manager one (79.26 s), and scene lighting one
+(2.74 s). No HP2 retail data was used.
+
+```sh
+set -eo pipefail
+b=out/linux-x64
+d="$b/Testing/HP2/plan-baseline/Artifacts"
+export CARGO_BUILD_JOBS=4 CARGO_PROFILE_TEST_DEBUG=0
+for t in render_lumos_contracts render_console_contracts renderer_light_manager_contracts scene_lighting_contracts; do
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" -V --no-tests=error --output-on-failure -R "^$t$"
+done | tee "$d/visual-render.log" >/dev/null
+rg 'test result:|Test #.+Passed' "$d/visual-render.log"
+```
 
 ## Changed files
 

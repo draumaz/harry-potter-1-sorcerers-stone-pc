@@ -15,7 +15,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Alohomora](Docs/HP1_PORT_STATUS.md#first-lock-and-timing-results) | Trace the spell, miss a target, open a lock and watch both door panels swing open. |
 | [Chest and pickup](Docs/HP1_PORT_STATUS.md#pickup-collision-cost) | Open a chest, collect a bean and keep walking. The same 14 checkpoints matched at 30, 60 and 240 Hz. |
 | [Save book](Docs/HP1_PORT_STATUS.md#standalone-save-book) | Reach the book, write a checkpoint, load it in a new process and enter the next class. |
-| [Wingardium Leviosa](Docs/HP1_PORT_STATUS.md#wingardium-lesson-and-puzzle) | Complete four rounds, lift a block onto its pedestal and open the door. All 23 checkpoints matched at 30, 60 and 240 Hz. |
+| [Wingardium Leviosa](Docs/HP1_PORT_STATUS.md#wingardium-lesson-and-puzzle) | Complete four rounds, lift a block onto its pedestal and open the door. The puzzle passed at five aspect ratios through 32:9. All 23 checkpoints matched at 30, 60 and 240 Hz. |
 | [Quidditch](Docs/HP1_PORT_STATUS.md#widescreen-effects-and-the-second-catch) | In a standalone match, miss the first catch, recover and win 240–70. The same result held at five aspect ratios at 60 Hz and seven render rates at 4:3. |
 
 The bar counts ten equally weighted milestones. Progress within an open milestone appears in the table above.
@@ -36,7 +36,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[71 of 73 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The expanded five-width Wingardium check failed at 32:9. The isolated 32:9 replay passed after the particle fix. The full layout check remains open. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[72 of 73 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. The remaining failure is the full native layout check. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 

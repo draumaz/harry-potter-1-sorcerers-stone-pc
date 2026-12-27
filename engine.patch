@@ -955,7 +955,7 @@ index 6dc9953ab313747e2fb974d236053303c5a24bbb..e47ccb9c0fe1d4bcca41312739e9f2b1
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f3521571ae9c5257cd415079868a1fe956..04c2d4cd5bccacf7c9caa8d54dd44d3a7faff173 100644
+index 8cb617f3521571ae9c5257cd415079868a1fe956..c2d3006141f648f9fc7afa9193a89fe89286ce89 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
 @@ -3399,3 +3399,31 @@ data-prototype:
@@ -973,7 +973,7 @@ index 8cb617f3521571ae9c5257cd415079868a1fe956..04c2d4cd5bccacf7c9caa8d54dd44d3a
 +| Spells and puzzles | `hp1_system_inventory` records 22 direct baseSpell subclasses. `hp1_spell_inventory` found 216 active spell triggers and five lesson triggers across 18 maps. HPPuzzle exports transPuzzle. No map directly imports HPPuzzle. | Other targets and indirect puzzle activation |
 +| Wand | `hp1_wand` observed aiming during LeftMouse and return to walking on release. `hp1_spell` observed the transient HPBase.spellnone actor in the dungeon and the timed transition to SpellLearning with SpellBlackboard in Lev2_Inc_A. `hp1_spell_projection` compared flight records for two mouse inputs at five aspect ratios. `hp1_spell_lesson` distinguished a failed stationary trace from a passing first-round drag. `hp1_lesson_target` observed two successful rounds, a timeout, restored control, Incendio flight and replacement of SpikyBush7 at five aspect ratios. | Perfect grades, other lessons and target types |
 +| Alohomora | `hp1_alohomora` verified a passed gesture, a timeout, a miss and successful lock removal with both panels swinging open before scripted travel through the doorway. The successful cast used 4:3, 16:9 and 21:9. `hp1_alohomora_timing` matched 16 actor, animation, audio and camera checkpoints over 114 simulated seconds at 30, 60 and 240 Hz. `hp1_chest_collision` verified bookcase travel, the mirror cutscene, lid animation and four drops. `hp1_pickup` verified collection of one bean and subsequent movement at 30, 60 and 240 Hz. | Other locks, collecting every drop and complete lesson grades |
-+| Wingardium | `hp1_wingardium_timing` used a fresh book save, completed four rounds and lowered a block onto its pedestal. All 23 script, animation, audio and camera samples matched at 30, 60 and 240 Hz. | Further puzzles and transitions |
++| Wingardium | `hp1_wingardium_timing` used a fresh book save, completed four rounds and lowered a block onto its pedestal. All 23 script, animation, audio and camera samples matched at 30, 60 and 240 Hz. `hp1_wingardium` verified the four gesture frames and puzzle at five aspect ratios through 32:9. | Further puzzles and transitions |
 +| Broom and input | DefUser alias 8 and live Options brake and boost bindings, `hp1_flight` compared idle against A and observed hover to Boost and back | Free flight controls and physics |
 +| Quidditch | All nine variants possessed BroomHarry. Three presented 120 frames each in `hp1_extended_smoke`. `hp1_match_outcome` matched a miss, renewed pursuit, 240–70 victory and exit flight over 51 seconds at seven rates from 30 to 240 Hz. `hp1_match_aspect` reproduced the result at five widths. | Losses, campaign handoff and other opponents |
 +| Dialog and props | Eight maps import HPDialog, one imports DProps. `hp1_cutscene` observed scripted movement and a pause in Lev3_Lumos. `hp1_tutorial` verified five dialogue clips and a return to player control. | More dialogue sequences and prop effects remain open. |
