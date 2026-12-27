@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% • 6 of 10 port milestones verified](Docs/progress.svg)
 
-**The Linux replay now earns 155 house points from New Game and returns to the grounds after the fountain.** The [24-process run](Docs/HP1_PORT_STATUS.md#the-fountain-from-new-game) follows slot 0 through the flying lesson, Incendio and all six greenhouse stars. Separate menu continuations [won the broom chase](Docs/HP1_PORT_STATUS.md#the-broom-chase) and [saved at the first forest book](Docs/HP1_PORT_STATUS.md#first-forest-book-on-the-normal-stack).
+**The Linux replay now wins the broom chase from New Game and returns to the grounds with 155 house points.** The [26-process run](Docs/HP1_PORT_STATUS.md#broom-chase-from-new-game) follows slot 0 through the flying lesson, Incendio and all six greenhouse stars. Separate menu continuations [crossed the forest and reached the Fire Seeds level](Docs/HP1_PORT_STATUS.md#second-forest-book-and-fire-seeds-travel).
 
 ### Campaign progress
 
@@ -34,6 +34,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 | [Fountain](Docs/HP1_PORT_STATUS.md#the-fountain-from-new-game) | Clear the plant maze, collect the sixth star and hit all four paddles. The next autosave holds 155 points. |
 | [Broom chase](Docs/HP1_PORT_STATUS.md#the-broom-chase) | Start the chase on the grounds, reload it from the menu and bump the opponent during pursuit. The referee records a win and the game saves in `Lev2_HogFront_3`. |
 | [Forest](Docs/HP1_PORT_STATUS.md#first-forest-book-on-the-normal-stack) | Roll the log, hit the crab twice, climb the stumps and reach the first book. The save now keeps 50 live trail actors and omits 2,677 expired ones that caused a stack overflow. |
+| [Forest bridges](Docs/HP1_PORT_STATUS.md#second-forest-book-and-fire-seeds-travel) | Fell two trees, defeat three Doxies and reach the second book. Turn the hollow log and enter `Lev2_fire1` with 155 points. |
 | [Greenhouse lighting](Docs/HP1_PORT_STATUS.md#greenhouse-doors-and-floors) | Textures and lightmaps now appear on the doors and ground at 4:3 and 21:9. |
 | [Widescreen flight](Docs/HP1_PORT_STATUS.md#widescreen-broom-trial) | Complete the timed trial at five aspect ratios from 4:3 to 32:9. Gameplay, audio and both save files matched. |
 | [Flight timing](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures) | The timed trial passed at 30, 60, 90, 120, 144, 165 and 240 Hz. All seven runs matched 21 state samples, 12 image checks and both save files. |
@@ -59,7 +60,7 @@ The bar counts ten equally weighted milestones. Progress within an open mileston
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**[93 of 96 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. The chase and forest runs from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+**[94 of 97 HP1 checks](Docs/HP1_PORT_STATUS.md#named-hp1-tests)** have passing evidence across recorded Linux builds. Full native layout still fails. The two forest runs from New Game are in progress. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 ## Assemble the source tree
 
@@ -102,11 +103,12 @@ To follow the campaign from a new game, run one of these tests in the assembled 
 | `hp1_rain` | [Entry into `Lev2_Inc_B` with three stars](Docs/HP1_PORT_STATUS.md#the-greenhouse-exit-from-new-game) |
 | `hp1_vines` | [Second book in `Lev2_Inc_B` with five stars](Docs/HP1_PORT_STATUS.md#five-stars-from-new-game) |
 | `hp1_fountain` | [Return to the grounds with 155 points](Docs/HP1_PORT_STATUS.md#the-fountain-from-new-game) |
-| `hp1_chase` | Chase victory and return, full run in progress |
+| `hp1_chase` | [Chase victory and return with 155 points](Docs/HP1_PORT_STATUS.md#broom-chase-from-new-game) |
 | `hp1_forest` | First book in `Lev2_Fire2`, full run in progress |
+| `hp1_bridges` | Entry into `Lev2_fire1`, full run in progress |
 
 ```sh
-env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_fountain$'
+env -u WAYLAND_DISPLAY ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_chase$'
 ```
 
 After the opening menu, the campaign checks use a 60 Hz offscreen replay. The [flight timing investigation](Docs/HP1_PORT_STATUS.md#presentation-between-loading-and-the-first-level-tick) found that extra frames could trigger an early save during travel. The first seven-rate check failed at 90 Hz. With the fix, all seven rates matched the same 21 gameplay checkpoints and the next save. The test measures simulation consistency. Actual frame rates depend on the hardware. A later image check failed at 120 Hz because it counted frames incorrectly. After [aligning the capture times](Docs/HP1_PORT_STATUS.md#seven-rates-with-aligned-captures), all 12 samples passed at each rate against the 60 Hz reference. See `Docs/OPERATIONS.md` in the assembled tree for display settings, GPU tests and live audio. The reference player is opt-in. HP2 retains its own data and default player.

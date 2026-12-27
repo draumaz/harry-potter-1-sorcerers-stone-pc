@@ -2181,7 +2181,7 @@ git status --short -uall
 
 ## Named HP1 tests
 
-93 of 96 data-hp1 tests have passing evidence across the recorded Linux
+94 of 97 data-hp1 tests have passing evidence across the recorded Linux
 builds. This cumulative index includes the optional live audio and refresh
 groups. The earlier machine-local index for both games is
 out/hp1-linux-x64/Testing/HP2/plan-baseline/Artifacts/test-results.tsv.
@@ -2223,8 +2223,9 @@ All gates retain their original acceptance levels.
 | `hp1_rain` | Passed from New Game through the tree and courtyard to Lev2_Inc_B with three stars and 145 points |
 | `hp1_vines` | Passed from New Game through two more books, the double switches and a fifth star above the shaft |
 | `hp1_fountain` | Passed from New Game through the sixth star, four paddles and return to the grounds with 155 points |
-| `hp1_chase` | In progress, takeoff, chase win and transfer back to the grounds |
+| `hp1_chase` | Passed from New Game through takeoff, chase win and transfer back to the grounds with 155 points |
 | `hp1_forest` | In progress, entry to Lev2_Fire2 and first book after the log, crab and stump climbs |
+| `hp1_bridges` | In progress, second forest book, rotating log and transfer to Lev2_fire1 |
 | `hp1_broom_aspect` | Passed the full flight at five widths through 32:9 after the first 21:9 audio divergence |
 | `hp1_surface_lighting` | Passed both 4:3 and 21:9 after fixing black doors and floors on high detail surfaces |
 | `hp1_broom_timing` | Passed at seven rates from 30 through 240 Hz with 21 state samples, 12 images, random trace and both save files |
@@ -7391,6 +7392,98 @@ done
 The second command in the loop is checking the uninterrupted
 approach after adding its two contact comparisons.
 
+## Broom chase from New Game
+
+The [hp1_chase command](#the-broom-chase) passed in 3087.63 s
+on Linux x86_64, US data-hp1, adf725d7 with offline audio,
+a 640 × 480 offscreen surface and the 60 Hz interpreter. All
+26 processes advanced the same slot through 315,933 steps and
+316,022 draws. The last two processes checked 17 and 18 samples,
+including the close pass, win and transfer back to Lev2_HogFront_3.
+Both saved worlds and both sidecars were byte identical to the
+separate menu continuations. Build/feature-gates.json records the
+result at the existing experimental level.
+
+* See out/hp1-forest/Testing/HP2/plan-baseline/Artifacts/return-control.log.
+* The chase entry and exit are in startup-x7ajz16p and startup-4cwbc3lk
+  in Testing/HP2/hp1_chase/Artifacts under the same build.
+* The comparison commands chasegate and chasecompare are in
+  campaign-17-probes.txt in out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts.
+
+## Classroom and courtyard results
+
+The [uninterrupted approach](#verified-classroom-contact-on-release)
+completed in hp1_challenge_save in 240.49 s on a01777fc. The
+player matched the precise step 10124 position on reload at steps
+121 and 160, passed the lesson and advanced to the next book.
+See pickup-control.log under out/hp1-bark/Testing/HP2/plan-baseline/Artifacts.
+The independent [hp1_courtyard command](#classroom-checkpoint-position)
+also passed in 420.49 s. See canter-follow-control.log under
+out/hp1-canter/Testing/HP2/plan-baseline/Artifacts. Each test
+retains its own process directories under Testing/HP2/<name>/Artifacts.
+
+## Second forest book and Fire Seeds travel
+
+Tests/Hp1Bridges.py continues the same New Game route through two
+more title menu loads. Build/CMake/HP2Targets.cmake registers
+hp1_bridges, with usage and scope in Docs/OPERATIONS.md and
+Docs/BEHAVIOR_MATRIX.md. The Linux x86_64 checks use local US
+data-hp1, 640 × 480 offscreen, 60 Hz and offline audio. The
+reference player SHA-256 starts with a01777fc.
+
+The first approach to the second tree missed its trigger, including
+the high cast in beet252. Angling the spell from the far side of the
+path felled the tree. The first straight approach stuck against
+the end of the tree and beet258 fell to a lower ledge. Three mistimed
+jumps in beet261 through 263 fell into the pit. The diagnostic
+session requested its missing standalone slot 99, so those processes
+failed. In the real route, second_book reopens slot 0, checks the
+rotation of two trunks, three Doxies, seven jumps and the disappearance
+of the second book. The earlier book must stay absent. There are
+29 samples and a strict six-cast target sequence.
+
+For the final route the button needs a lower cast than the previous
+one. Discovery saves 269 and 270 rewrote their input. On 275, 276 and
+278 the approach fell short of the far bank, leading back to the
+missing diagnostic slot. The earlier jump in beet277 reached the
+top of the rotating log. The player must clear both bushes across
+the gap and pass both plants before they recover. Taking too long
+led to repeated hits in beet284.
+
+The diagnostic beet296 reached Lev2_fire1 and wrote slot 99. It
+drew 1,751 frames against an estimate of 1,746. Similarly,
+classnext130 drew 8,458 against an estimate of 8,453 because
+the input reached travel. An alternate approach in classnext131
+missed the gate and drew 9,030 of 9,035 expected frames. The first
+trace check expected a turn at 8141, when the second actor was
+still patrolling. The test now checks patrol on arrival, the
+subsequent gesture, idle and speech. It requires all six draws in
+addition to the 8,452 steps, eight spell targets, all five bushes,
+exact log and switch angles, movement after hits, gate motion,
+the new player, no remaining save0 actors and a single advance
+of slot 0 to Lev2_fire1 with 155 points.
+
+The direct calls from startup-wuju6avc through both checkpoints
+passed with the following results. Each row's two output files
+matched the separate run in the final column byte for byte.
+
+| Process | Samples | Steps | Draws | World and metadata bytes | Compared with |
+| --- | ---: | ---: | ---: | --- | --- |
+| startup-1ybl2cix | 29 | 8,752 | 8,754 | 1,967,143 and 28 | startup-p4phd6_g |
+| startup-mdbk_o8d | 35 | 8,452 | 8,458 | 5,341,372 and 28 | startup-iex_49_g |
+
+See stumpjump.log, firgate.log and campaign-17-probes.txt under
+out/hp1-managed/Testing/HP2/hp1_campaign/Artifacts. The 30-process
+test from New Game is in progress. See bridges-control.log in
+out/hp1-canter/Testing/HP2/plan-baseline/Artifacts.
+
+```sh
+b=out/hp1-canter
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON \
+    -DHP1_REFERENCE_PLAYER="$PWD/out/hp1-cedar/hp1-reference/release/hp2_game_rust"
+env -u WAYLAND_DISPLAY ctest --test-dir "$b" --no-tests=error -V -R '^hp1_bridges$'
+```
+
 ## Changed files
 
 ```text
@@ -7407,6 +7500,7 @@ Docs/OPERATIONS.md
 Tests/CargoCachePolicyTests.py
 Tests/Hp1Admission.py
 Tests/Hp1BindingReconciliation.py
+Tests/Hp1Bridges.py
 Tests/Hp1BroomSchool.py
 Tests/Hp1Campaign.py
 Tests/Hp1Chase.py

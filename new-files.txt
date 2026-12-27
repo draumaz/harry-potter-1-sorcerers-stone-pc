@@ -1,6 +1,7 @@
 Docs/HP1_PORT_STATUS.md
 Tests/Hp1Admission.py
 Tests/Hp1BindingReconciliation.py
+Tests/Hp1Bridges.py
 Tests/Hp1BroomSchool.py
 Tests/Hp1Campaign.py
 Tests/Hp1Chase.py
