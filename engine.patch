@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..6b91042 100644
+index 7ddf7ca..d24f1bc 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,7 @@
@@ -108,7 +108,27 @@ index 7ddf7ca..6b91042 100644
  hp2_add_behavior_test(actor_iterator_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/actor_iterator_contracts/Cargo"
-@@ -3133,6 +3198,14 @@ hp2_add_behavior_test(class_metadata_contracts "${CMAKE_COMMAND}" -E env
+@@ -2153,6 +2218,19 @@ hp2_add_behavior_test(model_owner "${CMAKE_COMMAND}" -E env
+     --test-threads=1
+ )
+ set_tests_properties(model_owner PROPERTIES LABELS "integration;data-prototype")
++hp2_add_behavior_test(model_node_flag_contracts "${CMAKE_COMMAND}" -E env
++    "CARGO_HOME=${HP2_CARGO_HOME}"
++    "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/model_node_flag_contracts/Cargo"
++    "${HP2_CARGO_EXECUTABLE}" test
++    --offline
++    --config=profile.test.opt-level=1
++    "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
++    --package=hp2-engine
++    --test=model_owner
++    -- --exact hp2_model_flags_survive_persistent_archive --test-threads=1
++)
++set_tests_properties(model_node_flag_contracts PROPERTIES LABELS "fast;data-none"
++    FAIL_REGULAR_EXPRESSION "running 0 tests")
+ hp2_add_behavior_test(animation_owner "${CMAKE_COMMAND}" -E env
+     "CARGO_HOME=${HP2_CARGO_HOME}"
+     "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/animation_owner/Cargo"
+@@ -3133,6 +3211,14 @@ hp2_add_behavior_test(class_metadata_contracts "${CMAKE_COMMAND}" -E env
      --test=class_metadata_contracts
  )
  set_tests_properties(class_metadata_contracts PROPERTIES LABELS "fast;data-none")
@@ -123,7 +143,7 @@ index 7ddf7ca..6b91042 100644
  hp2_add_behavior_test(class_lifecycle_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/class_lifecycle_contracts/Cargo"
-@@ -3741,6 +3814,7 @@ hp2_add_behavior_test(package_summary_archive "${CMAKE_COMMAND}" -E env
+@@ -3741,6 +3827,7 @@ hp2_add_behavior_test(package_summary_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -131,7 +151,7 @@ index 7ddf7ca..6b91042 100644
      package_summary_archive::tests
  )
  set_tests_properties(package_summary_archive PROPERTIES LABELS "fast;data-none")
-@@ -3751,6 +3825,7 @@ hp2_add_behavior_test(class_dependency_archive "${CMAKE_COMMAND}" -E env
+@@ -3751,6 +3838,7 @@ hp2_add_behavior_test(class_dependency_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -139,7 +159,7 @@ index 7ddf7ca..6b91042 100644
      class_dependency_archive::tests
  )
  set_tests_properties(class_dependency_archive PROPERTIES LABELS "fast;data-none")
-@@ -3761,6 +3836,7 @@ hp2_add_behavior_test(core_net_archive "${CMAKE_COMMAND}" -E env
+@@ -3761,6 +3849,7 @@ hp2_add_behavior_test(core_net_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -147,7 +167,7 @@ index 7ddf7ca..6b91042 100644
      core_net_archive::tests
  )
  set_tests_properties(core_net_archive PROPERTIES LABELS "fast;data-none")
-@@ -3771,6 +3847,7 @@ hp2_add_behavior_test(linker_name_archive "${CMAKE_COMMAND}" -E env
+@@ -3771,6 +3860,7 @@ hp2_add_behavior_test(linker_name_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -155,7 +175,7 @@ index 7ddf7ca..6b91042 100644
      linker_name_archive::tests
  )
  set_tests_properties(linker_name_archive PROPERTIES LABELS "fast;data-none")
-@@ -3781,6 +3858,7 @@ hp2_add_behavior_test(linker_record_archive "${CMAKE_COMMAND}" -E env
+@@ -3781,6 +3871,7 @@ hp2_add_behavior_test(linker_record_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -163,7 +183,7 @@ index 7ddf7ca..6b91042 100644
      linker_record_archive::tests
  )
  set_tests_properties(linker_record_archive PROPERTIES LABELS "fast;data-none")
-@@ -3799,7 +3877,7 @@ if(HP2_TEST_DATA_PRESENT)
+@@ -3799,7 +3890,7 @@ if(HP2_TEST_DATA_PRESENT)
  else()
      message(STATUS "Skipping data-backed tests: no System/Default.ini under ${HP2_TEST_DATA_ROOT}")
  endif()
@@ -172,7 +192,7 @@ index 7ddf7ca..6b91042 100644
      add_custom_target(regenerate_goldens
          COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/goldens"
          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Build/package79_reference.py"
-@@ -3810,7 +3888,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/HarryPotter1/Unreal/System/Default.ini")
+@@ -3810,7 +3901,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/HarryPotter1/Unreal/System/Default.ini")
              "--data-root=${HP2_TEST_DATA_ROOT}"
              "--output=${CMAKE_BINARY_DIR}/goldens/spell-interactions.json"
          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Build/package79_reference.py"
@@ -181,7 +201,7 @@ index 7ddf7ca..6b91042 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4204,582 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4217,582 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -776,7 +796,7 @@ index 7ddf7ca..6b91042 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +5004,7 @@ if(APPLE
+@@ -4367,7 +5017,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -1571,7 +1591,7 @@ index 6dc9953..e47ccb9 100644
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f..8f517d8 100644
+index 8cb617f..d071554 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
 @@ -3399,3 +3399,72 @@ data-prototype:
@@ -1644,14 +1664,14 @@ index 8cb617f..8f517d8 100644
 +| Editor | `hp1_editor_brush` ran ten retail default builders and checked local polygon geometry | Level insertion and editor UI |
 +| Network | `hp1_internet_link` checked reflected argument chains and native address helpers. `hp1_udp_link` and Linux `hp1_tcp_link` exchanged loopback data and checked port release on actor destruction. `hp1_link_events` verified stream framing and close order. `hp1_link_resolver` checked deferred lookup and cancellation. | Live automatic callbacks, AcceptClass spawning and full IpDrv and UWeb loading |
 +| Class loading | `hp1_map_class_bind` loaded 1157 classes from 21 packages reached by map class imports | Dynamic references and complete IpDrv and UWeb binding |
-+| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
++| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` matched all 516 actor records at four checkpoints and all 1,332,988 save bytes at 30, 60, 90, 120, 144, 165 and 240 Hz. It checks roll before and after login. `model_node_flag_contracts` checks the HP2 persistent archive for every possible node flag byte. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Multiple saves | `hp1_slot_switch` loaded slots 5 and 1 in reverse order. The test checks both serialized pawns, velocity across login and possession, 516 actors per restore, continued movement and unchanged files. | User-supplied saves from the Windows version |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..63d2d86 100644
+index 924d0a4..9ac66b7 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,429 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,439 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1998,6 +2018,16 @@ index 924d0a4..63d2d86 100644
 +It loads both in reverse order in another process, compares the actor
 +states and checks all three velocity components around script login and
 +possession. Use a reference player built with the HP1 possession trace.
++
++`hp1_save_timing` writes and reloads a broom lesson save at each of
++30, 60, 90, 120, 144, 165 and 240 Hz. It compares the files byte for
++byte and checks 516 actors at steps 180, 282, 284 and 374. The game
++advances at the start of each simulation interval. The last draw of
++each interval captures the same step across all seven rates.
++`model_node_flag_contracts` verifies HP2 node flags in memory without
++game files. The separate `model_owner` check still requires the HP2
++prototype packages.
++
 +`hp1_slot_palette` creates indexed thumbnails in its private test home. These are deterministic offscreen
 +checks. They do not measure physical display refresh.
 +
@@ -2082,7 +2112,7 @@ index 924d0a4..63d2d86 100644
  
  Feature gates have four states: `experimental`, `runtime-verified`,
  `retail-verified`, `default-enabled`. Native text is `runtime-verified` with
-@@ -1280,6 +1700,66 @@ Label application to individual tests and gate metadata registration are being
+@@ -1280,6 +1710,66 @@ Label application to individual tests and gate metadata registration are being
  rolled out alongside this document; until they land in
  `Build/CMake/HP2Targets.cmake`, filter tests by name with `-R`, not by label.
  
@@ -5199,6 +5229,59 @@ index e83e06b..a7709e7 100644
  pub mod engine_owner;
  pub mod exec_output;
  pub mod collision_owner;
+diff --git a/crates/hp2-engine/src/model_owner.rs b/crates/hp2-engine/src/model_owner.rs
+index 6685878..e318361 100644
+--- a/crates/hp2-engine/src/model_owner.rs
++++ b/crates/hp2-engine/src/model_owner.rs
+@@ -202,9 +202,20 @@ unsafe fn archive_object(access: CoreAccess<'_>, object: *mut UObject, archive:
+             archive_serialize_int: integer, archive_serialize_byte: byte, archive_mismatch: mismatch },
+         bytes: bytes, scalar, object: object_reference, name: name_reference, count_bytes,
+     };
++    let transient_node_flags = if archive.is_loading() {
++        generated::NODEFLAG_IS_NEW | generated::NODEFLAG_IS_FRONT | generated::NODEFLAG_IS_BACK
++    } else if archive.mode() == ArchiveMode::Saving && archive.is_persistent() && access.is_hp1() {
++        // scene_pipeline updates these two visibility hints on each draw.
++        // Saving them would make a world depend on the host's render rate.
++        const POLY_OCCLUDED: u32 = 0x08;
++        const BOX_OCCLUDED: u32 = 0x10;
++        POLY_OCCLUDED | BOX_OCCLUDED
++    } else {
++        0
++    };
+     let structs = Hp2ModelStructArchiveServices { io: &io,
+         transient_poly_flags: generated::POLYFLAG_TRANSIENT,
+-        transient_node_flags: generated::NODEFLAG_IS_NEW | generated::NODEFLAG_IS_FRONT | generated::NODEFLAG_IS_BACK,
++        transient_node_flags,
+         decals_enabled: generated::NODECALS_ENABLED == 0,
+     };
+     let services = Hp2ModelArchiveServices { io: &io, allocator: &ARRAYS, structs: &structs,
+diff --git a/crates/hp2-engine/src/model_struct_archive.rs b/crates/hp2-engine/src/model_struct_archive.rs
+index e3a02a0..02e6780 100644
+--- a/crates/hp2-engine/src/model_struct_archive.rs
++++ b/crates/hp2-engine/src/model_struct_archive.rs
+@@ -20,6 +20,7 @@ fn checked(status: i32) -> Result<(), i32> {
+ pub struct Hp2ModelStructArchiveServices {
+     pub io: *const crate::model_archive_io::Hp2ModelArchiveIoServices,
+     pub transient_poly_flags: u32,
++    /// Node bits to omit in this archive direction. Zero preserves the byte.
+     pub transient_node_flags: u32,
+     pub decals_enabled: bool,
+ }
+@@ -134,7 +135,13 @@ pub unsafe fn serialize(
+                         checked(io.scalar(component))?;
+                     }
+                     checked(io.scalar(std::ptr::addr_of_mut!((*node).zone_mask)))?;
+-                    checked(io.scalar(std::ptr::addr_of_mut!((*node).node_flags)))?;
++                    if s.transient_node_flags != 0 && io.is_saving() {
++                        // Keep the live node and its render cache intact, even on error.
++                        let mut flags = (*node).node_flags & !(s.transient_node_flags as u8);
++                        checked(io.scalar(&mut flags))?;
++                    } else {
++                        checked(io.scalar(std::ptr::addr_of_mut!((*node).node_flags)))?;
++                    }
+                     checked(io.index(std::ptr::addr_of_mut!((*node).i_vert_pool)))?;
+                     checked(io.index(std::ptr::addr_of_mut!((*node).i_surf)))?;
+                     for child in [
 diff --git a/crates/hp2-engine/src/particle.rs b/crates/hp2-engine/src/particle.rs
 index 4df9e7f..df9111a 100644
 --- a/crates/hp2-engine/src/particle.rs
@@ -7331,6 +7414,96 @@ index f2a3938..12a6a05 100644
      assert!(value.eq_ignore_ascii_case("False"), "default changed after failed transaction preflight: {value}");
      assert_eq!(unsafe { address.cast::<u32>().read_unaligned() } & mask, 0, "live actor changed after failed preflight");
      access.set_transactions(None);
+diff --git a/crates/hp2-engine/tests/model_owner.rs b/crates/hp2-engine/tests/model_owner.rs
+index 60d8b8a..02ab890 100644
+--- a/crates/hp2-engine/tests/model_owner.rs
++++ b/crates/hp2-engine/tests/model_owner.rs
+@@ -133,11 +133,13 @@ unsafe fn array_values<T: Copy>(array: *const TArrayRaw) -> Vec<T> {
+ struct MemoryMapping<'a>(CoreAccess<'a>);
+ impl ArchiveMapping for MemoryMapping<'_> {
+     fn load_object(&self, index: i32) -> RuntimeResult<*mut UObject> {
++        if index == 0 { return Ok(ptr::null_mut()); }
+         let object = self.0.object_at(index - 1);
+         if object.is_null() { return Err(hp2_core::core_access::RuntimeError::new("Invalid fixture object index")); }
+         Ok(object)
+     }
+     fn save_object(&self, object: *mut UObject) -> RuntimeResult<i32> {
++        if object.is_null() { return Ok(0); }
+         Ok(unsafe { (*object).index + 1 })
+     }
+     fn load_name(&self, index: i32) -> RuntimeResult<i32> {
+@@ -189,6 +191,52 @@ fn rejected_counts_preserve_gc_safe_geometry(access: CoreAccess<'_>, package: *m
+     }
+ }
+ 
++#[test]
++fn hp2_model_flags_survive_persistent_archive() {
++    let root = data_root();
++    let owner = EngineOwner::new(options(&root)).expect("initialize model owner");
++    let access = owner.access();
++    assert!(!access.is_hp1());
++    let class = assert_class(access, "Engine.Model");
++    let package_name = access.intern_str("NodeFlags", FindName::Add).unwrap();
++    // SAFETY: all objects are constructed by this owner from their canonical classes.
++    let package = unsafe {
++        access.construct_object(access.native_class("Package").unwrap(), ptr::null_mut(), package_name, 4, ptr::null_mut())
++    }.unwrap();
++    let model = |name| {
++        let name = access.intern_str(name, FindName::Add).unwrap();
++        unsafe { access.construct_object(class, package, name, 4, ptr::null_mut()) }.unwrap().cast::<UModel>()
++    };
++    let source = model("Source");
++    let target = model("Target");
++    let mapping = MemoryMapping(access);
++    let flags = ArchiveFlags::new(79, 0, true);
++    // SAFETY: both canonical models and their arrays remain owned by this graph.
++    // FBspNode is a plain record. All nodes use the single initialized surface.
++    unsafe {
++        let nodes: Vec<_> = (0..=u8::MAX).map(|bits| FBspNode {
++            node_flags: bits, ..std::mem::zeroed()
++        }).collect();
++        set_values(ptr::addr_of_mut!((*source).surfs).cast(), &[std::mem::zeroed::<FBspSurf>()]);
++        set_values(ptr::addr_of_mut!((*source).nodes).cast(), &nodes);
++        let writer = ObjectArchive::saving(flags, &mapping);
++        access.serialize_object(source.cast(), &writer).expect("save HP2 geometry");
++        let bytes = writer.into_written_bytes().unwrap();
++        let reader = ObjectArchive::loading(ExportArchive::from_slice(&bytes), flags, &mapping);
++        access.serialize_object(target.cast(), &reader).expect("reload HP2 geometry");
++        let live = array_values::<FBspNode>(ptr::addr_of!((*source).nodes).cast());
++        let loaded = array_values::<FBspNode>(ptr::addr_of!((*target).nodes).cast());
++        assert_eq!(live.len(), nodes.len());
++        assert_eq!(loaded.len(), nodes.len());
++        for (i, node) in nodes.iter().enumerate() {
++            assert_eq!(live[i].node_flags, node.node_flags);
++            // Only IsNew, IsFront and IsBack are transient on HP2 load.
++            assert_eq!(loaded[i].node_flags, node.node_flags & 0x1f);
++        }
++    }
++    owner.shutdown().expect("release model owner");
++}
++
+ #[test]
+ fn canonical_model_graph_saves_populated_geometry_and_survives_gc_by_reference() {
+     let root = data_root();
+@@ -239,7 +287,9 @@ fn canonical_model_graph_saves_populated_geometry_and_survives_gc_by_reference()
+         node.i_surf = 0;
+         node.i_front = -1;
+         node.node_flags = (generated::NODEFLAG_IS_NEW | generated::NODEFLAG_IS_FRONT | generated::NODEFLAG_IS_BACK) as u8;
+-        set_values(ptr::addr_of_mut!((*model).nodes).cast(), &[node, node]);
++        let mut occluded = node;
++        occluded.node_flags |= 0x18;
++        set_values(ptr::addr_of_mut!((*model).nodes).cast(), &[occluded, node]);
+         let mut polygon: FPoly = std::mem::zeroed();
+         polygon.num_vertices = 3;
+         polygon.vertex[0] = hp2_abi::FVector { x: 11.0, y: 7.0, z: -3.0 };
+@@ -354,6 +404,7 @@ fn canonical_model_graph_saves_populated_geometry_and_survives_gc_by_reference()
+     assert_eq!(unsafe { array_values::<i32>(ptr::addr_of!(loaded_surfaces[0].nodes).cast()) }, [0, 1],
+         "PostLoad reconstructs the ordered surface-to-node adjacency");
+     let loaded_nodes = unsafe { array_values::<FBspNode>(ptr::addr_of!((*loaded).nodes).cast()) };
++    assert_eq!(loaded_nodes[0].node_flags, 0x18, "HP2 saves retain both occlusion bits");
+     assert_eq!(loaded_nodes[1].i_front, -1);
+     assert_eq!(loaded_nodes[1].node_flags, 0, "loading clears transient node flags");
+     let loaded_polygons = unsafe { array_values::<FPoly>(ptr::addr_of!((*loaded_polys.cast::<UPolys>()).element).cast()) };
 diff --git a/crates/hp2-game/Cargo.toml b/crates/hp2-game/Cargo.toml
 index 7fd5d6a..0aecfb1 100644
 --- a/crates/hp2-game/Cargo.toml

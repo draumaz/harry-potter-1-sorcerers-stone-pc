@@ -127,15 +127,15 @@ def fourth_book(binary, root, files):
              "idle 191\n")
     falls = ("idle 45\nhold Left 3\nidle 24\nhold Up 91\nidle 171\nidle 41\nhold Left 31\nidle 21\n"
              "hold Up 84\npress Ctrl\nhold Up 86\nidle 181\nidle 49\nhold Right 35\nidle 22\n"
-             "hold Up 32\npress Ctrl\nhold Up 132\nidle 43\nhold Left 4\nidle 23\n"
-             "hold LeftMouse 61\nidle 495\n")
+             "hold Up 32\npress Ctrl\nhold Up 132\nidle 43\nhold Left 4\nidle 22\n"
+             "hold LeftMouse 61\nidle 496\n")
     return_trip = ("idle 52\nhold Left 32\nidle 21\nhold Up 52\nidle 31\nhold Right 64\nidle 24\n"
                    "hold Up 67\nidle 38\nhold Left 34\nidle 24\nhold Up 38\nidle 151\nidle 46\n"
                    "hold Left 79\nidle 24\nhold Up 155\npress Ctrl\nhold Up 81\nidle 188\nidle 46\n"
                    "hold Right 44\nidle 24\nhold Up 35\npress Ctrl\nhold Up 143\nidle 172\n"
                    "idle 41\nhold Up 43\nidle 38\nhold Left 46\nidle 24\nhold Up 243\nidle 95\n"
-                   "press Ctrl\nhold Up 152\nidle 184\nidle 47\nhold Right 16\nidle 18\n"
-                   "hold LeftMouse 62\nidle 436\n")
+                   "press Ctrl\nhold Up 152\nidle 184\nidle 47\nhold Right 16\nidle 13\n"
+                   "hold LeftMouse 62\nidle 441\n")
     harvest = ("idle 48\nhold Left 56\nidle 21\nhold Up 33\nidle 35\nhold Right 38\nidle 21\n"
                "hold Up 70\nidle 41\nhold Right 45\nidle 21\nhold Up 91\nidle 157\n")
     gate = ("idle 46\nhold Right 43\nidle 24\nhold Up 87\nidle 32\nhold Right 18\nidle 25\n"

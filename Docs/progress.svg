@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" role="img" aria-labelledby="title desc">
-  <title id="title">60% of port milestones verified. Campaign runs reached 30 of 30 maps. Two runs matched at 30 of 73 saves.</title>
-  <desc id="desc">Six of ten milestones passed. New Game reached 18 maps and campaign checkpoints added twelve. The Mirror fight, final office save and credits passed from campaign saves. A full run from New Game is in progress. Intel and NVIDIA runs produced identical files at 30 of 73 saves.</desc>
+  <title id="title">60% of port milestones verified. Campaign runs reached 30 of 30 maps. Two runs matched at 32 of 73 saves.</title>
+  <desc id="desc">Six of ten milestones passed. New Game reached 18 maps and campaign checkpoints added twelve. The Mirror fight, final office save and credits passed from campaign saves. A full run from New Game is in progress. Intel and NVIDIA runs produced identical files at 32 of 73 saves.</desc>
   <rect width="1000" height="460" rx="18" fill="#151929"/>
   <g font-family="DejaVu Sans, sans-serif" fill="#f8f5eb" font-weight="bold">
     <text x="30" y="65" font-size="56" fill="#ffcf62">60%</text>
@@ -31,9 +31,9 @@
       <text x="723" y="310">12 from saves</text>
     </g>
     <!-- Matching saves -->
-    <text x="30" y="383" font-size="43">30 / 73</text>
+    <text x="30" y="383" font-size="43">32 / 73</text>
     <text x="970" y="378" text-anchor="end" font-size="28">Matching saves from New Game</text>
     <rect x="30" y="402" width="940" height="24" rx="3" fill="#444e67"/>
-    <rect x="30" y="402" width="386.301" height="24" rx="3" fill="#62d8d0"/>
+    <rect x="30" y="402" width="412.055" height="24" rx="3" fill="#62d8d0"/>
   </g>
 </svg>

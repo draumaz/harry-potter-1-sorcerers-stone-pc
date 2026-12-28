@@ -10956,6 +10956,132 @@ Testing/HP2/plan-baseline/Artifacts. Use the commands in
 checkpoint-_we6qxwl and checkpoint-42rr312s for the comparison.
 The preceding pair is checkpoint-t_x49118 and checkpoint-f7d6xbrb.
 
+## Identical broom saves across seven render rates
+
+The earlier save test compared actors at steps 180, 282, 284 and
+374. On the 0e68a061 packaged Linux player those comparisons passed
+at 30, 60 and 240 Hz. Save0.usa still differed at 240 Hz. An
+independent reader used the export table and the model's serialized
+vectors, points and 1,365 BSP nodes to locate every differing byte.
+All changes were in the two visibility bits that scene_pipeline writes
+while rendering. Other bits in those same bytes were identical.
+
+The first extension to seven rates sampled a step too late twice at
+144 Hz. It failed on actor state in 41.88 s. The scheduler advances at
+the start of an interval, so the test now uses the last draw in that
+interval and checks the inverse mapping. This preserves the original
+checkpoints. On the same unchanged binary, all 516 actors matched at
+all four steps at every rate. The new file comparison failed in
+71.31 s.
+
+| Hz | Bytes differing from the old 60 Hz save | Nodes with at least one visibility bit set |
+| ---: | ---: | ---: |
+| 30 | 0 | 651 |
+| 60 | 0 | 651 |
+| 90 | 34 | 659 |
+| 120 | 47 | 671 |
+| 144 | 70 | 666 |
+| 165 | 48 | 663 |
+| 240 | 58 | 669 |
+
+For a persistent save by the HP1 owner, model_struct_archive now
+writes a local copy of the flag byte with PolyOccluded and BoxOccluded
+cleared. The live node, load policy, transaction archives and HP2 saves
+keep their existing behavior. The test compares the actual files
+without transforming them.
+
+The private glibc 2.35 package built in 53.74 s. hp1_preview_package
+passed in 1.52 s. On the new binary, hp1_save_timing passed with
+the 269-file US disc tree in 68.39 s and with the Ubuntu 22.04
+libraries and 297-file developer tree in 71.57 s. All fourteen saves
+were identical. Each contained exactly the 1,332,988 bytes predicted by
+clearing only those two bits in the old saves. The SHA-256 values are
+
+```text
+3032d62dce376b7195ddfc0ed364944fad17512816d603d4deb38eb2b0b78752  hp1-linux-x86_64-preview-3032d62dce376b71.tar.gz
+be7a9e543e388c094b48a3cef0572bae20d8afd56c1e709b1abe8940b7c6c4db  bin/hp1
+07d090a48b8c7b493deaa981306b512e0b526d9556aa7610d65fe6ed882c1ad6  Save0.usa
+```
+
+The new Linux player loaded the old 240 Hz world, and the previous
+player loaded the new 60 Hz world. Each direction used Hp1Menu.cold_load
+in four fresh processes, including three negative cases with a valid
+backup beside the bad slot. The original saves remained intact. Windows
+save compatibility remains open.
+
+The full HP2 model_owner test failed after 34.83 s. Its package
+reload requires prototype System/Core.u and System/Engine.u, which
+are absent here. Its shutdown test passed. A separate data-none test
+initially aborted after 1.91 s when the fixture assumed a non-null
+object for an empty surface reference. The test mapping now maps
+index zero to null in both directions. model_node_flag_contracts passed
+in 1.37 s. A persistent HP2 archive preserved all 256 combinations in
+the live model and cleared exactly IsNew, IsFront and IsBack on load.
+The full prototype test remains required.
+
+The package also passed hp1_preview_launch (23.50 s),
+hp1_save_isolation (20.63 s), hp1_savepoint (110.17 s), hp1_challenge_save (220.94 s),
+hp1_slot_switch (35.29 s) and hp1_save_roundtrip (31.80 s).
+With Ubuntu 22.04 libraries, hp1_slot_switch (35.10 s),
+hp1_save_roundtrip (32.82 s) and hp1_mover_resume (70.30 s) passed.
+
+See the us-disc-167acc3a-02 and -03 logs in out/hp1-client for the
+two failures. The passing runs have suffixes us-disc-3032d62d-01 and
+jammy-be7a9e54-01 in out/hp1-client and out/hp1-compat. In
+out/hp1-workstation see the bsp-01, bsp-02, bsp-diagnosis-03 and
+upgrade-saves-01 logs. All three builds keep these logs under
+Testing/HP2/plan-baseline/Artifacts. Reconfigure the selected builds
+with the corresponding players before testing.
+
+```sh
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-client --no-tests=error -V -R '^hp1_save_timing$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-compat --no-tests=error -V -R '^hp1_save_timing$'
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^model_node_flag_contracts$'
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^model_owner$'
+```
+
+## Fourth and fifth cave books on both builds
+
+The first discrepancy on the fourth book route was a seed that landed
+at (5521, -3254, 102). By step 6,624 Harry had stopped at
+(5407, -3283, 141). Walking farther rescued the seed but missed
+the jump back. Casting four steps earlier took the third seed but
+left the first pickup late. Moving that cast forward by one step
+and casting at the high plant five steps earlier yielded all nine
+pickups on schedule. The two waits after casting increased by the
+same amounts. No movement, spell duration or expected result changed.
+
+At 60 Hz both hp1_campaign_chain runs now pass all the pickups, the
+boulder, the two door positions, the crab encounter and the jump to the
+book. Harry held 12 seeds at the fourth book and 15 at the fifth.
+The following table gives the world sizes in bytes. Each pair of
+28-byte metadata files matched as well.
+
+| Book | NVIDIA on 2ccc8c57 | Intel on fe6a1cd8 | World | Matching files from New Game |
+| --- | --- | --- | ---: | ---: |
+| Fourth | checkpoint-_e7s7twe | checkpoint-gd5xsxw_ | 5,351,074 | 62 |
+| Fifth | checkpoint-ha7dwil0 | checkpoint-_5rkfrps | 5,342,055 | 64 |
+
+The counters come from Tests/Hp1Chain.py --compare-saves during
+the longer runs. See compare-fire-seeds-01.log and compare-fifth-01.log
+in out/hp1-workstation/Testing/HP2/plan-baseline/Artifacts. See also
+hp1_campaign_chain-2ccc8c57-21.log under out/hp1-route and
+hp1_campaign_chain-fe6a1cd8-intel-12.log under out/hp1-preview.
+The inputs came from 30 Hz exploratory runs with the same 60 Hz
+simulation. The campaign tests loaded the actual third book from
+each [linked run](#first-fire-seeds-books-from-new-game).
+
+The named hp1_chain_compare passed through the fifth book in 3.49 s.
+Both runs later loaded the Quidditch map. Neither earned the next
+checkpoint. Both missed a seed on the island and saw one untargeted
+cast before the final plant and three after the boulder instead of
+three and one. The first unexpected player position came at step
+7,862. Harry crossed the crab at (11276, 407, 74) instead of
+(11273, 429, 74). The comparison failed at the spell sequence
+in startup-5ywj9nrl after 414.41 s and startup-ixk9ny2n after
+424.41 s. The runs retain all the earlier receipts.
+
 ## Changed files
 
 ```text
@@ -11111,6 +11237,8 @@ crates/hp2-engine/src/level_lifecycle_owner.rs
 crates/hp2-engine/src/level_move_owner.rs
 crates/hp2-engine/src/level_player_owner.rs
 crates/hp2-engine/src/lib.rs
+crates/hp2-engine/src/model_owner.rs
+crates/hp2-engine/src/model_struct_archive.rs
 crates/hp2-engine/src/particle.rs
 crates/hp2-engine/src/particle_fx.rs
 crates/hp2-engine/src/particle_fx_owner.rs
@@ -11150,6 +11278,7 @@ crates/hp2-engine/tests/hp1_native_inventory/calls.rs
 crates/hp2-engine/tests/hp1_native_inventory/internet_link.rs
 crates/hp2-engine/tests/hp1_native_inventory/internet_link/tcp.rs
 crates/hp2-engine/tests/hp1_native_inventory/web.rs
+crates/hp2-engine/tests/model_owner.rs
 crates/hp2-game/Cargo.toml
 crates/hp2-game/src/boot_services.rs
 crates/hp2-game/src/main.rs

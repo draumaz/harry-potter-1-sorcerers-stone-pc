@@ -694,7 +694,12 @@ def save_roundtrip(binary, root, render_rate=None):
         # Save on simulation step 181 and reload on 284. The preceding
         # snapshot and the reload are visible even at two steps per draw.
         script = "tick 0.016666667\nidle 60\nhold A 105\nidle 14\npress F5\nidle 101\npress F9\nidle 120\n"
-        ticks = [n * render_rate // 60 for n in (180, 282, 284, 374)]
+        # game_tick_owner starts each interval with a step. Sample the last
+        # draw in that interval, even if the next one straddles its boundary.
+        steps = (180, 282, 284, 374)
+        ticks = [n * render_rate // 60 for n in steps]
+        if tuple((tick * 60 + render_rate - 1) // render_rate for tick in ticks) != steps:
+            raise RuntimeError(f"Cannot sample every save checkpoint at {render_rate} Hz")
         limit = 390 * render_rate // 60
     work, text = run(binary, root, "Lev_Tut2", script, limit, audio=True, checkpoints=ticks,
                      render_rate=render_rate,
@@ -743,9 +748,8 @@ def save_roundtrip(binary, root, render_rate=None):
     if later["BroomHarry0"]["location"] == loaded["BroomHarry0"]["location"]:
         raise RuntimeError(f"No pawn movement after restore in {work}")
 
-
     if render_rate:
-        return [saved, moved, loaded, later]
+        return [saved, moved, loaded, later], snapshot.read_bytes()
     cold_load(binary, root, snapshot.read_bytes())
 
 
@@ -974,11 +978,22 @@ def main() -> None:
     if sys.argv[3:] == ["--audio_timing"]:
         return audio_timing(binary, root)
     if sys.argv[3:] == ["--save_timing"]:
-        reference = save_roundtrip(binary, root, 60)
-        for rate in (30, 240):
-            observed = save_roundtrip(binary, root, rate)
+        from Hp1Display import RATES
+
+        reference, snapshot = save_roundtrip(binary, root, 60)
+        mismatches = []
+        for rate in RATES:
+            if rate == 60:
+                continue
+            observed, saved = save_roundtrip(binary, root, rate)
             if observed != reference:
                 raise RuntimeError(f"World state diverged across save/load at {rate} Hz")
+            if saved != snapshot:
+                count = sum(a != b for a, b in zip(saved, snapshot)) + abs(len(saved) - len(snapshot))
+                mismatches.append(f"{rate} Hz ({count} differing bytes)")
+        if mismatches:
+            raise RuntimeError("Save0.usa differs from 60 Hz at " + ", ".join(mismatches))
+        print(f"Identical {len(snapshot)}-byte saves and restored worlds at {RATES} Hz")
         return
     if sys.argv[3:] == ["--wide_lesson"]:
         baseline = spell_lesson(binary, root, (1024, 768))
