@@ -104,6 +104,21 @@ def resume(binary, root, path):
 
         output = flykeys(binary, root, files)
         end = "chess"
+    elif stage == "chess":
+        from Hp1Chess import chess_book
+
+        output = chess_book(binary, root, files)
+        end = "chess_book"
+    elif stage == "chess_book":
+        from Hp1Chess import chess
+
+        output = chess(binary, root, files)
+        end = "final"
+    elif stage == "final":
+        from Hp1Final import potion_book
+
+        output = potion_book(binary, root, files)
+        end = "potion_book"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())

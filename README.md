@@ -4,23 +4,20 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ## Port progress
 
-![60% of port milestones verified. Campaign runs reached 26 of 29 maps, including one in a local trial.](Docs/progress.svg)
+![60% of port milestones verified. Campaign runs reached all 29 maps.](Docs/progress.svg)
 
-**Harry has reached Devil’s Snare in a local Linux build.** After a manual reload, the flute put all three of Fluffy’s heads to sleep and the game saved in `Lev5_Snare`. Repeating the fight from the title menu is the next blocker.
+**Wizard’s Chess is complete.** Harry reached the first save book in `Lev5_Final` on Linux. The last potion puzzle, the final encounters and the ending still need verification.
 
 | How the run started | Furthest point reached |
 | --- | --- |
 | [New Game](Docs/HP1_PORT_STATUS.md#stones-from-new-game) | **18 maps.** The longest verified run reached the fourth dungeon book and recovered from defeat across 51 launches. |
-| [Campaign checkpoints](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit) | **7 more maps.** Replays covered the troll, the second Quidditch win and both stealth maps. The last verified save is in Fluffy’s room. |
-| Local trial | **1 more map.** A title-menu run reached the save book inside Fluffy’s room. A separate manual reload reached Devil’s Snare. |
+| [Campaign checkpoints](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) | **11 more maps.** The same slot progressed through the troll, the second Quidditch match, both stealth levels and the chambers beyond Fluffy. |
 
-The lower bar counts each `Lev*.unr` map once when campaign play reaches it. Direct map launches don’t count. Flying Keys, Chess and the final map remain. A complete playthrough from New Game to the ending is still open.
+The lower bar counts each `Lev*.unr` map once when campaign play reaches it. Direct launches don’t count. The upper bar credits the campaign only after a verified playthrough from New Game through the ending.
 
 ### Latest campaign tests
 
-[Three new checks passed on Linux](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit). `hp1_weights` covered all four pressure plates. `hp1_table_collision` verified that a spell can clear the table and break the vase. `hp1_cloak_exit` followed Harry past the distracted cat, through a 25-bean card trade and into Fluffy’s room. The new checkpoint holds 49 beans, three stars, 217 house points and all four ingredients.
-
-In the title-menu replay, Fluffy’s left head woke up before the middle head fell asleep. The game stayed in the room and recorded 12,828 of 12,830 expected frames. A separate [extended smoke test](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit) timed out during a pause and passed in 99.83 seconds on an uninterrupted run.
+[The Chess replay](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) checks all four exchanges, the exit sequence and the new autosave. A fresh launch loaded that save and climbed the winding staircase. The first book preserved 49 beans, three stars, 217 points and all four ingredients.
 
 <details>
 <summary>Port milestones and test results</summary>
@@ -39,11 +36,11 @@ The upper bar counts ten equally weighted milestones. The campaign earns its mil
 ### Still open
 
 - [ ] **Native bindings** — Resolve the remaining networking and web functions. The full layout check currently stops at `IpDrv.InternetLink.Validate`.
-- [ ] **Campaign** — Verify the save-book route through Fluffy, clear Devil’s Snare and the remaining chambers, then replay from New Game through the ending.
+- [ ] **Campaign** — Complete the final chamber and verify the full route from New Game through the credits.
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
-**113 of 121 HP1 checks** have passing evidence across recorded Linux builds. That includes [110 in the test index](Docs/HP1_PORT_STATUS.md#named-hp1-tests) and [the three new checks](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit). Full native layout still fails. Seven full replays still need a verdict. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
+The [historical test index](Docs/HP1_PORT_STATUS.md#named-hp1-tests) covers earlier builds. Later checks include [table collision and the cloak exit](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit) and [Chess](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber). Some checks require private checkpoints. See the [port report](Docs/HP1_PORT_STATUS.md) for failures, hardware limits and reproduction steps.
 
 </details>
 
@@ -133,6 +130,16 @@ The upper bar counts ten equally weighted milestones. The campaign earns its mil
 | [Fourth cloak book](Docs/HP1_PORT_STATUS.md#fourth-cloak-book) | Climb the second tilted bookcase, wait for the cat to jump and cross the upper shelves. The game saved two more beans and kept all four ingredients. |
 | [Fifth cloak book](Docs/HP1_PORT_STATUS.md#fifth-cloak-book) | Follow the ghost across the balcony, visit the mirror and walk through the moving shelves. The new save and all 96 checkpoints matched a second run. |
 
+#### The final chambers
+
+| Route | What passed |
+| --- | --- |
+| [Cloak exit](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit) | Open both doors, distract the cat, trade for a card and enter Fluffy’s room. |
+| [Fluffy](Docs/HP1_PORT_STATUS.md#fluffy-and-devils-snare-entrance) | Load the save book from the title menu, put all three heads to sleep and descend through the trapdoor. |
+| [Devil’s Snare](Docs/HP1_PORT_STATUS.md#devils-snare) | Hit each head five times with Incendio and travel to Flying Keys. |
+| [Flying Keys](Docs/HP1_PORT_STATUS.md#flying-keys) | Catch the key in flight and save in Wizard’s Chess. |
+| [Wizard’s Chess](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) | Reload the book, clear all eight pieces, enter the final map and save at the top of the stairs. |
+
 ### Rendering and timing
 
 The [local 24.6 MB Linux player](Docs/HP1_PORT_STATUS.md#local-linux-player) presented 120 frames in each of the 41 maps. This experimental build still requires your own game data and Linux libraries. The [movement benchmark](Docs/HP1_PORT_STATUS.md#local-player-frame-pacing) averaged 165 FPS with a 127.6 FPS 1% low at the 165 cap on a virtual 1080p display. The 240 cap averaged 172.7 FPS on this machine.
@@ -173,7 +180,7 @@ ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 env -u WAYLAND_DISPLAY out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal" -window
 ```
 
-The long campaign tests start from New Game with a private save directory and include the earlier sections. The last seven tests use local checkpoints. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.
+The long campaign tests start from New Game with a private save directory and include the earlier sections. The checkpoint tests use local saves and require the player that created them. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.
 
 | CTest | Last checkpoint |
 | --- | --- |
@@ -208,12 +215,13 @@ The long campaign tests start from New Game with a private save directory and in
 | `hp1_troll` | Nine jumps and the chase book, full run interrupted |
 | `hp1_second_match` | Bathroom fight, second Quidditch win and first patrol in `Lev4_Sneak`, full run interrupted |
 | `hp1_sneak` | First cloak patrol and book from New Game. [Interrupted](Docs/HP1_PORT_STATUS.md#interrupted-stealth-replay) on launch 31 of 64. |
-| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Verified through the first two cloak books and from the third book through the fifth. |
+| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Includes the [Chess book](Docs/HP1_PORT_STATUS.md#chess-save-book) and first book in the final map. |
 | `hp1_bookshelf` | [Moving bookcase regression](Docs/HP1_PORT_STATUS.md#bookcase-collision) from the second cloak book |
 | `hp1_bookshelf_timing` | [The same five casts and two ledge climbs](Docs/HP1_PORT_STATUS.md#bookcase-timing) at 30, 60 and 240 Hz. Requires `HP1_TEST_HIGH_REFRESH=ON`. |
 | `hp1_library` | [Second to third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) through the library and tower door |
 | `hp1_weights` | Place four blocks and open both doors from the fifth cloak book. |
 | `hp1_table_collision` | Cast over the table, break the vase and draw the cat away. |
+| `hp1_chess` | [Clear the board and enter the final chamber](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) from a verified Chess book. |
 | `hp1_cloak_exit` | [Trade for the card and save in Fluffy’s room](Docs/HP1_PORT_STATUS.md#table-collision-and-cloak-exit). |
 
 ```sh

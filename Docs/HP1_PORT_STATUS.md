@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`, and caught the [winged key](#flying-keys) into `Lev5_Chess`. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`, and caught the [winged key](#flying-keys) into `Lev5_Chess`. The [Chess replay](#wizards-chess-and-the-final-chamber) reached the first book in `Lev5_Final`. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -9535,6 +9535,111 @@ overlapped the key on the catch bar transitioned `FlyingKeyReferee0` to
   49 beans, 3 stars, 217 points and all four ingredients, reaching
   `PlayerWalking` at `(-330, 5375, -596)` by step 4600.
 
+## Chess save book
+
+After transfer to Arch Linux x86-64, the private handoff verifier checked
+12 original receipts, three players and the US data. The new build tree
+uses the same five pinned dependency checkouts, Rust 1.101.0 and isolated
+X11 displays on a Quadro T1000. The tests below used the original
+Release interpreter 46d8fa71, 640 × 480, 60 Hz, offline audio. The
+workstation wrapper supplies the headless X server and local libraries.
+
+```sh
+b=out/hp1-workstation
+p="$PWD/out/hp1-oak/hp1-reference/release/hp2_game_rust"
+c="$PWD/out/hp1-arch/Testing/HP2/hp1_campaign_resume/Artifacts"
+cmake -S . -B "$b" -DCMAKE_BUILD_TYPE=Release -DHP1_REFERENCE_PLAYER="$p" \
+  -DHP1_TEST_DATA_ROOT="$PWD/HarryPotter1/Unreal" \
+  -DHP1_TEST_CAMPAIGN_CHECKPOINT="$c/checkpoint-fe1vfdmx/checkpoint.json"
+ctest --test-dir "$b" --no-tests=error -V -R '^hp1_package_manifest$'
+ctest --test-dir "$b" --no-tests=error -V -R '^hp1_loader_manifest$'
+~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+The manifests passed in 0.86 s and 5.35 s. Tests/Hp1Chess.py and
+Tests/Hp1Resume.py cover the staircase, the book disappearing, a new
+world and a fresh write of unchanged slot metadata. The book adds two
+progress draws including the menu load. The exploratory three-draw
+expectation was one high. The named segment passed in 43.94 s
+(`startup-a3d9bvmj`, `checkpoint-h_q8s9ag`). All 233 serialized exports
+matched the earlier staircase probe except LevelInfo0. Its only changed
+property was ComputerName. The new world matched the local probe
+(`2507c1ba781b`, 736,138 bytes). See `Testing/HP2/plan-baseline/Artifacts`
+in this tree for manifest.log, loader.log and chess-book-oak.log.
+
+## Wizard's Chess and the final chamber
+
+Linux x86-64, experimental data-hp1. In classnext268 the menu replay
+entered ChessMode but never progressed past GameActive. Harry kept
+crossing the middle of the starting square. At step 5799 he was still
+moving. HP1's player and piece scripts both test for a full stop as
+soon as the MoveTo poll returns. The shared HP2 arrival path cleared
+acceleration and retained velocity. The HP1 poll now also stops velocity
+on a successful walking MoveTo. Position remains collision-resolved.
+HP2, strafe, timeout and non-walking paths retain the previous behavior.
+The change lives in pawn_native_move_owner.rs, pawn_native_move.rs and
+pawn_sense.rs under crates/hp2-engine/src, with coverage in latent_poll_tests.rs.
+
+Tests/Hp1Chess.py checks the menu reload, board activation, four pairs
+of attackers and defenders, three highlighted squares, stopped player,
+piece removal, exit sequence and transition to Lev5_Final. Tests/Hp1Resume.py
+accepts the same-player chess_book receipt. Build/CMake/HP2Targets.cmake
+also registers hp1_chess for a comparison across two builds. It checks
+the earlier player's hash before using the slot and records the new
+player's identity in the result. The exploratory classnext271 count
+assumed three progress draws. The full travel sequence produced six,
+including the slot load and final level transition.
+
+```sh
+b=out/hp1-workstation
+a="$PWD/$b/Testing/HP2"
+p="$PWD/out/hp1-oak/hp1-reference/release/hp2_game_rust"
+CARGO_INCREMENTAL=1 cargo build --locked --offline --release --target-dir="$b/hp1-reference" \
+  --package=hp2-game --bin=hp2_game_rust --no-default-features --features=hp1-reference -j 8
+cp -n "$b/hp1-reference/release/hp2_game_rust" "$b/player-4cdb672b"
+cmake -S . -B "$b" -DHP1_REFERENCE_PLAYER="$PWD/$b/player-4cdb672b" \
+  -DHP1_TEST_CHESS_PLAYER="$p" \
+  -DHP1_TEST_CHESS_CHECKPOINT="$a/hp1_campaign_resume/Artifacts/checkpoint-h_q8s9ag/checkpoint.json"
+~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R '^hp1_chess$'
+cmake -S . -B "$b" -DHP1_TEST_CAMPAIGN_CHECKPOINT="$a/hp1_chess/Artifacts/checkpoint-e2isrjwv/checkpoint.json"
+~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+- hp1_chess passed in **71.00 s** on 4cdb672b with offline audio at
+  640 × 480, 60 Hz. East, north, northeast cleared the board after the
+  opening exchange. All eight pieces were gone at step 5720. Harry1
+  regained control in Lev5_Final at (−1908, 3634, −148). The 2,273,472-byte
+  world (`aab52ce966ce`) and 28-byte metadata (`06844e801211`) matched
+  classnext271. See startup-0m3xe3m8 and checkpoint-e2isrjwv.
+- Tests/Hp1Final.py verified a fresh menu load, both stair bends, and
+  the first book disappearing between 1280 and 1290 with the puzzle
+  still idle. hp1_campaign_resume passed in **35.24 s**. The 2,278,735-byte
+  world (`a35e6f84f5c2`) and metadata matched classnext273. The book
+  preserved 49 beans, three stars, 217 points and all four ingredients.
+  See startup-wc8fal7t and checkpoint-0typ43zj.
+- Logs under `$a/plan-baseline/Artifacts` include chess-final.log and
+  potion-book.log. The data-none pawn_native_move_fixtures test passed
+  its bit-exact HP2 movement comparison in 292.69 s including compilation.
+- native_script_state_latent_contracts timed out compiling the cold test
+  profile at 600 s. After a separate offline compile, the new timeout
+  fixture expected exactly 500 after normalizing a 97-unit vector. The
+  result was 499.99997. Using a 64-unit vector makes the comparison exact.
+  The fixture also starts with negative acceleration to require a fresh
+  steering calculation on timeout. All five tests passed in 11.38 s.
+  pawn_move_vm_native_owner_contracts passed in 3.16 s and
+  engine_physic_dispatch_contracts passed in 64.18 s. The logs are
+  latent.log, latent-build.log, latent-built.log, latent-exact.log,
+  pawn_move_vm_native_owner_contracts.log and engine_physic_dispatch_contracts.log.
+  Each used a single named CTest as below.
+
+```sh
+for t in pawn_native_move_fixtures native_script_state_latent_contracts \
+         pawn_move_vm_native_owner_contracts engine_physic_dispatch_contracts; do
+  CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3 \
+    ctest --test-dir "$b" --no-tests=error -V -R "^${t}$" || exit 1
+done
+```
+
 ## Changed files
 
 ```text
@@ -9559,9 +9664,11 @@ Tests/Hp1Campaign.py
 Tests/Hp1CampaignMatch.py
 Tests/Hp1CaveReturn.py
 Tests/Hp1Chase.py
+Tests/Hp1Chess.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Dittany.py
+Tests/Hp1Final.py
 Tests/Hp1FireCaves.py
 Tests/Hp1FireSeeds.py
 Tests/Hp1Flight.py
@@ -9666,6 +9773,7 @@ crates/hp2-engine/src/game_save_owner.rs
 crates/hp2-engine/src/game_tick_owner.rs
 crates/hp2-engine/src/game_travel_owner.rs
 crates/hp2-engine/src/internet_link.rs
+crates/hp2-engine/src/latent_poll_tests.rs
 crates/hp2-engine/src/level_lifecycle_owner.rs
 crates/hp2-engine/src/level_move_owner.rs
 crates/hp2-engine/src/level_player_owner.rs
@@ -9675,6 +9783,9 @@ crates/hp2-engine/src/particle_fx.rs
 crates/hp2-engine/src/particle_fx_owner.rs
 crates/hp2-engine/src/particle_fx_owner/preview.rs
 crates/hp2-engine/src/particle_list_owner.rs
+crates/hp2-engine/src/pawn_native_move.rs
+crates/hp2-engine/src/pawn_native_move_owner.rs
+crates/hp2-engine/src/pawn_sense.rs
 crates/hp2-engine/src/physic/dispatch.rs
 crates/hp2-engine/src/physic/walk.rs
 crates/hp2-engine/src/platform_owner.rs

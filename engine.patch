@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..8c69080 100644
+index 7ddf7ca..7858516 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca..8c69080 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,435 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,444 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -186,6 +186,8 @@ index 7ddf7ca..8c69080 100644
 +set(HP1_TEST_MIRROR_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the fifth book")
 +set(HP1_TEST_STACKS_CHECKPOINT "" CACHE FILEPATH "Local HP1 second stealth book checkpoint.json")
 +set(HP1_TEST_STACKS_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the second book")
++set(HP1_TEST_CHESS_CHECKPOINT "" CACHE FILEPATH "Local HP1 Chess book checkpoint.json")
++set(HP1_TEST_CHESS_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the Chess book")
 +set(HP1_TEST_CAMPAIGN_CHECKPOINT "" CACHE FILEPATH "Optional local HP1 campaign checkpoint.json")
 +set(HP1_REFERENCE_PLAYER "" CACHE FILEPATH "Opt-in HP1 interpreter build of hp2_game_rust")
 +option(HP1_BUILD_REFERENCE_PLAYER "Provide the separate Linux HP1 interpreter build target" OFF)
@@ -433,6 +435,13 @@ index 7ddf7ca..8c69080 100644
 +        )
 +        set_tests_properties(hp1_library PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 1800)
 +    endif()
++    if(HP1_TEST_CHESS_CHECKPOINT)
++        hp2_add_behavior_test(hp1_chess "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1Chess.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++            "${HP1_TEST_CHESS_CHECKPOINT}" ${HP1_TEST_CHESS_PLAYER}
++        )
++        set_tests_properties(hp1_chess PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 1800)
++    endif()
 +    if(HP1_TEST_CAMPAIGN_CHECKPOINT)
 +        hp2_add_behavior_test(hp1_campaign_resume "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Resume.py" "${HP1_REFERENCE_PLAYER}"
@@ -613,7 +622,7 @@ index 7ddf7ca..8c69080 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4848,7 @@ if(APPLE
+@@ -4367,7 +4857,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -1310,10 +1319,10 @@ index 8cb617f..cc1d1ce 100644
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..43363b5 100644
+index 924d0a4..b8bdeb9 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,319 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,324 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1481,7 +1490,12 @@ index 924d0a4..43363b5 100644
 +it climbs the tower and verifies the new Lev4_Sneak2 slot. After tower
 +it follows the patrol to the first book in Lev4_Sneak2 and saves the
 +return_book checkpoint. After return_book it follows the ghost, crosses
-+the balcony and verifies the mirror checkpoint at the next book. Each result
++the balcony and verifies the mirror checkpoint at the next book.
++The remaining stages follow the same slot through mirror → fluffy →
++fluffy_book → snare → flykeys → chess → chess_book → final → potion_book.
++Set HP1_TEST_CHESS_CHECKPOINT to the chess_book receipt for hp1_chess.
++When comparing builds, set HP1_TEST_CHESS_PLAYER to the executable
++that wrote that receipt. HP1_REFERENCE_PLAYER plays the segment. Each result
 +covers one segment. Use checkpoints produced locally by a trusted run.
 +Never publish these files.
 +Clear HP1_TEST_CAMPAIGN_CHECKPOINT to remove this optional test.
@@ -4168,6 +4182,57 @@ index 18af7da..992d78a 100644
                      let mut error = empty_string();
                      let mut temp = empty_string();
                      let mut path = hp2_core::native_path::path_to_units(&self.slot_file(&format!("Save{slot}.usa"))?)?;
+diff --git a/crates/hp2-engine/src/latent_poll_tests.rs b/crates/hp2-engine/src/latent_poll_tests.rs
+index d2a28db..b1c598f 100644
+--- a/crates/hp2-engine/src/latent_poll_tests.rs
++++ b/crates/hp2-engine/src/latent_poll_tests.rs
+@@ -122,3 +122,46 @@ fn script_state_destination_and_turn_polls_complete_and_clear_acceleration() {
+         (*a.cast::<UObject>()).state_frame = ptr::null_mut();
+     }
+ }
++
++#[test]
++fn only_hp1_walking_move_to_stops_on_arrival_before_script_resumes() {
++    let owner = owner("walk-arrival");
++    let move_to = generated::AI_PollMoveTo;
++    let strafe = generated::AI_PollStrafeTo;
++    // Cross the destination within a single step, or fall short on timeout.
++    for (hp1, action, physics, target, timer, expected_speed) in [
++        (true, move_to, 1, 2.5, 1.0, 0.0),
++        (false, move_to, 1, 2.5, 1.0, 180.0),
++        (true, strafe, 1, 2.5, 1.0, 180.0),
++        (true, move_to, 4, 2.5, 1.0, 180.0),
++        (true, move_to, 1, 67.0, -0.1, 180.0),
++    ] {
++        // SAFETY: Zeroed ABI fixtures have no world references. The destination
++        // poll only needs a live state frame and the vector rotation service.
++        unsafe {
++            let mut pawn: APawn = std::mem::zeroed();
++            let mut frame: FStateFrame = std::mem::zeroed();
++            frame.latent_action = action;
++            (*(&raw mut pawn).cast::<UObject>()).state_frame = (&raw mut frame).cast();
++            pawn.base.physics = physics;
++            pawn.set_b_can_strafe(true);
++            pawn.base.location.x = 3.0;
++            pawn.base.velocity.x = 180.0;
++            pawn.base.acceleration.x = -500.0;
++            pawn.accel_rate = 500.0;
++            pawn.destination.x = target;
++            pawn.focus = pawn.destination;
++            pawn.move_timer = timer;
++            crate::actor_tick_owner::with_sense_services(owner.access(), |sense| {
++                crate::pawn_native_move::poll_destination_for_profile(sense, &raw mut pawn, hp1)
++                    .unwrap();
++                Ok(())
++            })
++            .unwrap();
++            assert_eq!(frame.latent_action, 0);
++            assert_eq!(pawn.base.location.x, 3.0);
++            assert_eq!(pawn.base.velocity.x, expected_speed);
++            assert_eq!(pawn.base.acceleration.x, if timer < 0.0 { 500.0 } else { 0.0 });
++        }
++    }
++}
 diff --git a/crates/hp2-engine/src/level_lifecycle_owner.rs b/crates/hp2-engine/src/level_lifecycle_owner.rs
 index bf53a90..d2ce16a 100644
 --- a/crates/hp2-engine/src/level_lifecycle_owner.rs
@@ -4664,6 +4729,87 @@ index e679994..0033785 100644
      state.particles.update_box(&mut bounds);
      // SAFETY: the owner map admits only compiler-sized canonical particle lists.
      unsafe { ptr::addr_of_mut!((*list.cast::<UParticleList>()).world_box).write_unaligned(bounds); }
+diff --git a/crates/hp2-engine/src/pawn_native_move.rs b/crates/hp2-engine/src/pawn_native_move.rs
+index d4fb37d..fd72fff 100644
+--- a/crates/hp2-engine/src/pawn_native_move.rs
++++ b/crates/hp2-engine/src/pawn_native_move.rs
+@@ -645,10 +645,24 @@ pub unsafe fn move_to_with(
+ pub unsafe fn poll_destination_with(
+     sense: &pawn_sense::Hp2PawnSenseServices,
+     pawn: *mut APawn,
++) -> PawnResult<()> {
++    unsafe { poll_destination_for_profile(sense, pawn, false) }
++}
++
++/// # Safety
++/// The pawn and its latent state frame must be live throughout the poll.
++pub(crate) unsafe fn poll_destination_for_profile(
++    sense: &pawn_sense::Hp2PawnSenseServices,
++    pawn: *mut APawn,
++    hp1: bool,
+ ) -> PawnResult<()> {
+     unsafe {
++        let stop = hp1 && {
++            let frame = (*pawn.cast::<UObject>()).state_frame.cast::<FStateFrame>();
++            (*frame).latent_action == hp2_abi::engine::generated::AI_PollMoveTo
++        };
+         rotate_focus(sense, pawn)?;
+-        if move_destination(sense, pawn)? != 0 {
++        if pawn_sense::steer_toward(sense, pawn, &raw const (*pawn).destination, stop)? != 0 {
+             set_latent(pawn, 0)?;
+         }
+     }
+diff --git a/crates/hp2-engine/src/pawn_native_move_owner.rs b/crates/hp2-engine/src/pawn_native_move_owner.rs
+index 145d938..fb09ee6 100644
+--- a/crates/hp2-engine/src/pawn_native_move_owner.rs
++++ b/crates/hp2-engine/src/pawn_native_move_owner.rs
+@@ -102,7 +102,9 @@ pub unsafe fn move_to(access: CoreAccess<'_>, pawn: *mut APawn, dest: FVector, s
+ /// # Safety
+ /// Pawn/world/state-frame remain live.
+ pub unsafe fn poll_destination(access: CoreAccess<'_>, pawn: *mut APawn) -> RuntimeResult<()> {
+-    with_move_services(access, |sense| unsafe { pawn_native_move::poll_destination_with(sense, pawn) })
++    with_move_services(access, |sense| unsafe {
++        pawn_native_move::poll_destination_for_profile(sense, pawn, access.is_hp1())
++    })
+ }
+ /// # Safety
+ /// Pawn/goal/world/state-frame remain live.
+diff --git a/crates/hp2-engine/src/pawn_sense.rs b/crates/hp2-engine/src/pawn_sense.rs
+index 7bf6983..388744e 100644
+--- a/crates/hp2-engine/src/pawn_sense.rs
++++ b/crates/hp2-engine/src/pawn_sense.rs
+@@ -545,6 +545,17 @@ pub unsafe fn move_toward(
+     svc: &Hp2PawnSenseServices,
+     pawn: *mut APawn,
+     dest: *const FVector,
++) -> PawnResult<i32> {
++    unsafe { steer_toward(svc, pawn, dest, false) }
++}
++
++/// # Safety
++/// Same live pawn, zone, target and destination requirements as `move_toward`.
++pub(crate) unsafe fn steer_toward(
++    svc: &Hp2PawnSenseServices,
++    pawn: *mut APawn,
++    dest: *const FVector,
++    stop_walking_on_arrival: bool,
+ ) -> PawnResult<i32> {
+     unsafe {
+         let mut direction = vec::sub(*dest, (*pawn).base.location);
+@@ -612,7 +623,12 @@ pub unsafe fn move_toward(
+                     z: 0.0,
+                 };
+             }
+-            // May want to try a MoveActor here at some point.
++            // HP1 walking scripts inspect Velocity immediately after MoveTo
++            // returns. Keep the actual collision-resolved position and stop
++            // only on arrival, never on a timeout or an airborne move.
++            if stop_walking_on_arrival && (*pawn).base.physics == PHYS_WALKING {
++                (*pawn).base.velocity = vec::zero();
++            }
+             face_rotation_if_walking(pawn);
+             return Ok(1);
+         } else if b_glider {
 diff --git a/crates/hp2-engine/src/physic/dispatch.rs b/crates/hp2-engine/src/physic/dispatch.rs
 index f8fdead..0889c4c 100644
 --- a/crates/hp2-engine/src/physic/dispatch.rs
