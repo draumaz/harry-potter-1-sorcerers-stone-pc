@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..f552b4c 100644
+index 7ddf7ca..ffb2715 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,7 @@
@@ -201,7 +201,7 @@ index 7ddf7ca..f552b4c 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4217,607 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4217,652 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -227,9 +227,12 @@ index 7ddf7ca..f552b4c 100644
 +set(HP1_TEST_CHAIN_CHECKPOINT "" CACHE FILEPATH "Optional receipt from hp1_campaign_chain in this build")
 +set(HP1_TEST_PEER_CHAIN "" CACHE FILEPATH "Same-stage receipt in a second build for save comparison")
 +set(HP1_TEST_PEER_PLAYER "" CACHE FILEPATH "Executable used to produce HP1_TEST_PEER_CHAIN")
-+set(HP1_TEST_PREVIOUS_PLAYER "" CACHE FILEPATH "Optional HP1 build for a same-adapter rendering comparison")
++set(HP1_TEST_PREVIOUS_PLAYER "" CACHE FILEPATH "Optional previous HP1 build for render or save comparisons")
++set(HP1_TEST_UPGRADE_CHAIN "" CACHE FILEPATH "Office receipt from HP1_TEST_PREVIOUS_PLAYER on this installation")
 +set(HP1_TEST_BROOM_CHAIN "" CACHE FILEPATH "Optional broom_school receipt for linked flight comparisons")
 +set(HP1_TEST_MATCH_CHAIN "" CACHE FILEPATH "Optional cave_return receipt for linked match comparisons")
++set(HP1_TEST_IMPORT_DIR "" CACHE PATH "Optional directory containing a trusted HP1 save pair")
++set(HP1_TEST_IMPORT_SLOT "0" CACHE STRING "HP1 source menu slot number (0 through 5)")
 +set(HP1_TEST_ENDING_CHECKPOINT "" CACHE FILEPATH "Optional mirror_book receipt for the uninterrupted ending")
 +set(HP1_TEST_CAMPAIGN_CHECKPOINT "" CACHE FILEPATH "Optional local HP1 campaign checkpoint.json")
 +set(HP1_REFERENCE_PLAYER "" CACHE FILEPATH "Opt-in HP1 interpreter build of hp2_game_rust")
@@ -256,7 +259,7 @@ index 7ddf7ca..f552b4c 100644
 +        COMMENT "Building the experimental HP1 reference interpreter"
 +        VERBATIM
 +    )
-+    set(HP1_PREVIEW_SYSROOT "" CACHE PATH "Optional Linux x86-64 multiarch SDK for the preview")
++    set(HP1_PREVIEW_SYSROOT "" CACHE PATH "Optional Linux x86-64 multiarch SDK for HP1 packages")
 +    set(_hp1_preview_args)
 +    if(HP1_PREVIEW_SYSROOT)
 +        list(APPEND _hp1_preview_args "--sysroot=${HP1_PREVIEW_SYSROOT}")
@@ -264,42 +267,80 @@ index 7ddf7ca..f552b4c 100644
 +    if(HP1_PREVIEW_MAX_GLIBC)
 +        list(APPEND _hp1_preview_args "--max-glibc=${HP1_PREVIEW_MAX_GLIBC}")
 +    endif()
-+    add_custom_target(hp1_linux_preview
-+        COMMAND "${CMAKE_COMMAND}" -E env "CARGO_HOME=${HP2_CARGO_HOME}"
-+            "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/Build/package_hp1.py"
-+            "--cargo=${HP2_CARGO_EXECUTABLE}" "--target-dir=${CMAKE_BINARY_DIR}/preview-cargo"
-+            "--output=${CMAKE_BINARY_DIR}/hp1-preview" ${_hp1_preview_args}
-+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM USES_TERMINAL
-+    )
++    # Both standalone packages use the same Cargo inputs. Only their
++    # launchers, player instructions, archive names and checksums differ.
++    function(hp1_linux_package kind)
++        add_custom_target(hp1_linux_${kind}
++            COMMAND "${CMAKE_COMMAND}" -E env "CARGO_HOME=${HP2_CARGO_HOME}"
++                "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/Build/package_hp1.py"
++                "--cargo=${HP2_CARGO_EXECUTABLE}" "--target-dir=${CMAKE_BINARY_DIR}/preview-cargo"
++                "--output=${CMAKE_BINARY_DIR}/hp1-${kind}" ${_hp1_preview_args} ${ARGN}
++            WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM USES_TERMINAL
++        )
++    endfunction()
++    hp1_linux_package(preview)
++    hp1_linux_package(release --release)
 +    if(NOT EXISTS "${HP1_REFERENCE_PLAYER}")
 +        message(STATUS "Build hp1_reference_player and reconfigure to register HP1 runtime tests")
 +    endif()
 +endif()
 +set(HP1_PREVIEW_ARCHIVE "" CACHE FILEPATH "Local HP1 Linux preview archive to verify")
-+if(HP1_PREVIEW_ARCHIVE)
-+    hp2_add_behavior_test(hp1_preview_package "${Python3_EXECUTABLE}" -B
-+        "${PROJECT_SOURCE_DIR}/Tests/Hp1Preview.py" "${HP1_PREVIEW_ARCHIVE}" "${HP1_PREVIEW_MAX_GLIBC}"
++set(HP1_RELEASE_ARCHIVE "" CACHE FILEPATH "Standalone HP1 Linux release archive with adjacent .sha256")
++function(hp1_register_package_tests kind archive)
++    if(NOT archive)
++        return()
++    endif()
++    hp2_add_behavior_test(hp1_${kind}_package "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Preview.py" "${archive}" ${HP1_PREVIEW_MAX_GLIBC} ${ARGN}
 +    )
-+    set_tests_properties(hp1_preview_package PROPERTIES LABELS "fast;data-none")
-+endif()
-+if(EXISTS "${HP1_TEST_DATA_ROOT}/System/Default.ini" AND EXISTS "${HP1_REFERENCE_PLAYER}")
-+    if(HP1_PREVIEW_ARCHIVE AND HP1_REFERENCE_PLAYER MATCHES "/bin/hp1$")
-+        hp2_add_behavior_test(hp1_preview_launch "${Python3_EXECUTABLE}" -B
-+            "${PROJECT_SOURCE_DIR}/Tests/Hp1PreviewLaunch.py" "${HP1_PREVIEW_ARCHIVE}"
-+            "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    set_tests_properties(hp1_${kind}_package PROPERTIES LABELS "fast;data-none")
++    if(EXISTS "${HP1_TEST_DATA_ROOT}/System/Default.ini" AND EXISTS "${HP1_REFERENCE_PLAYER}"
++       AND HP1_REFERENCE_PLAYER MATCHES "/bin/hp1$")
++        hp2_add_behavior_test(hp1_${kind}_launch "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1PreviewLaunch.py" "${archive}"
++            "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" ${ARGN}
 +        )
-+        set_tests_properties(hp1_preview_launch PROPERTIES LABELS "integration;data-hp1" TIMEOUT 180)
-+        if(HP1_TEST_DISC_ROOT)
-+            hp2_add_behavior_test(hp1_preview_install "${Python3_EXECUTABLE}" -B
-+                "${PROJECT_SOURCE_DIR}/Tests/Hp1PreviewLaunch.py" "${HP1_PREVIEW_ARCHIVE}"
-+                "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" "${HP1_TEST_DISC_ROOT}"
++        set_tests_properties(hp1_${kind}_launch PROPERTIES LABELS "integration;data-hp1" TIMEOUT 180)
++        if(kind STREQUAL "release" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
++            hp2_add_behavior_test(hp1_window_close "${Python3_EXECUTABLE}" -B
++                "${PROJECT_SOURCE_DIR}/Tests/Hp1WindowClose.py" "${archive}"
++                "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +            )
-+            set_tests_properties(hp1_preview_install PROPERTIES LABELS "integration;data-hp1" TIMEOUT 360)
++            set_tests_properties(hp1_window_close PROPERTIES LABELS "integration;data-hp1" TIMEOUT 180)
++        endif()
++        if(HP1_TEST_DISC_ROOT)
++            hp2_add_behavior_test(hp1_${kind}_install "${Python3_EXECUTABLE}" -B
++                "${PROJECT_SOURCE_DIR}/Tests/Hp1PreviewLaunch.py" "${archive}"
++                "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" "${HP1_TEST_DISC_ROOT}" ${ARGN}
++            )
++            set_tests_properties(hp1_${kind}_install PROPERTIES LABELS "integration;data-hp1" TIMEOUT 360)
 +        endif()
 +    endif()
++endfunction()
++hp1_register_package_tests(preview "${HP1_PREVIEW_ARCHIVE}")
++hp1_register_package_tests(release "${HP1_RELEASE_ARCHIVE}" --release)
++if(EXISTS "${HP1_TEST_DATA_ROOT}/System/Default.ini" AND EXISTS "${HP1_REFERENCE_PLAYER}")
 +    hp2_add_behavior_test(hp1_data_admission "${Python3_EXECUTABLE}"
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Admission.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
++    hp2_add_behavior_test(hp1_save_import "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1SaveImport.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_save_import PROPERTIES LABELS "integration;data-hp1" TIMEOUT 780)
++    if(HP1_TEST_IMPORT_DIR)
++        hp2_add_behavior_test(hp1_save_import_external "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1SaveImport.py" "${HP1_REFERENCE_PLAYER}"
++            "${HP1_TEST_DATA_ROOT}" "${HP1_TEST_IMPORT_DIR}" "${HP1_TEST_IMPORT_SLOT}"
++        )
++        set_tests_properties(hp1_save_import_external PROPERTIES LABELS "integration;data-hp1" TIMEOUT 600)
++    endif()
++    if(HP1_TEST_UPGRADE_CHAIN AND HP1_TEST_PREVIOUS_PLAYER)
++        hp2_add_behavior_test(hp1_save_upgrade_ending "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1SaveImport.py" "${HP1_REFERENCE_PLAYER}"
++            "${HP1_TEST_DATA_ROOT}" --upgrade "${HP1_TEST_PREVIOUS_PLAYER}" "${HP1_TEST_UPGRADE_CHAIN}"
++        )
++        set_tests_properties(hp1_save_upgrade_ending PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 3600)
++    endif()
 +    hp2_add_behavior_test(hp1_save_isolation "${Python3_EXECUTABLE}"
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Admission.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --slots
 +    )
@@ -330,7 +371,7 @@ index 7ddf7ca..f552b4c 100644
 +        )
 +        set_tests_properties(hp1_render_compare PROPERTIES LABELS "integration;data-hp1;renderer" RUN_SERIAL TRUE TIMEOUT 2100)
 +    endif()
-+    set(_hp1_displays widescreen_projection ui_alignment mouse_accuracy frame_independence gameplay_timing jump_timing)
++    set(_hp1_displays widescreen_projection ui_alignment mouse_accuracy options_scale frame_independence gameplay_timing jump_timing)
 +    if(HP1_TEST_HIGH_REFRESH AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
 +        hp2_add_behavior_test(hp1_deferred_scene_gpu "${CMAKE_COMMAND}" -E env
 +            "CARGO_HOME=${HP2_CARGO_HOME}"
@@ -806,11 +847,15 @@ index 7ddf7ca..f552b4c 100644
 +    hp2_add_behavior_test(hp1_spell_inventory "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Systems.py" --spells "${HP1_TEST_DATA_ROOT}"
 +    )
++    hp2_add_behavior_test(hp1_script_inputs "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1ScriptInputs.py" "${HP1_TEST_DATA_ROOT}"
++        "${CMAKE_BINARY_DIR}/Testing/HP2/hp1_rust_package_audit/Artifacts/packages.tsv"
++    )
 +    hp2_add_behavior_test(hp1_system_inventory "${Python3_EXECUTABLE}"
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Systems.py"
 +        "${CMAKE_BINARY_DIR}/Testing/HP2/hp1_rust_package_audit/Artifacts/packages.tsv" "${HP1_TEST_DATA_ROOT}"
 +    )
-+    set_tests_properties(hp1_system_inventory hp1_spell_inventory hp1_layer2 hp1_music PROPERTIES FIXTURES_REQUIRED hp1_package_rows LABELS "integration;data-hp1")
++    set_tests_properties(hp1_script_inputs hp1_system_inventory hp1_spell_inventory hp1_layer2 hp1_music PROPERTIES FIXTURES_REQUIRED hp1_package_rows LABELS "integration;data-hp1")
 +    set_tests_properties(hp1_rust_package_audit PROPERTIES FIXTURES_SETUP hp1_package_rows)
 +    set_tests_properties(hp1_native_inventory hp1_texture_contract hp1_map_class_bind PROPERTIES FIXTURES_REQUIRED hp1_package_rows)
 +    set_tests_properties(hp1_native_inventory hp1_map_class_bind hp1_auxiliary_class_bind
@@ -821,7 +866,7 @@ index 7ddf7ca..f552b4c 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +5042,7 @@ if(APPLE
+@@ -4367,7 +5087,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -830,11 +875,154 @@ index 7ddf7ca..f552b4c 100644
  # the labels assigned in the smoke block above.
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
+diff --git a/Build/capture_cargo_provenance.py b/Build/capture_cargo_provenance.py
+index 234a866..eec0a80 100755
+--- a/Build/capture_cargo_provenance.py
++++ b/Build/capture_cargo_provenance.py
+@@ -8,6 +8,7 @@ import hashlib
+ import importlib.util
+ import json
+ import os
++import re
+ from pathlib import Path
+ import subprocess
+ import sys
+@@ -38,7 +39,22 @@ def _recorded_environment(environment: dict[str, str]) -> dict[str, str]:
+     }
+ 
+ 
+-
++def build_script_directives(out_dir: Path) -> Path:
++    """Locate the directives for this exact Cargo unit, without searching other builds."""
++    unit = out_dir.parent
++    old = unit / "output"
++    split = unit / "run" / "stdout"
++    if split.parent.is_symlink():
++        raise RuntimeError(f"Cargo build-script run directory is a symlink: {split.parent}")
++    if unit.parent.parent.name == "build" and re.fullmatch("[0-9a-f]{16}", unit.name):
++        output, unexpected = split, old
++    else:
++        output, unexpected = old, split
++    if unexpected.is_symlink() or unexpected.exists():
++        raise RuntimeError(f"Unexpected Cargo build-script output: {unexpected}")
++    if output.is_symlink() or not output.is_file():
++        raise RuntimeError(f"Cargo build-script output file is missing or unsafe: {output}")
++    return output
+ 
+ 
+ def _sha256(path: Path) -> str:
+@@ -198,11 +214,7 @@ def _capture(args: argparse.Namespace, cargo_argv: list[str], child_env: dict[st
+                 elif reason == "build-script-executed":
+                     out_dir = _absolute(message["out_dir"], cwd)
+                     build_script_outputs.update(_digest_tree({out_dir}))
+-                    # Cargo writes the build script's emitted directives to
+-                    # output beside (not inside) its OUT_DIR.
+-                    output = out_dir.parent / "output"
+-                    if output.is_symlink() or not output.is_file():
+-                        raise RuntimeError(f"Cargo build-script output file is missing or unsafe: {output}")
++                    output = build_script_directives(out_dir)
+                     real_output = output.resolve(strict=True)
+                     if not real_output.is_relative_to(out_dir.parent.resolve(strict=True)):
+                         raise RuntimeError(f"Cargo build-script output escapes its build directory: {output}")
+diff --git a/Build/check_native_free.py b/Build/check_native_free.py
+index 4aab5ff..464a726 100755
+--- a/Build/check_native_free.py
++++ b/Build/check_native_free.py
+@@ -570,6 +570,22 @@ def cargo_replay_environment(recorded: dict[str, str]) -> dict[str, str]:
+     return env
+ 
+ 
++def cargo_script_directives(out_dir: Path) -> Path:
++    """Verify only the directive file belonging to the reported unit layout."""
++    unit = out_dir.parent
++    run = unit / "run"
++    if run.is_symlink():
++        raise GuardError(f"Cargo build-script run directory is a symlink: {run}")
++    legacy, split = unit / "output", run / "stdout"
++    nested = unit.parent.parent.name == "build" and re.fullmatch("[0-9a-f]{16}", unit.name)
++    output, other = (split, legacy) if nested else (legacy, split)
++    if other.exists() or other.is_symlink():
++        raise GuardError(f"Unexpected Cargo build-script output: {other}")
++    if output.is_symlink() or not output.is_file():
++        raise GuardError(f"Cargo build-script output file is missing or unsafe: {output}")
++    return output
++
++
+ def cargo_provenance_record(
+     raw_path: object, product: str, build: Path,
+     cargo: Path, command_dir: Path, cargo_args: list[str],
+@@ -746,10 +762,7 @@ def cargo_provenance_record(
+                 if not beneath(path, out_dir):
+                     raise GuardError(f"Cargo build-script output escapes its out_dir: {candidate}")
+                 observed_outputs.add(path)
+-        output = out_dir.parent / "output"
+-        if output.is_symlink() or not output.is_file():
+-            raise GuardError(f"Cargo build-script output file is missing or unsafe: {output}")
+-        observed_outputs.add(output.resolve(strict=True))
++        observed_outputs.add(cargo_script_directives(out_dir).resolve(strict=True))
+     if set(output_hashes) != {str(path) for path in observed_outputs}:
+         missing = sorted(str(path) for path in observed_outputs - {Path(key) for key in output_hashes})
+         extra = sorted(key for key in output_hashes if key not in {str(path) for path in observed_outputs})
+@@ -2317,7 +2330,11 @@ def audit_cargo_build_scripts(
+             continue
+         build_dir = out_dir.parent
+         prefixes = (package["name"] + "-", package["name"].replace("-", "_") + "-")
+-        if build_dir.parent != build_root or not any(build_dir.name.startswith(prefix) for prefix in prefixes):
++        legacy = build_dir.parent == build_root and build_dir.name.startswith(prefixes)
++        split = (build_dir.parent.parent == build_root
++                 and build_dir.parent.name in (package["name"], package["name"].replace("-", "_"))
++                 and re.fullmatch("[0-9a-f]{16}", build_dir.name))
++        if not (legacy or split):
+             failures.append(
+                 f"Cargo build-script out_dir is not the package's direct selected output: {out_dir}"
+             )
+@@ -2364,14 +2381,15 @@ def audit_cargo_build_scripts(
+         )
+ 
+     selected_out_dirs = {out_dir for _, out_dir in selected_events.values()}
++    selected_directives = {cargo_script_directives(d) for d in selected_out_dirs}
++
++    def selected_output(path: Path) -> bool:
++        return path in selected_directives or any(beneath(path, d) for d in selected_out_dirs)
++
+     generated_outputs = {
+         Path(raw_path): digest
+         for raw_path, digest in output_hashes.items()
+-        if any(
+-            beneath(Path(raw_path), out_dir)
+-            or Path(raw_path) == out_dir.parent / "output"
+-            for out_dir in selected_out_dirs
+-        )
++        if selected_output(Path(raw_path))
+     }
+ 
+     def generated_output(path: Path) -> bool:
+@@ -2381,10 +2399,7 @@ def audit_cargo_build_scripts(
+             expected_hash
+             and path.is_file()
+             and file_sha256(path) == expected_hash
+-            and any(
+-                beneath(path, out_dir) or path == out_dir.parent / "output"
+-                for out_dir in selected_out_dirs
+-            )
++            and selected_output(path)
+         )
+ 
+     def source_proven(path: Path) -> bool:
+@@ -2408,7 +2423,7 @@ def audit_cargo_build_scripts(
+     for (package_id, role), (event, out_dir) in sorted(selected_events.items()):
+         package = packages[package_id]
+         package_root = Path(package["manifest_path"]).parent.resolve()
+-        output = out_dir.parent / "output"
++        output = cargo_script_directives(out_dir)
+         if not generated_output(output):
+             failures.append(
+                 f"selected Cargo build-script output file is not hash-bound: {package['name']} {output}"
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d..344e386 100644
+index 8404d9d..444fc1d 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,76 @@
+@@ -2,6 +2,82 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -842,6 +1030,12 @@ index 8404d9d..344e386 100644
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 player 382cf7c9 matched the first seven linked 269-file disc saves. It loaded the earlier be7a9e54 Mirror save, completed the fight and story, matched both office files and verified credits uninterrupted and after reload. Full 73-save completion applies to the earlier builds.",
++        "Linux data-hp1 hp1_save_import and hp1_save_import_external loaded copies of Linux slots 5 and 0, rejected ten invalid pairs per run and preserved the source bytes. Original Windows saves remain unverified.",
++        "Linux data-hp1 hp1_script_inputs matched Rust and Python script declarations across 242 packages. The 29 System packages contain 1247 classes and 4900 functions. The dependency order includes HPEdit. No new compiled catalog was generated.",
++        "Linux data-hp1 hp1_internet_link verified the two input strings and separate result storage of InternetLink.Validate. The method still lacks a runtime binding and four packages remain blocked.",
++        "Linux x86-64 data-hp1 player 382cf7c9 passed hp1_release_package, hp1_release_install, hp1_release_launch and hp1_window_close with the standalone v1.0.0 interpreter package and the 269-file English disc. The HP2 catalog policy and defaults are unchanged.",
++        "Linux data-hp1 fixed duplicate scaling of bitmap fonts selected by the HP1 menu at exactly 2x. The earlier build clipped labels at 1280x960, 1920x960 and a live 1280x1024. The corrected build fit the labels on all three and retained identical 1920x1080 title and Options frames.",
 +        "Linux x86-64 data-hp1 hp1_campaign_chain passed from New Game through all 30 campaign maps and 73 linked saves on NVIDIA and Intel and on the 269-file English disc installation. Each run reloaded the office, scrolled the credits through a full cycle and returned to the title without changing the final slot.",
 +        "Linux data-hp1 hp1_chain_compare compared 146 distinct world and metadata files from the NVIDIA 2ccc8c57 and Intel fe6a1cd8 runs. All 73 stages matched byte for byte (240,665,782 bytes per run).",
 +        "Linux data-hp1 hp1_chain_match_timing with TITLE_PAUSE=20 passed all eleven cases spanning seven render rates and five aspect ratios. State, random draws and both files matched over 13,180 simulation steps.",
@@ -1697,10 +1891,10 @@ index 8cb617f..d071554 100644
 +| Multiple saves | `hp1_slot_switch` loaded slots 5 and 1 in reverse order. The test checks both serialized pawns, velocity across login and possession, 516 actors per restore, continued movement and unchanged files. | User-supplied saves from the Windows version |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..2aeadcf 100644
+index 924d0a4..e9429f9 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,446 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,452 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -2079,7 +2273,13 @@ index 924d0a4..2aeadcf 100644
 +and calls request and substitution handlers on rooted objects.
 +`hp1_binding_reconciliation` compares each declaration with the
 +available class layout and records the exact remaining blockers.
-+UWeb depends on the unresolved IpDrv InternetLink.Validate method.
++The data-only `hp1_script_inputs` fixture compares package headers,
++import order and script exports from the Rust and Python readers. It
++reports the two Editor packages separately and records the dependency
++order. It emits no script source or compiled catalog.
++`hp1_internet_link` checks the two string parameters and string return
++storage of `InternetLink.Validate` against IpDrv.u. Its runtime behavior
++remains unresolved and prevents UWeb from loading.
 +No server is needed for any of these tests.
 +
 +The `hp1_udp_link` and Linux `hp1_tcp_link` tests use local IPv4 loopback
@@ -2148,10 +2348,154 @@ index 924d0a4..2aeadcf 100644
  
  Feature gates have four states: `experimental`, `runtime-verified`,
  `retail-verified`, `default-enabled`. Native text is `runtime-verified` with
-@@ -1280,6 +1717,89 @@ Label application to individual tests and gate metadata registration are being
+@@ -1280,6 +1723,233 @@ Label application to individual tests and gate metadata registration are being
  rolled out alongside this document; until they land in
  `Build/CMake/HP2Targets.cmake`, filter tests by name with `-R`, not by label.
  
++### Build and verify the standalone HP1 Linux package
++
++The standalone v1.0.0 target is offline single-player on Linux x86-64
++with the US English PC disc and Linux-created saves. It runs the scripts
++in the owner's packages through the interpreter. The HP2 build, its
++compiled catalog and the shared engine feature defaults stay separate.
++
++Use the Linux build dependencies in [BUILDING.md](BUILDING.md), GNU
++readelf and Python 3.10 or later. Populate the Cargo cache before an
++offline build. For the portable package, use a compatible host or the
++multiarch SDK described below. An empty SDK setting uses host linking.
++
++```sh
++cargo fetch --locked --target x86_64-unknown-linux-gnu
++build="$PWD/out/hp1-build"
++cmake --preset linux-x64 -B "$build" -DHP1_BUILD_REFERENCE_PLAYER=ON \
++  -DHP1_PREVIEW_SYSROOT="${HP1_SDK:-}"
++cmake --build "$build" --target hp1_linux_release
++name=hp1-linux-x86_64-v1.0.0
++archive="$build/hp1-release/$name.tar.gz"
++(cd "$build/hp1-release" && sha256sum -c "$name.tar.gz.sha256")
++stage=$(mktemp -d "$build/stage.XXXXXXXX")
++tar -xpf "$archive" -C "$stage"
++app="$stage/$name"
++(cd "$app" && sha256sum -c SHA256SUMS && ./play --version)
++```
++
++On a fresh build, CMake can report that `hp2_state` could not open
++`CMakeCache.txt` before the first configure finished. If the cache was
++missing on that first pass, run `cmake -S . -B "$build"` once more and
++verify the saved configuration with
++`python3 -B Build/hp2_state.py --build-dir "$build" --check`.
++Use the same steps with `"$check"` for the separate test build below.
++
++The build rejects any direct glibc symbol requirement above 2.35 and
++refuses to overwrite different contents at either destination. Keep the
++archive and its checksum together. If you change the player, use a new
++output directory. The packager copies only the listed program files and
++notices. It excludes disc content, user settings, logs and saves.
++
++Use a second build directory to test the extracted executable. Set
++`disc` to the mounted folder containing System, Maps and Music. Set
++`data` to an independently prepared US retail tree. Both paths must
++be absolute. These examples assume a desktop session. On a headless
++host wrap the outermost graphical command with the host display helper.
++
++```sh
++check="$PWD/out/hp1-release-check"
++cmake --preset linux-x64 -B "$check" \
++  -DHP1_RELEASE_ARCHIVE="$archive" -DHP1_REFERENCE_PLAYER="$app/bin/hp1" \
++  -DHP1_TEST_DISC_ROOT="$disc" -DHP1_TEST_DATA_ROOT="$data"
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_release_package$'
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_release_install$'
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_release_launch$'
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_window_close$'
++```
++
++The first test checks file names, regular-file types, permissions,
++timestamps, both checksum layers, the ELF and an exact repack. The two
++launch tests compare the extracted files before and after starting
++the title. The installation test also verifies a new data home and
++refusal to overwrite it. The Linux close test uses X11 or Xwayland,
++waits for the real title, sends the desktop close request to the
++player's own window and requires a successful exit after presentation.
++These short checks complement the campaign and save checks above.
++
++### Inspect a save pair and test a Linux upgrade
++
++Use only trusted, local files. Keep the game closed and back up both files
++from the same slot. The source tool accepts a directory with `Save0.usa`
++and `GameSaveInfo0` for slot 0, through `Save5.usa` and `GameSaveInfo5`
++for slot 5. Select the number used in the filenames. Start from the
++assembled engine root. Use the absolute `data`, `app` and `check` paths
++from the package instructions above.
++
++```sh
++slots="/absolute/path/to/Save"
++python3 -B Build/import_hp1_save.py --data-root "$data" --source "$slots" --slot 0
++```
++
++The default check reads the two files, verifies the installation and prints
++the map and both SHA-256 digests. It cannot establish full object layout
++compatibility. An original Windows save still needs a real load test.
++To try the pair without changing your usual saves, choose an absolute
++directory that does not exist, with a writable parent. The copy preserves
++the original slot number. Use the same trial home each time you play it.
++
++```sh
++trial="$HOME/hp1-import-trial"
++python3 -B Build/import_hp1_save.py --data-root "$data" --source "$slots" \
++  --slot 0 --new-data-home "$trial" &&
++  XDG_DATA_HOME="$trial" "$app/play" "$data" -window
++```
++
++The importer refuses an existing destination, a destination inside the
++source or installation, ambiguous filenames, linked files and mismatched
++level names. Keep the original save and trial profile private. The importer
++is a source tool and is absent from the player archive.
++
++For automated coverage, `hp1_save_import` uses a fresh sixth menu slot.
++The optional external test takes a trusted pair, checks that invalid copies
++fail, imports the pair and loads a copy in a new process. Run one test at
++a time. Apply the desktop wrapper once to each graphical CTest on a
++headless host. The script inventory test reads files only.
++
++```sh
++cmake -S . -B "$check" -DHP1_TEST_IMPORT_DIR:PATH="$slots" -DHP1_TEST_IMPORT_SLOT=0
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_save_import$'
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_save_import_external$'
++```
++
++For the script check, the Rust package reader needs the independent
++audit of this exact data directory. Use the initial audit below in a
++new build. Stop on a failed check and investigate any difference in an
++existing audit before considering a separate refresh. Keep the audit
++and reports private.
++
++```sh
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_package_manifest$'
++audit="$check/goldens/hp1-package-audit.json"
++if test ! -e "$audit" && test ! -L "$audit"; then
++    python3 -B Build/package79_reference.py --data-root "$data" --output "$audit"
++fi
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_loader_manifest$'
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_script_inputs$'
++```
++
++To test an upgrade, keep the previous executable and its complete
++`hp1_campaign_chain/Artifacts` directory. Use the same data manifest as
++the old player and a different executable for the new one. Point `office`
++at the old chain's last `checkpoint.json`, with all predecessors intact.
++
++```sh
++cmake -S . -B "$check" -DHP1_TEST_PREVIOUS_PLAYER:FILEPATH="$old_player" \
++  -DHP1_TEST_UPGRADE_CHAIN:FILEPATH="$office"
++ctest --test-dir "$check" --no-tests=error -V -R '^hp1_save_upgrade_ending$'
++```
++
++The test verifies all 73 earlier saves, imports the Mirror slot into a
++new profile and plays from that copy through the credits. It compares both
++office files, reloads them to check credits again and rechecks the inputs.
++It creates no campaign receipts. Use the original chain test when the
++earlier gameplay also needs verification.
++
 +### Build a local HP1 preview
 +
 +The optional Linux x86-64 archive contains the reference interpreter, a
@@ -2379,7 +2723,7 @@ index 990b0e6..6650f0d 100644
      def test_two_pass_preparation_stabilizes_archive_and_cache(self):
          root = ARTIFACTS / "ci-generated-headers"
 diff --git a/Tests/NativeFreeProducerTests.py b/Tests/NativeFreeProducerTests.py
-index 6734a7e..48cb805 100755
+index 6734a7e..303b3eb 100755
 --- a/Tests/NativeFreeProducerTests.py
 +++ b/Tests/NativeFreeProducerTests.py
 @@ -326,8 +326,17 @@ class RustSymbolInspectionTests(unittest.TestCase):
@@ -2401,6 +2745,74 @@ index 6734a7e..48cb805 100755
              quiet = subprocess.run([str(nm), "--quiet", "-a", str(archive)], text=True,
                                     capture_output=True, check=True)
              self.assertEqual(quiet.stderr, "")
+@@ -434,7 +443,7 @@ class RustSymbolInspectionTests(unittest.TestCase):
+ 
+ 
+ class CargoProvenanceTests(unittest.TestCase):
+-    def make_record(self, root: Path) -> tuple[Path, Path, Path, list[str]]:
++    def make_record(self, root: Path, *, split=False) -> tuple[Path, Path, Path, list[str]]:
+         root = root.resolve()
+         build = root / "build"
+         artifact_dir = build / "Testing" / "HP2" / "native_free_core" / "Artifacts"
+@@ -463,11 +472,16 @@ class CargoProvenanceTests(unittest.TestCase):
+             build / "cargo" / "aarch64-apple-darwin" / "release"
+             / "build" / "hp2-core-hash" / "out"
+         )
++        if split:
++            build_out = build_out.parents[1] / "hp2-core" / "123456789abcdef0" / "out"
+         build_out.parent.mkdir(parents=True)
+         build_out.mkdir()
+         build_output = build_out / "generated.h"
+         build_output.write_bytes(b"generated output")
+         cargo_output = build_out.parent / "output"
++        if split:
++            cargo_output = build_out.parent / "run" / "stdout"
++            cargo_output.parent.mkdir()
+         cargo_output.write_bytes(b"cargo:rustc-cfg=fixture\n")
+         messages = [
+             {
+@@ -585,6 +599,41 @@ class CargoProvenanceTests(unittest.TestCase):
+                     str(record_path), "hp2_ucc_rust", build,
+                     Path(record["cargo_argv"][0]), command_dir, args,
+                 )
++
++    def test_split_build_directives_are_hash_bound(self):
++        with tempfile.TemporaryDirectory() as directory:
++            build, path, cwd, args = self.make_record(Path(directory), split=True)
++            record = json.loads(path.read_text())
++            out = Path(record["messages"][1]["out_dir"])
++            directives = out.parent / "run" / "stdout"
++            self.assertEqual(capture_cargo_provenance.build_script_directives(out), directives)
++            self.assertEqual(check_native_free.cargo_script_directives(out), directives)
++            call = (str(path), "hp2_ucc_rust", build, Path(record["cargo_argv"][0]), cwd, args)
++            check_native_free.cargo_provenance_record(*call)
++            directives.write_bytes(b"tampered directives")
++            with self.assertRaises(check_native_free.GuardError):
++                check_native_free.cargo_provenance_record(*call)
++
++    def test_split_build_directives_reject_substitutions(self):
++        for case in ("missing", "legacy-only", "ambiguous", "linked-file", "linked-directory"):
++            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
++                _, path, _, _ = self.make_record(Path(directory), split=True)
++                out = Path(json.loads(path.read_text())["messages"][1]["out_dir"])
++                run = out.parent / "run"
++                stdout = run / "stdout"
++                if case in ("legacy-only", "ambiguous"):
++                    (out.parent / "output").write_bytes(stdout.read_bytes())
++                if case in ("missing", "legacy-only"):
++                    stdout.unlink()
++                if case.startswith("linked-"):
++                    element = stdout if case == "linked-file" else run
++                    moved = element.rename(element.with_name("elsewhere"))
++                    element.symlink_to(moved)
++                with self.assertRaises(RuntimeError):
++                    capture_cargo_provenance.build_script_directives(out)
++                with self.assertRaises(check_native_free.GuardError):
++                    check_native_free.cargo_script_directives(out)
++
+     def test_record_binds_cargo_build_script_output_sibling(self):
+         with tempfile.TemporaryDirectory() as directory:
+             build, record_path, command_dir, args = self.make_record(Path(directory))
 diff --git a/crates/hp2-audio/Cargo.toml b/crates/hp2-audio/Cargo.toml
 index 6c12672..803d566 100644
 --- a/crates/hp2-audio/Cargo.toml
@@ -4147,6 +4559,113 @@ index 84a211a..e226317 100644
                              let path = user_dir_path(&name)?;
                              let mut file = std::fs::File::create(path).map_err(|_| RuntimeError::new("Unable to create saved snap"))?;
                              write_padded_bmp_pixels(&mut file, width, height, source_width, source_height, pixels)?;
+diff --git a/crates/hp2-engine/src/canvas_owner.rs b/crates/hp2-engine/src/canvas_owner.rs
+index eb5ad4b..1ecb97f 100644
+--- a/crates/hp2-engine/src/canvas_owner.rs
++++ b/crates/hp2-engine/src/canvas_owner.rs
+@@ -298,6 +298,35 @@ impl CanonicalTextHost<'_> {
+         self.error.take().map_or(Ok(()), Err)
+     }
+ 
++    #[cfg(feature = "hp1-reference")]
++    fn hp1_window_bitmap(&self, font: Font) -> RuntimeResult<bool> {
++        let object = font.0.cast::<UObject>();
++        if object.is_null() {
++            return Ok(false);
++        }
++        // The canvas owns a live UFont during measurement and drawing. Read its
++        // package and object names without interning names or retaining pointers.
++        let package = unsafe {
++            ptr::addr_of!((*object).outer)
++                .read_unaligned()
++                .cast::<UObject>()
++        };
++        if package.is_null() {
++            return Ok(false);
++        }
++        let outer = i32::from_ne_bytes(unsafe { ptr::addr_of!((*package).name).read_unaligned() });
++        if !self.access.name_equals_ascii(outer, "UWindowFonts")? {
++            return Ok(false);
++        }
++        let index = i32::from_ne_bytes(unsafe { ptr::addr_of!((*object).name).read_unaligned() });
++        for face in ["Tahoma20", "TahomaB20", "Tahoma30", "TahomaB30"] {
++            if self.access.name_equals_ascii(index, face)? {
++                return Ok(true);
++            }
++        }
++        Ok(false)
++    }
++
+     fn font(font: Font) -> *mut UFont {
+         font.0.cast()
+     }
+@@ -318,6 +347,20 @@ impl CanvasTextHost for CanonicalTextHost<'_> {
+         if client.is_null() { 1.0 } else { unsafe { ptr::addr_of!((*client).ui_scale).read_unaligned() } }
+     }
+ 
++    #[cfg(feature = "hp1-reference")]
++    fn console_bitmap_scale(&mut self, font: Font, scale: f32) -> f32 {
++        // HP1's UWindowRootWindow.SetupFonts switches to larger bitmap faces
++        // at exactly 2x. The title font still uses the ordinary canvas scale.
++        if scale == 2.0 && self.access.is_hp1() {
++            match self.hp1_window_bitmap(font) {
++                Ok(true) => return 1.0,
++                Ok(false) => {}
++                Err(error) => self.fail(error),
++            }
++        }
++        scale
++    }
++
+     fn language_is_int(&mut self) -> bool {
+         match self.access.language_text() {
+             Ok(language) => language.iter().take_while(|&&unit| unit != 0)
+diff --git a/crates/hp2-engine/src/canvas_text.rs b/crates/hp2-engine/src/canvas_text.rs
+index 24d8c5b..11de468 100644
+--- a/crates/hp2-engine/src/canvas_text.rs
++++ b/crates/hp2-engine/src/canvas_text.rs
+@@ -195,6 +195,10 @@ pub struct Hp2CanvasPatternArgs {
+ pub trait CanvasTextHost {
+     /// `GetOuterUClient()->GetUIScale()`, or 1.0 when there is no client.
+     fn ui_scale(&mut self) -> f32;
++    /// Adjust the bitmap metrics when the console has already selected a scaled face.
++    fn console_bitmap_scale(&mut self, _font: Font, scale: f32) -> f32 {
++        scale
++    }
+     /// `appStricmp(GetLanguage(), "INT") == 0`.
+     fn language_is_int(&mut self) -> bool;
+     /// `Canvas->Viewport->DrawString(flags, Font, X, Y, Text, Color)`.
+@@ -378,6 +382,14 @@ pub fn text_scale<H: CanvasTextHost + ?Sized>(h: &mut H, cv: &Hp2CanvasView) ->
+     text_scale_from(cv, ui)
+ }
+ 
++fn bitmap_scale<H: CanvasTextHost + ?Sized>(h: &mut H, font: Font, scale: f32) -> f32 {
++    if CONSOLE_TEXT_SCALE.with(|slot| slot.get().is_some()) {
++        h.console_bitmap_scale(font, scale)
++    } else {
++        scale
++    }
++}
++
+ /// `HasSafeCanvasTextRequestFloats` given the text scale.
+ pub fn has_safe_request_floats(cv: &Hp2CanvasView, text_scale: f32) -> bool {
+     is_safe_float(text_scale)
+@@ -595,6 +607,7 @@ pub fn draw_string<H: CanvasTextHost + ?Sized>(
+     if cpp <= 0 {
+         return 0;
+     }
++    let ts = bitmap_scale(h, a.font, ts);
+     let scaled_space_x = app_round(cv.space_x * ts);
+     h.slot_reset();
+ 
+@@ -807,6 +820,7 @@ pub fn wrapped_print<H: CanvasTextHost + ?Sized>(
+         return ((x as f32 - cv.cur_x) as i32, (y as f32 - cv.cur_y) as i32);
+     }
+ 
++    let ts = bitmap_scale(h, font, ts);
+     let scaled_space_x = app_round(cv.space_x * ts);
+     let scaled_space_y = app_round(cv.space_y * ts);
+     let mut xl = 0;
 diff --git a/crates/hp2-engine/src/canvas_vm_native.rs b/crates/hp2-engine/src/canvas_vm_native.rs
 index 0948e42..20ab727 100644
 --- a/crates/hp2-engine/src/canvas_vm_native.rs
@@ -5985,10 +6504,23 @@ index 7a529a0..5bce11b 100644
 +    }
 +}
 diff --git a/crates/hp2-engine/src/platform_owner.rs b/crates/hp2-engine/src/platform_owner.rs
-index 04caa00..de3eab6 100644
+index 04caa00..7731777 100644
 --- a/crates/hp2-engine/src/platform_owner.rs
 +++ b/crates/hp2-engine/src/platform_owner.rs
-@@ -1066,6 +1066,40 @@ pub unsafe fn open_viewport_window(
+@@ -839,6 +839,12 @@ pub unsafe fn dispatch_native_event(
+     let Some(viewport) = crate::engine_owner::platform_state(access)?.primary_viewport() else {
+         return Ok(());
+     };
++    #[cfg(all(feature = "hp1-reference", target_os = "linux"))]
++    if hp2_platform::native_window::frame_close_requested(event) && access.is_hp1() {
++        // Let the game loop shut down after the current callback has returned.
++        crate::game_tick_owner::request_exit();
++        return Ok(());
++    }
+     let mut backend = CoreInputBackend { access, viewport };
+     hp2_platform::input_pump::dispatch_event_with(&mut backend, event)
+ }
+@@ -1066,6 +1072,40 @@ pub unsafe fn open_viewport_window(
              }
          };
          let requested = crate::stock_display_transition::startup_mode(preference, startup, temporary, crate::display_options::fullscreen_mode(access));
@@ -8086,6 +8618,31 @@ index 479abcb..7717824 100644
              "process: hp2_test",
              "reason: crash.signal",
              "message: fatal signal 11 (SIGSEGV)",
+diff --git a/crates/hp2-platform/src/native_window.rs b/crates/hp2-platform/src/native_window.rs
+index 3abceec..2257730 100644
+--- a/crates/hp2-platform/src/native_window.rs
++++ b/crates/hp2-platform/src/native_window.rs
+@@ -69,6 +69,20 @@ pub unsafe fn with_event_callback<R>(context: *mut c_void, callback: EventCallba
+ pub fn set_frame_callback(callback: Option<fn()>) { FRAME.with(|slot| slot.set(callback)); }
+ pub fn set_frame_window(handle: *mut c_void) { FRAME_WINDOW.with(|slot| slot.set(handle as usize)); }
+ 
++/// A native close request applies only to the current, still registered game window.
++#[cfg(target_os = "linux")]
++pub fn frame_close_requested(event: &NativeEvent<()>) -> bool {
++    let Event::WindowEvent {
++        window_id,
++        event: WindowEvent::CloseRequested,
++    } = event
++    else {
++        return false;
++    };
++    let handle = handle_for_id(*window_id);
++    !handle.is_null() && handle as usize == FRAME_WINDOW.with(Cell::get)
++}
++
+ fn frame() {
+     if IN_FRAME.with(Cell::get) { return; }
+     if let Some(callback) = FRAME.with(Cell::get) {
 diff --git a/crates/hp2-platform/src/window_lifecycle.rs b/crates/hp2-platform/src/window_lifecycle.rs
 index a891d92..1e25283 100644
 --- a/crates/hp2-platform/src/window_lifecycle.rs

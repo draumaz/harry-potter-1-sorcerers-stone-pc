@@ -1,5 +1,6 @@
-"""Check an HP1 preview archive without installing or running its contents."""
+"""Check an HP1 Linux archive without installing or running its contents."""
 
+import argparse
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ sys.path.insert(0, str(ROOT / "Build"))
 import package_hp1 as package
 
 # Keep this independent of the writer so adding an entry requires review.
+RELEASE = "hp1-linux-x86_64-v1.0.0"
 NAMES = {
     "bin/hp1", "play", "LICENSE", "README.txt", "SHA256SUMS",
     "licenses/NOTICE.md", "licenses/RUNTIME-LICENSES.txt",
@@ -43,16 +45,22 @@ def verify_versions() -> None:
                 raise ValueError(f"Unexpected glibc requirement {version} for {text!r}")
 
 
-def verify(path: Path, limit: str | None = None) -> None:
+def verify(path: Path, limit: str | None = None, *, release: bool = False) -> None:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 128 * 1024 * 1024:
         raise ValueError("Expected a regular local archive under 128 MiB")
     digest = sha256(path.read_bytes()).hexdigest()
-    if path.name != f"{package.NAME}-{digest[:16]}.tar.gz":
+    if release:
+        checksum = path.with_name(path.name + ".sha256")
+        if (path.name != f"{RELEASE}.tar.gz" or checksum.is_symlink() or not checksum.is_file()
+                or checksum.read_bytes() != f"{digest}  {path.name}\n".encode()):
+            raise ValueError("Unexpected release name or checksum")
+        limit = "2.35"
+    elif path.name != f"{package.NAME}-{digest[:16]}.tar.gz":
         raise ValueError("Preview archive name does not match digest")
     contents = {}
     with tarfile.open(path, mode="r:gz") as tar:
         for member in tar:
-            prefix = f"{package.NAME}/"
+            prefix = f"{RELEASE if release else package.NAME}/"
             name = member.name.removeprefix(prefix)
             if (not member.name.startswith(prefix) or name not in NAMES or name in contents
                     or member.type != tarfile.REGTYPE or member.linkname or member.pax_headers
@@ -70,7 +78,7 @@ def verify(path: Path, limit: str | None = None) -> None:
         raise ValueError("Unexpected player format")
     if os.fsencode(ROOT) + b"/" in binary or b".debug_info\0" in binary:
         raise ValueError("Player contains local build paths or debug sections")
-    if contents != package.payload(binary):
+    if contents != package.payload(binary, release=release):
         raise ValueError("Unexpected source file, launcher, documentation or checksum")
     artifacts = Path(os.environ["HP2_ARTIFACT_DIR"])
     verify_versions()
@@ -79,15 +87,20 @@ def verify(path: Path, limit: str | None = None) -> None:
         elf.write_bytes(binary)
         version = package.glibc_version(elf, limit)
     rebuilt = artifacts / f"repacked-{os.getpid()}.tar.gz"
-    package.archive(rebuilt, contents)
+    package.archive(rebuilt, contents, release=release)
     if sha256(rebuilt.read_bytes()).hexdigest() != digest:
         raise ValueError("Byte-for-byte repack failed")
     rebuilt.unlink()
-    (artifacts / "preview.txt").write_text(
+    (artifacts / ("release.txt" if release else "preview.txt")).write_text(
         f"{digest}  {path.name}\n{sha256(binary).hexdigest()}  bin/hp1\n"
         f"{len(contents)} files, byte-identical repack, highest numeric symbol GLIBC_{version}\n", encoding="utf-8"
     )
 
 
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else None)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("max_glibc", nargs="?")
+    parser.add_argument("--release", action="store_true")
+    args = parser.parse_args()
+    verify(args.archive, args.max_glibc or None, release=args.release)

@@ -259,6 +259,36 @@ pub(super) fn verify() {
     let pkg = OwnedPackage::open(a.data_root().join("System/IpDrv.u")).unwrap();
     let mut report = File::create(artifacts.join("address-tests.txt")).unwrap();
     let wide = |s: &str| s.chars().map(u32::from).collect::<Vec<_>>();
+    // Audit the declaration and string ownership independently of service
+    // authentication. This test does not install or simulate a handler.
+    const VALIDATE_FIELDS: &[Field] = &[
+        Field {
+            identity: "ValidationString",
+            ..STRING
+        },
+        Field {
+            identity: "GameName",
+            offset: 16,
+            ..STRING
+        },
+        Field {
+            identity: "ReturnValue",
+            property_flags: 0x400580,
+            offset: 32,
+            ..STRING
+        },
+    ];
+    super::calls::check_chain(&pkg, "InternetLink", "Validate", VALIDATE_FIELDS);
+    super::calls::frame(a, VALIDATE_FIELDS, |c| {
+        c.set_string(Argument(0), 0, &wide("first input")).unwrap();
+        c.set_string(Argument(1), 0, &wide("second input")).unwrap();
+        assert!(c.string(Return, 0).unwrap().is_empty());
+        c.set_string(Return, 0, &wide("separate storage")).unwrap();
+        assert_eq!(c.string(Argument(0), 0).unwrap(), wide("first input"));
+        assert_eq!(c.string(Argument(1), 0).unwrap(), wide("second input"));
+        assert_eq!(c.string(Return, 0).unwrap(), wide("separate storage"));
+    });
+    writeln!(report, "Validate declaration and call storage only").unwrap();
     for spec in NATIVES
         .iter()
         .filter(|s| s.class_name == "IpDrv.InternetLink" && s.function_name != "IsDataPending")

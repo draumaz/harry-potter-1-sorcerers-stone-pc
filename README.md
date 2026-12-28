@@ -2,9 +2,9 @@
 
 A native Linux x86-64 port of *Harry Potter and the Sorcerer's Stone* (2001, US PC retail) built on [cefege's shared Rust Unreal Engine 1 reimplementation](https://github.com/cefege/harry-potter-2-chamber-of-secrets-pc/tree/1f8aa95d0a8dde62eb58de628815d3a07df80428).
 
-**The Linux interpreter preview now plays from New Game through the credits.** The native player reads your original retail packages directly, renders with Vulkan and supports widescreen displays. It runs without Wine or Proton.
+**Play from New Game through the credits on Linux.** This unofficial port reads the original retail packages directly, renders with Vulkan and supports widescreen displays. It runs without Wine or Proton.
 
-The [v1.0.0 target](#release-checklist) is offline single-player on Linux x86-64. The native player runs the scripts from your own disc. Start a new game or use saves created by this port. Back up your saves before testing.
+The [v1.0.0 candidate](#release-checklist) supports offline single-player on Linux x86-64. The native player runs the scripts from your own disc. Start a new game or use saves created by this port. Back up your saves before upgrading.
 
 > **Bring your own game data.** No copyrighted game assets, disc images, executables, or saved games are included in this repository. You need your own copy of the US English PC release.
 
@@ -25,20 +25,37 @@ The [v1.0.0 target](#release-checklist) is offline single-player on Linux x86-64
 
 ---
 
-## Quick Start (Packaged Linux Preview)
+## Quick Start
 
-[Build the preview](#building-from-source) and extract it into a new directory. Mount your US English PC disc and locate the folder containing `System`, `Maps` and `Music`. In the extracted `hp1-linux-x86_64-preview` directory, run
+This repository distributes source. [Build the player](#building-from-source) to get the archive and its checksum. For the v1.0.0 package, place both files in a new directory and open a terminal there. Stop if either checksum check fails.
 
 ```sh
+sha256sum -c hp1-linux-x86_64-v1.0.0.tar.gz.sha256
+tar -xpf hp1-linux-x86_64-v1.0.0.tar.gz
+cd hp1-linux-x86_64-v1.0.0
 sha256sum -c SHA256SUMS
+./play --version
+```
+
+Mount your US English PC disc. Replace `/path/to/disc` with the folder containing `System`, `Maps` and `Music`.
+
+```sh
 ./play --install-data "/path/to/disc"
 ./play --check-data
 ./play
 ```
 
-Install once. The installer refuses to overwrite an existing directory. For later launches run `./play` or `./play -window`. You can also use `./play "/path/to/Unreal"` with a separately prepared data directory.
+Once the data check reports **269 files verified**, you can unmount the disc. For later launches run `./play` or `./play -window`. You can also use `./play "/path/to/Unreal"` with a separately prepared data directory.
+
+### Saves and upgrades
 
 The default location is `~/.local/share/harry-potter-1/`, or `$XDG_DATA_HOME/harry-potter-1/` when an absolute data home is set. The disc files go in `Unreal/`, saves in `User/Save/`, and preferences in `User/HP.ini` and `User/User.ini`.
+
+**Upgrading** — Back up the entire `User/` directory with the game closed. Extract the new player separately and run `./play --check-data`. The installer refuses to replace an existing data directory. If you need a fresh profile, point `XDG_DATA_HOME` to a new absolute directory for both installation and play.
+
+If the installer reports that the destination already exists, run `./play --check-data`. A valid installation is ready to play. If the check fails, keep the old data and saves, then reinstall from the disc into a fresh data home.
+
+**Original Windows saves are unverified.** For a private experiment with a trusted pair, the [source-only import tool](Build/import_hp1_save.py) can inspect both files and copy them into a new profile. See [save import and upgrades](Docs/HP1_PORT_STATUS.md#save-import-and-upgrades) for limits and instructions.
 
 ### Display settings
 
@@ -49,6 +66,11 @@ The player uses the monitor refresh rate when available. To choose a cap, close 
 - **Linux x86-64** with a Vulkan driver, X11 or Xwayland, GTK 3, libX11, libudev, PulseAudio and ALSA libraries.
 - **glibc 2.35** for the tested portable build. A build linked against a newer system can require a newer glibc.
 - **Python 3.10 or newer** for installation and data checks. Running the extracted player with prepared data does not require Python.
+
+### Troubleshooting
+
+- If fullscreen startup fails, try `./play -window`. Check that the Vulkan driver can present to your X11 or Xwayland session. Intel presentation requires DRI3 on X11.
+- For a bug report, include `./play --version`, your Linux distribution, GPU, driver, display mode and steps to reproduce. The engine version shown in a diagnostic log is separate from the package version. Keep game files, saves and private logs out of public issues.
 
 ---
 
@@ -65,36 +87,32 @@ cd ../hp1-engine
 
 `prepare-engine.sh` creates a fresh directory, fetches the pinned engine commit (`1f8aa95`), verifies and applies [engine.patch](engine.patch), and installs the files listed in [new-files.txt](new-files.txt). To work offline, pass an existing local checkout as a second argument.
 
-### 2. Prepare Retail Data & Build
+### 2. Build a Linux package
 
-Follow `Docs/BUILDING.md` in the assembled tree for Rust and CMake setup. From that tree, run
-
-```sh
-disc=/path/to/mounted/disc
-python3 Build/prepare_hp1_data.py --from-disc "$disc" --root HarryPotter1/Unreal
-python3 Build/prepare_hp1_data.py --root HarryPotter1/Unreal --check
-
-cmake --preset linux-x64 -B out/hp1-managed -DHP1_BUILD_REFERENCE_PLAYER=ON
-cmake --build out/hp1-managed --target hp1_reference_player
-cmake -S . -B out/hp1-managed
-
-ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
-out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal"
-```
-
-To package the player, install GNU `readelf` and run
+Use the Linux prerequisites in the assembled tree's `Docs/BUILDING.md`, Rust 1.99 or later, Python 3.10 or later and GNU `readelf`. Prepare the Cargo cache once while online. The package build runs Cargo offline. No game data is needed to build the player.
 
 ```sh
-cmake --build out/hp1-managed --target hp1_linux_preview
+cargo fetch --locked --target x86_64-unknown-linux-gnu
+cmake --preset linux-x64 -B out/hp1-build -DHP1_BUILD_REFERENCE_PLAYER=ON \
+  -DHP1_PREVIEW_SYSROOT="${HP1_SDK:-}"
+cmake --build out/hp1-build --target hp1_linux_release
+cd out/hp1-build/hp1-release
 ```
 
-The build prints the archive path under `out/hp1-managed/hp1-preview/`. It includes the launcher, installer, licenses and checksums. See **Build a local HP1 preview** in the assembled tree's `Docs/OPERATIONS.md` for glibc sysroot linking and archive verification.
+Continue with [Quick Start](#quick-start). The versioned package enforces a glibc 2.35 ceiling. On a newer build host, set `HP1_SDK` to a compatible multiarch sysroot before configuring. See **Build and verify the standalone HP1 Linux package** in the assembled tree's `Docs/OPERATIONS.md` for setup and verification.
+
+For a local build using your system libraries, you can instead run the following from the assembled tree. Extract the printed archive, enter `hp1-linux-x86_64-preview/` and follow the disc installation steps above.
+
+```sh
+cmake --preset linux-x64 -B out/hp1-local -DHP1_BUILD_REFERENCE_PLAYER=ON
+cmake --build out/hp1-local --target hp1_linux_preview
+```
 
 ---
 
 ## Status & Verification
 
-![Seven of ten milestones verified. All 30 campaign maps reached from New Game. All 73 saves matched between NVIDIA and Intel.](Docs/progress.svg)
+![Seven of ten engine milestones verified. All 30 campaign maps reached from New Game. All 73 saves matched between NVIDIA and Intel.](Docs/progress.svg)
 
 Three independent [New Game campaigns](Docs/HP1_PORT_STATUS.md#new-game-through-the-credits) passed all 73 saves, the office reload, the full credits scroll and the return to title. The player used the normal menu, gameplay inputs and occupied save slot. Each checkpoint links back to the previous one. The test starts fresh player processes to verify that the game can resume.
 
@@ -102,7 +120,7 @@ The NVIDIA and Intel runs using the same data matched **all 146 files byte for b
 
 ### Performance
 
-Uncapped averages and 1% lows on a Quadro T1000 Max-Q laptop GPU, measured on virtual displays. Actual rates depend on the hardware and scene.
+These uncapped averages and 1% lows come from the [renderer build](Docs/HP1_PORT_STATUS.md#renderer-upload-qualification-and-live-performance-d8a9258c) before the desktop close and menu fixes. The Quadro T1000 Max-Q laptop GPU rendered to virtual displays. Actual rates depend on the hardware and scene.
 
 | Resolution | Quidditch average / 1% low | Dungeon average / 1% low |
 | --- | ---: | ---: |
@@ -114,7 +132,9 @@ With a 240 FPS cap at 1080p the dungeon reached 240.00 FPS and Quidditch average
 
 ### Release checklist
 
-The standalone Linux build is being checked with a clean disc installation, a full campaign on the packaged executable, save and reload tests, and an audit of the files and notices in the archive. It uses the same interpreter as the verified campaigns.
+**The [standalone candidate](Docs/HP1_PORT_STATUS.md#corrected-standalone-build) is ready for independent playtesting.** Two builds produced identical archives. Checks covered a fresh disc installation, all 41 maps, desktop close, menu scaling, audio and save upgrades. No v1.0.0 release has been published.
+
+The three complete campaigns used earlier builds. On the candidate, the first seven saves matched the disc campaign byte for byte before the repeat run was stopped. A separate check loaded the earlier Mirror save, played the final fight and story, reproduced both office files exactly and verified the credits with and without reloading.
 
 The graphic tracks the broader engine project. Seven of its ten milestones have passed. The last three remain open for that project and fall outside the standalone Linux release.
 
@@ -140,22 +160,24 @@ Full technical history, failure investigations, hardware measurements, and repro
 
 ### Key CTest Targets
 
-Select one test at a time in a configured build. On a headless host, wrap the outer CTest command once with the host display helper. For example, on a desktop with a display available, run
+Configure the test build as described in the assembled tree's `Docs/OPERATIONS.md`. Run one test at a time. On a headless host, wrap the outer CTest command once with the host display helper. To check a desktop installation, run
 
 ```sh
-ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_smoke$'
+ctest --test-dir out/hp1-release-check --no-tests=error --output-on-failure -R '^hp1_smoke$'
 ```
 
 | Test Group | Coverage |
 | --- | --- |
-| `hp1_data_admission`, `hp1_preview_install`, `hp1_preview_launch` | 269-file disc installation, SHA-256 verification, clean user profile launch |
+| `hp1_release_package`, `hp1_release_install`, `hp1_release_launch`, `hp1_window_close`, `hp1_data_admission` | Archive and checksum checks, 269-file disc installation, clean launch and desktop close |
 | `hp1_smoke`, `hp1_extended_smoke`, `hp1_desktop_sweep`, `hp1_timeline_sweep`, `hp1_render_compare`, `hp1_surface_lighting` | Boot, 41-map presentation, frame and state comparison on the same GPU, surface lighting |
 | `hp1_menu_input`, `hp1_audio`, `hp1_save_roundtrip`, `hp1_slot_switch` | Stock menus, audio mixer, save/reload, multi-slot switching |
-| `hp1_widescreen_projection`, `hp1_ui_alignment`, `hp1_mouse_accuracy`, `hp1_spell_projection`, `hp1_wide_lesson`, `hp1_wide_cutscene`, `hp1_wide_effects`, `hp1_match_aspect` | Hor+ framing, HUD/menu layout, mouse/spell aiming, cutscenes, and Quidditch across 4:3–32:9 |
+| `hp1_save_import`, `hp1_save_import_external`, `hp1_save_upgrade_ending` | Isolated import, source preservation, load in a fresh process and upgrade from an earlier completed campaign |
+| `hp1_script_inputs`, `hp1_internet_link`, `hp1_binding_reconciliation` | Script inventory, native call signatures and unresolved package loads |
+| `hp1_widescreen_projection`, `hp1_ui_alignment`, `hp1_mouse_accuracy`, `hp1_options_scale`, `hp1_spell_projection`, `hp1_wide_lesson`, `hp1_wide_cutscene`, `hp1_wide_effects`, `hp1_match_aspect` | Hor+ framing, HUD/menu layout, mouse/spell aiming, cutscenes, and Quidditch across 4:3–32:9 |
 | `hp1_high_refresh`, `hp1_frame_independence`, `hp1_gameplay_timing`, `hp1_jump_timing`, `hp1_save_timing`, `hp1_audio_timing`, `hp1_realtime_quidditch`, `hp1_realtime_gameplay` | Fixed 60 Hz determinism (30–240 Hz) and live 1080p/1440p/4K/21:9 frame pacing |
 | `hp1_campaign_chain`, `hp1_campaign_resume`, `hp1_campaign_ending`, `hp1_chain_compare`, `hp1_chain_match_timing` | Linked New Game progression, save comparisons, first-match timing, final fight, credits and title return |
 
-For fast checks, use the nearest verified checkpoint from the same player and installation. The data-only `hp1_chain_compare` verifies two existing histories and compares both files at every stage. Reserve a fresh `hp1_campaign_chain` for a changed player or a release check. The assembled tree's `Docs/OPERATIONS.md` lists the checkpoint settings.
+For fast checks, use the nearest verified checkpoint from the same player and installation. The data-only `hp1_chain_compare` verifies two existing histories and compares both files at every stage. For a new player, `hp1_save_upgrade_ending` can test compatibility with a previous completed campaign by replaying only the ending. Reserve a fresh `hp1_campaign_chain` for changes that need full-route coverage. The assembled tree's `Docs/OPERATIONS.md` lists the checkpoint settings.
 
 ### Campaign Coverage
 

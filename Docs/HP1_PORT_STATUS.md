@@ -15,11 +15,14 @@ An independent installation using only the 269 English disc files
 completed the same route. The game used the original menu, spells,
 combat, pickups and level transitions.
 
-The [Linux preview](#linux-preview-with-glibc-235) uses the experimental
-reference interpreter. See [release readiness](#linux-release-readiness)
-for what remains before v1.0.0. The earlier sections below preserve
-the development history, including failed checks and the first results
-from individual checkpoints.
+The [standalone Linux candidate](#corrected-standalone-build) is ready for
+independent testing with US English retail data and Linux-created saves.
+It runs the disc scripts with the reference interpreter. The candidate
+matched the earlier campaign through seven saves and completed a separate
+[upgrade from the Mirror](#save-import-and-upgrades). See [release readiness](#linux-release-readiness)
+for the package checks and remaining shared engine work.
+The earlier sections preserve the development history, including failed
+checks and the first results from individual checkpoints.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -11634,8 +11637,9 @@ in `Docs/OPERATIONS.md` in the assembled engine tree for setup.
 **The interpreter has passed campaign qualification.** On 2026-12-28 the
 project owner accepted a standalone Linux x86-64 release using this
 interpreter. The v1.0.0 scope is offline single-player with the US English
-retail data and saves written by the Linux player. Qualify the packaged
-executable, installer, launcher, saves and archive together before tagging.
+retail data and saves written by the Linux player. The packaged player,
+installer, launcher and saves have passed the [candidate checks](#candidate-checks-and-campaign-coverage).
+Independent playtesting is next. Version 1.0.0 remains unpublished.
 
 Seven of the ten broader engine milestones have passed. Full native
 bindings, Windows save compatibility and the shared engine shipping
@@ -11643,7 +11647,7 @@ build remain open. The HP2 compiled-script policy and defaults are
 unchanged. The shared engine still marks `hp1_reference` experimental
 and disabled by default. The standalone package opts in explicitly.
 
-### Packaged player checks
+### Earlier preview checks
 
 The local Linux x86-64 preview contains 16 files. The player's SHA-256 is
 `d8a9258ce6d0091392495c497039b55576604e5c7bdc6f80d1679bb21a3dabfe`.
@@ -11679,12 +11683,355 @@ All 41 fresh reports show 240 presented frames, 120 requested simulation
 steps and zero occluded, outdated or failed frames per map. That is
 9,840 presentations on a virtual display.
 
+Sixteen additional checks brought the total to 22 distinct passes with
+this player under Jammy libraries. They included the full audio sweep,
+high refresh, visibility, a moving door restored from a save, slot
+switching, release aim, target timing, Alohomora, Wingardium, first-match
+timing, widescreen cinematics and lessons, spell projection, interface
+alignment, mouse coordinates and widescreen projection.
+
+### Standalone Linux package
+
+The local `hp1_linux_release` target opts in to the HP1 interpreter on
+Linux x86-64. It uses locked dependencies, disables the default Cargo
+features and restricts direct glibc imports to 2.35 or earlier. The
+preview target retains its original content-addressed names. The
+release target refuses to overwrite different contents under a fixed
+name. Keep the archive and its adjacent checksum together.
+
+The following first package was superseded by the [menu correction](#corrected-standalone-build).
+
+| Earlier candidate artifact | SHA-256 |
+| --- | --- |
+| `hp1-linux-x86_64-v1.0.0.tar.gz` | `09d2d77c9a9807d7cde3bc2a457a690e10dd5c247be925c64dbecebf80b3ae99` |
+| Extracted `bin/hp1` | `27bac3625b101c3759e6148bfe57bc8c6b496346f9d68ee946b1e9d38e475b07` |
+
+The first build used the development tree. An independent build used
+the offline assembly from upstream commit `1f8aa95` and the HP1 overlay,
+a new build directory, Rust 1.101.0 and a Jammy development sysroot.
+The second build took 185 seconds. The two executables, archives and
+external checksums were byte-identical. These hashes identify the tested
+build environment. Other toolchains can produce different bytes.
+
+The 16 regular files include the launcher, native player, data preparation
+tool, instructions, checksums and license notices. The package test
+checked both checksum layers, permissions, metadata, file contents,
+ELF architecture and versioned symbols, then produced an identical repack.
+The two build input lists each contained 728 paths. The non-Rust inputs
+were eight shaders, one SVG, the SADIE impulse responses and two controller
+database paths. The first audit assumed the latter shared a directory.
+The build script actually filters the database for Linux into its output
+directory. A separate reconstruction matched the filtered bytes embedded
+in the player. All 175 external dependencies in the 191-package normal
+Cargo graph matched names and versions in the runtime notices. The ELF
+has no embedded library search path.
+
+Eighteen negative checks on disposable copies rejected bad archives,
+checksums, link substitutions, missing notices, unexpected files,
+changed launchers, wrong modes and attempts to overwrite the package.
+An identical rebuild preserved both existing files. The new installer
+checks used a fresh home, paths containing spaces and the 269-file US
+English installation. The package and the retail data remained unchanged
+after launch. A separate check passed the original preview package,
+installation and launch tests.
+
+#### Desktop close and save continuity
+
+The earlier player `d8a9258c` reached the tutorial with live audio when
+driven through the stock menu with real X11 pointer events. It ignored
+the window manager's close request. The first interactive check required
+termination after 20 seconds. The automated `hp1_window_close` test
+reproduced the timeout on that executable.
+
+The Linux HP1 event handler now recognizes a close request for the
+registered game window and asks the main loop to exit after the current
+callback. Other windows and the HP2 dispatch path keep their behavior.
+The corrected player resumed the earlier Linux slot from the stock menu
+and closed in 0.31 seconds with exit code zero. Both save files matched
+and the disc data passed verification before and after play. On a managed
+1920 by 1080 virtual display the default borderless mode presented
+1,371 frames before a clean close. The bare virtual X server selected a
+smaller mode. These runs did not measure physical display scanout.
+
+The native platform library passed all 111 unit cases with both
+`native-window` and `hp1-reference`. The named checks exercised 12
+display-mode cases, eight HP1 crash-log cases and two each for input
+edges, axis order and releasing held controls. The Linux filter for
+`window_chrome_round_trip` selected zero cases and contributes no evidence.
+
+#### Checks on the extracted executable
+
+The first twelve checks passed on the NVIDIA host. These were
+`hp1_release_package`, `hp1_release_install`, `hp1_release_launch`,
+`hp1_window_close`, `hp1_data_admission`, `hp1_save_isolation`,
+`hp1_smoke`, `hp1_menu_input`, `hp1_save_roundtrip`, `hp1_slot_switch`,
+`hp1_render_compare` and `hp1_audio`. The renderer comparison against
+`d8a9258c` matched 30 frame and state pairs on the Quadro and another
+30 on Intel UHD Graphics. Each comparison used the same adapter for both
+players.
+
+Intel rendered offscreen under Xvfb. Its first `hp1_extended_smoke`
+attempt failed at surface creation because that display lacked DRI3.
+With Gamescope and Xwayland the same test passed in 39.37 seconds.
+`hp1_desktop_sweep` passed in 264.54 seconds. A separate check of the
+41 fresh map reports confirmed all 4,920 frames were presented, with
+zero occluded, outdated or failed frames.
+
+The complete check of this earlier candidate (`27bac362`) found 64
+successful invocations across 51 distinct CTest names, including 12
+under Jammy libraries. Those results describe the desktop close fix.
+The next build has its own package and test records.
+
+#### Correcting 2× bitmap fonts
+
+The earlier checks compared equal-height 720p menus and verified mouse
+targets. A real pointer session exposed a separate problem at 1280 by
+1024. In the Options menu, the ends of several labels vanished at the
+edges of their fields. The exit confirmation, Cancel, Options, Back
+and Exit worked. A private probe initially selected the wrong wrapper
+after switching the home directory. Resolving the host wrapper before
+entering the temporary home fixed the probe setup.
+
+The US interface already selects larger bitmap fonts at **exactly**
+twice the 640 by 480 reference size. The canvas multiplied those glyphs
+by two a second time. This also affected 1280 by 960 and 1920 by 960.
+The same issue on two screens can pass an image comparison between
+them. The new `hp1_options_scale` check clicks through the real title
+and measures the text inside three fields on each screen independently.
+It rejected the earlier Options captures at all three affected sizes.
+
+The modified canvas uses the selected bitmap's native metrics for those
+HP1 console fonts. The script, title font, HUD, shared service ABI and
+HP2 policy remain unchanged. Measurement and drawing use the same scale.
+In a live 1280 by 1024 session the three labels fit, the audio volume
+and broom setting were saved to the profile, and the stock menu exited
+cleanly. All 269 installed files verified again after exit.
+
+The original private 5:4 probe also tripped the wide-screen checker's
+vertical field of view assertion. It recorded 90 degrees horizontally.
+The engine preserves authored horizontal FOV at 4:3 and narrower,
+so 5:4 shows more vertically. The existing 4:3 and wide-screen projection
+checks are unchanged. The live 5:4 result above covers menu layout.
+
+#### Corrected standalone build
+
+| Candidate artifact | SHA-256 |
+| --- | --- |
+| `hp1-linux-x86_64-v1.0.0.tar.gz` | `d23048d9ccea13508ca571c53b8a42d3723c5a7e9ce3f0453fb06348c16d09ac` |
+| Extracted `bin/hp1` | `382cf7c9969de41dca6c289078aa11ef45712828c9e3a5b0c32bd8824dbf127e` |
+
+A second offline assembly and fresh build reproduced this player,
+archive and checksum in 203 seconds of compilation. Both dependency lists
+again contained 728 direct inputs. All 175 external normal dependencies
+matched the runtime notices. The file allowlist, direct library imports
+and glibc 2.35 ceiling held. The NVIDIA package, installation, launch and
+window close checks passed. So did the Intel window close check through
+Xwayland. The new menu test passed on NVIDIA in 229.51 seconds at 1280
+by 960, 1920 by 960, 1920 by 1080, 2560 by 1440 and 3840 by 2160.
+The last three Options captures matched the earlier player pixel for
+pixel. The 1080p title image was also identical.
+
+Intel passed the same five Options sizes in 220.14 seconds. On each GPU
+`hp1_render_compare` matched all 30 frame and state pairs between
+`27bac362` and `382cf7c9`. Both players used the same adapter for each
+comparison. The NVIDIA run took 57.97 seconds and the Intel run took
+70.02 seconds.
+
+The two independent package outputs both contain the same 11,544,793
+archive bytes. All 18 checks of damaged or substituted files on scratch
+copies rejected the invalid input. A separate installation with Python
+3.10.12 used a symlink to the launcher and an absolute data home with
+spaces and accented characters. The data check verified 269 files both
+before and after the second installation attempt. That attempt refused
+to overwrite the installation. Neither the package nor a player profile
+changed. The live PulseAudio test delivered 957,389 nonzero stereo
+frames at 48 kHz to an isolated virtual sink.
+
+#### Shared text and platform checks
+
+The four data-independent tests `canvas_native_text_scalar_contracts`,
+`font_owner_contracts`, `canvas_hotkey_xy_normal_comparison` and
+`canvas_hotkey_scalar_local_witness` each executed a case and passed.
+The console scale unit case also passed with `hp1-reference` and the
+default HP2 catalog available to the test harness. Building all library
+test fixtures with the catalog disabled first reported 52 errors.
+Several fixtures call HP2 APIs unavailable in that configuration.
+The standalone player still builds with default features disabled.
+
+Six cases from `canvas_compatibility_contracts` run without game files.
+They passed both in the default build and with `hp1-reference` added.
+They cover bitmap glyph pages, cursor advancement, shaped metrics,
+clipping, wrapped text and an unavailable backend. The remaining three
+need HP2 prototype data. The data-backed CTest was unavailable.
+
+Clippy still reports five errors in the shared engine at lines unchanged
+from `1f8aa95`. Three unsigned comparisons in `actor_audio_core.rs`
+are always false. Clippy also flags a zero result in `net_demo.rs` and
+an unchanged loop condition in `net_driver.rs`. All five were present
+before the desktop fixes. Comparing primary diagnostics showed no new
+warnings or errors from the bitmap change. No lint was suppressed.
+
+#### Candidate checks and campaign coverage
+
+The candidate is ready for independent testing. The release archive and
+its adjacent checksum remain local. On a fresh installation the launcher
+verified all 269 files before and after presenting 180 title frames. All
+16 package members still passed verification. The profile and retail
+files live outside the package. A fresh offline assembly configured with
+the Linux x64 preset and Clang 23.1.7 passed the build state check. Its
+package, installer, launcher, desktop close and external save tests passed
+against the final archive and extracted player without changing the
+playtest profile.
+
+The first audit of `382cf7c9` found 64 successful CTest invocations
+covering 52 distinct tests. Each saved log identified the archive or
+player. The host NVIDIA checks contributed 36 passes, Intel contributed
+18 and ten used Ubuntu 22.04 runtime libraries with the host driver.
+The Intel desktop and timeline sweeps produced 41 fresh map reports
+each, with 4,920 and 9,840 presentations respectively and no occluded,
+outdated or failed frames. The three-tick audio samples contained
+434,800 nonzero frames across 36 maps. Entry, the troll, Flying Keys,
+the office and startup were silent in that short interval. The live
+audio check above used a virtual sink. The additional Jammy high-refresh
+run was interrupted and its follow-up timeline run did not start.
+Neither contributes to the count.
+
+The three [complete campaign runs](#new-game-through-the-credits) used
+earlier players. The team stopped three repeat runs on the 269-file
+installation to focus on upgrades and independent testing. Each saved
+prefix matched the original disc campaign on both files at every stage.
+
+| Repeat player | Last verified save | Matching files |
+| --- | --- | ---: |
+| Intel `d8a9258c` | 58, `stacks` | 116 |
+| NVIDIA `27bac362` | 31, `fire_seeds` | 62 |
+| NVIDIA `382cf7c9` | 7, `levitation` | 14 |
+
+These partial runs do not establish a new continuous completion on the
+candidate. The compatibility test below covers its ending separately.
+
+#### Save import and upgrades
+
+`Build/import_hp1_save.py` inspects a trusted, local pair without writing
+anything by default. It requires an HP1 v76 world, the HP1 package
+imports and one level. It compares the map in the level's local URL
+with the menu metadata and the installed maps. It rejects duplicate
+case variants and linked files. The optional copy preserves the slot
+number and all bytes and requires a new, absolute data home outside
+the source and installation.
+
+In the assembled engine tree, inspect a slot using the number in its
+filenames. This example uses `Save0.usa` and `GameSaveInfo0`.
+
+```sh
+data="${XDG_DATA_HOME:-$HOME/.local/share}/harry-potter-1/Unreal"
+python3 -B Build/import_hp1_save.py --source "/path/to/Save" --slot 0 --data-root "$data"
+```
+
+To try it separately, append `--new-data-home "$HOME/hp1-import-trial"`
+to that command. From the extracted player directory launch with
+`XDG_DATA_HOME="$HOME/hp1-import-trial" ./play "$data" -window`.
+Keep the original files and your regular profile backed up. See
+**Inspect a save pair and test a Linux upgrade** in the assembled
+`Docs/OPERATIONS.md` for CTest settings. The importer ships as source
+only. A structural match cannot establish that the player will load
+all serialized objects.
+
+All 73 Linux pairs from the earlier disc run named the correct levels
+across 30 maps. After the 64 checks above, `hp1_save_import` created a
+fresh sixth slot through the menu. `hp1_save_import_external` used the
+first slot from the earlier Mirror checkpoint. Both checks verified a
+dry run, case-insensitive filenames, refusal to overwrite and rejection
+of ten invalid inputs. They loaded the copied world in a fresh player
+process without changing either file. The original `hp1_new_game`
+test also passed with the default first slot.
+
+Using the earlier disc player `be7a9e54` as the source, the upgrade check
+verified the entire linked history before loading a copy of save 72 on
+`382cf7c9`. The new player completed the Mirror fight, story, office,
+credits and return to title without interruption. Its two office files
+matched the earlier save 73 byte for byte. Reloading that office verified
+the full credits and title transition a second time. The previous chain
+remained intact. `hp1_save_upgrade_ending` makes this check repeatable
+without copying a receipt to a new player or replaying the full campaign.
+The registered test passed in 479.04 seconds. A separate Python 3.10.12
+check copied the Mirror pair from a directory containing spaces and a
+non-ASCII character. It preserved the file hashes, refused seven invalid
+path or slot combinations and reproduced the script input report.
+
+The original Windows disc contained no saved slot. A private Wine trial
+with a read-only disc image saw the game executable but the Windows
+game could not locate the CD-ROM. It produced no save. Compatibility
+with original Windows saves remains unverified.
+
+#### Script inputs and network declarations
+
+`hp1_script_inputs` compared the independent Python reader with the Rust
+report for all 242 packages. Package headers, 11,505 imports and the
+identities, positions, spans, object flags, parents and native indices
+of script declarations agreed. The 269-file and 297-file installations
+produced identical inventory reports. On the fresh installation the
+initial independent audit differed from the earlier 269-file audit only
+in its root path. The loader check passed. Rust regenerated the same
+package rows and the script report matched byte for byte. Seven
+negative checks rejected a
+malformed row, a duplicate or missing package, a changed import, a
+missing export, a changed header and a changed native index.
+
+| Scope | Classes | Functions | Native functions | States | Enums | Structs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All packages | 1,259 | 4,933 | 371 | 560 | 82 | 64 |
+| 29 System packages | 1,247 | 4,900 | 358 | 560 | 81 | 63 |
+| Four network packages within System | 73 | 519 | 31 | 10 | 5 | 2 |
+
+The version 69 texture package `Textures/Editor.utx` shares a name with
+`System/Editor.u` at version 76. The report keeps its declarations
+separate. The dependency order contains all 29 System packages and
+`Textures/HPEdit.utx`. The test verifies the order and produces a
+private inventory, with no extracted script source or compiled output.
+
+Six network checks passed. They covered `hp1_internet_link`,
+`hp1_tcp_link`, `hp1_udp_link`, `hp1_web_requests`, `hp1_link_resolver`
+and `hp1_link_events`. The new declaration check compares the two
+string arguments and string return value of `InternetLink.Validate`
+against the original property chain. It verifies that each string has
+independent storage. No handler was registered. The five reconciliation
+checks passed and still identify the four blocked packages below.
+
+#### Shared engine verification
+
+The shared importer now records and verifies Cargo directives in both
+the older unit's `output` file and the newer package/hash layout's
+`run/stdout`. It selects the layout from the build unit and rejects a
+second candidate, a missing file or a symlink. The first importer test
+had no executable. The original capture tool then failed on Cargo
+1.101.0's new layout. After the change, Make and Ninja builds produced
+an identical importer. The importer comparison, CLI, library, process
+and path safety checks passed. All 57 native producer cases passed with
+the matching LLVM 23.1.7 tools exposed to the test in a private mount.
+The host Rust tool directory initially lacked `llvm-nm`.
+
+Regeneration of the frozen HP2 catalog and the script input, retail
+script campaign, prototype archive, save profile, saved package admission
+and network archive contracts passed. A clean assembly repeated the
+regeneration, script input, retail campaign and prototype checks and
+passed the progress report contract. These checks can run without the
+HP2 game. The native script binding lifetime test failed on the
+missing retail input.
+
+The separate `native_free_import` audit still fails on the host's Linux
+headers. After using Ninja and the pinned sources under the build tree,
+the audit reported 26,346 references to 324 distinct system headers.
+An independent check matched all 324 files against five signed Linux
+distribution packages. The shared audit does not accept that evidence.
+Its trust rules and the HP2 shipping policy remain unchanged.
+
 ### Work outside the standalone Linux release
 
 | Requirement | Evidence and remaining work |
 | --- | --- |
 | Native bindings | Reconciliation recorded 1,501 bound declarations, 104 in packages that failed to load and 25 outside the script root. Full layout still fails on `IpDrv.InternetLink.Validate`. This blocks `IpDrv`, `IpServer`, `UBrowser` and `UWeb`. The single-player route does not exercise this native function. |
-| Original saves | Neither prepared HP1 data set contains an original Windows save package. Test authentic 2001 Windows slots with their metadata. Engine-written saves and synthetic fixtures only cover their own formats. |
+| Original saves | The [source importer](#save-import-and-upgrades) passed with Linux saves. A trusted 2001 Windows slot and its matching metadata are still needed for a compatibility result. |
 | Compiled scripts | Kuznya lacks `dotnet` and the generalized `RetailExport.dll`. The pinned engine also lacks `Program.cs`, `Hp2Branch.cs`, `AuditExport.cs` and `RetailExport.csproj` for that producer. The recovery step in `Build/script_port.py` needs the exporter, producer sources and a reconciled inventory. No HP1 shipping catalog was generated. HP2's frozen inputs are unchanged. |
 | Physical display | The only connected output reports 1920 by 1080 at 60.003 and 48.004 Hz. Verify scanout on a physical high-refresh display. Virtual frame pacing and fixed replay rates measure different properties. |
 | HP2 regressions | No runnable HP2 retail or prototype packages are available. The source tree lacks the required System and Maps directories. The earlier NVIDIA world-scale alpha discrepancy and skeletal collision mismatches also occurred on the pinned upstream baseline. Keep those failures open and run the data-backed suite when the proper inputs are available. |
@@ -11696,8 +12043,11 @@ audio are part of this source update. There is no v1.0.0 tag.
 
 ```text
 Build/CMake/HP2Targets.cmake
+Build/capture_cargo_provenance.py
+Build/check_native_free.py
 Build/feature-gates.json
 Build/hp2_state.py
+Build/import_hp1_save.py
 Build/package_hp1.py
 Build/prepare_hp1_data.py
 Build/run_wgpu_smoke.py
@@ -11754,8 +12104,10 @@ Tests/Hp1PreviewLaunch.py
 Tests/Hp1Rain.py
 Tests/Hp1Resume.py
 Tests/Hp1Return.py
+Tests/Hp1SaveImport.py
 Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
+Tests/Hp1ScriptInputs.py
 Tests/Hp1SecondMatch.py
 Tests/Hp1Shelf.py
 Tests/Hp1SlotSwitch.py
@@ -11770,6 +12122,7 @@ Tests/Hp1Vault.py
 Tests/Hp1Vines.py
 Tests/Hp1Wall.py
 Tests/Hp1Weights.py
+Tests/Hp1WindowClose.py
 Tests/NativeFreeProducerTests.py
 crates/hp2-audio/Cargo.toml
 crates/hp2-audio/src/embedded_music.rs
@@ -11822,6 +12175,8 @@ crates/hp2-engine/src/audio_owner.rs
 crates/hp2-engine/src/audio_owner/hp1.rs
 crates/hp2-engine/src/brush_builder.rs
 crates/hp2-engine/src/camera_owner.rs
+crates/hp2-engine/src/canvas_owner.rs
+crates/hp2-engine/src/canvas_text.rs
 crates/hp2-engine/src/canvas_vm_native.rs
 crates/hp2-engine/src/collision_owner.rs
 crates/hp2-engine/src/console_owner.rs
@@ -11896,6 +12251,7 @@ crates/hp2-game/src/main_loop_services.rs
 crates/hp2-platform/Cargo.toml
 crates/hp2-platform/src/crash_reporter.rs
 crates/hp2-platform/src/crash_reporter/log.rs
+crates/hp2-platform/src/native_window.rs
 crates/hp2-platform/src/window_lifecycle.rs
 crates/hp2-render/src/scene_pipeline.rs
 crates/hp2-wgpu/Cargo.toml

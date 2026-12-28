@@ -233,6 +233,51 @@ def menu(binary, root, click):
                 raise RuntimeError(f"UI differs from the equal-height 4:3 viewport in {work}")
 
 
+def options_labels(frame):
+    """Require intact purple menu labels inside their authored 640 by 480 fields."""
+    width, height = frame.size
+    scale = min(width / 640, height / 480)
+    left, top = (width - 640 * scale) / 2, (height - 480 * scale) / 2
+    pixels = frame.load()
+    # A comparison across equal-height viewports alone misses the same clipped
+    # labels on both displays. Check the text extent on each page independently.
+    fields = (
+        ("Texture Detail", 40, 156, 144, 191, 45, 82),
+        ("Sound Volume", 40, 382, 144, 411, 50, 85),
+        ("Invert Broom Control", 339, 415, 494, 442, 74, 131),
+    )
+    for name, x0, y0, x1, y1, min_width, max_width in fields:
+        points = []
+        for y in range(round(top + y0 * scale), round(top + y1 * scale)):
+            for x in range(round(left + x0 * scale), round(left + x1 * scale)):
+                r, g, b = pixels[x, y]
+                if g < 70 and r > g + 30 and b > g + 30:
+                    points.append((x, y))
+        if not points:
+            raise RuntimeError(f"Missing {name} at {frame.size}")
+        xs, ys = zip(*points)
+        w, h = (max(xs) - min(xs) + 1) / scale, (max(ys) - min(ys) + 1) / scale
+        if not (min_width <= w <= max_width and 6 <= h <= 13):
+            raise RuntimeError(f"Unexpected {name} extent {w:g} by {h:g} at {frame.size}")
+
+
+def options_scale(binary, root):
+    # 960 pixels high selects the retail 2x faces. Test both a 4:3 canvas
+    # and a wider desktop, then check fractional and higher scale factors.
+    for width, height in ((1280, 960), (1920, 960), (1920, 1080), (2560, 1440), (3840, 2160)):
+        scale = height / 720
+        x, y = round(width / 2 + 17 * scale), round(591 * scale)
+        script = f"tick 0.05\nidle 320\nmouse {x} {y}\nidle 2\npress LeftMouse\nidle 100\n"
+        work, text = play(binary, root, "startup", (width, height), 400, replay=script, capture=[399])
+        if "ChangePage Transient.FEOptionsPage" not in text:
+            raise RuntimeError(f"Missed the Options page in {work}")
+        frame = image(work, 399)
+        if frame.size != (width, height):
+            raise RuntimeError(f"Incorrect viewport in {work}")
+        options_labels(frame)
+        print(f"Options labels fit at {width}x{height}", flush=True)
+
+
 RATES = (30, 60, 90, 120, 144, 165, 240)
 
 
@@ -423,6 +468,8 @@ if __name__ == "__main__":
         realtime_gameplay(binary, root, quidditch=True)
     elif mode == "high_refresh":
         high_refresh(binary, root)
+    elif mode == "options_scale":
+        options_scale(binary, root)
     elif mode in ("ui_alignment", "mouse_accuracy"):
         menu(binary, root, mode == "mouse_accuracy")
     else:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a private Linux HP1 interpreter preview from an explicit file list."""
+"""Build Linux HP1 interpreter packages from an explicit file list."""
 
 from __future__ import annotations
 
@@ -19,6 +19,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "hp1-linux-x86_64-preview"
+VERSION = "1.0.0"
+RELEASE_NAME = f"hp1-linux-x86_64-v{VERSION}"
+RELEASE_GLIBC = "2.35"
 FILES = {
     "LICENSE": "LICENSE",
     "licenses/NOTICE.md": "NOTICE.md",
@@ -76,7 +79,7 @@ def glibc_version(binary: Path, limit: str | None) -> str:
 def build(target: Path, cargo: str, sysroot: Path | None, limit: str | None) -> bytes:
     """Request only the reference graph and check the actual compiler outputs."""
     if sys.platform != "linux" or platform.machine() != "x86_64":
-        raise ValueError("The preview currently requires a native Linux x86-64 build")
+        raise ValueError("Packaging requires a native Linux x86-64 build")
     registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")).resolve()
     env = os.environ.copy()
     # Use a private target directory. Keep user and build paths out of panic
@@ -120,10 +123,12 @@ def build(target: Path, cargo: str, sysroot: Path | None, limit: str | None) -> 
     return data
 
 
-LAUNCH = b"""#!/usr/bin/env bash
+LAUNCH_HEADER = b"""#!/usr/bin/env bash
 set -eu
 unset CDPATH
 here=$(dirname -- "$(readlink -f -- "$0")")
+"""
+LAUNCH_BODY = b"""\
 usage() {
     echo "Usage: ./play [data-directory] [-window]" >&2
     echo "       ./play --install-data /path/to/disc" >&2
@@ -158,6 +163,14 @@ fi
 root=$(cd -- "$root" && pwd -P)
 exec "$here/bin/hp1" "-datadir=$root" "$@"
 """
+LAUNCH = LAUNCH_HEADER + LAUNCH_BODY
+RELEASE_TITLE = f"HP1 for Linux x86-64 v{VERSION}"
+RELEASE_LAUNCH = LAUNCH_HEADER + f"""\
+if [[ ${{1:-}} == --version ]]; then
+    echo "{RELEASE_TITLE}"
+    exit 0
+fi
+""".encode() + LAUNCH_BODY
 
 README = b"""HP1 for Linux x86-64
 Private interpreter preview
@@ -192,8 +205,58 @@ and logs private. Verify the extracted files with sha256sum -c SHA256SUMS.
 """
 
 
-def payload(player: bytes) -> dict[str, bytes]:
-    entries = {"bin/hp1": player, "play": LAUNCH, "README.txt": README}
+RELEASE_README = f"""{RELEASE_TITLE}
+Harry Potter and the Sorcerer's Stone (2001) | Offline single-player
+
+You need your own US English PC disc. This unofficial port includes no
+game data. The player runs the original scripts from your installation.
+
+First launch
+------------
+Extract into a new folder and open a terminal in it. Mount the disc.
+Replace /path/to/disc with the folder containing System, Maps and Music.
+
+  sha256sum -c SHA256SUMS
+  ./play --install-data "/path/to/disc"
+  ./play --check-data
+  ./play
+
+The installer copies and verifies 269 files. It refuses to overwrite
+an existing installation. Once installed, you can unmount the disc.
+For later launches, use ./play or ./play -window. With a prepared data
+folder elsewhere, use ./play "/path/to/Unreal". Run ./play --version to
+check the package version.
+
+Requirements
+------------
+Linux x86-64, glibc {RELEASE_GLIBC} or newer, Vulkan drivers, X11 or Xwayland,
+GTK 3, libX11, libudev, PulseAudio and ALSA. Use Python 3.10 or newer
+for installation and data checks. Play works without Python.
+
+Saves and settings
+------------------
+Look in ~/.local/share/harry-potter-1 or, if you set an absolute data
+home, $XDG_DATA_HOME/harry-potter-1. Unreal holds the game files.
+User/Save holds your slots. Back up the entire User directory before
+upgrading. Keep the files for each slot together. Start a new game or
+use this port's saves. Original Windows save imports are unsupported.
+
+To adjust the frame cap, quit and edit FrameRateLimit in the existing
+[Engine.GameEngine] section of User/HP.ini. Use 0 for uncapped rendering.
+Run ./play -window if full screen fails. If a data check fails, keep
+User safe and install from the original disc into a fresh data home.
+
+Based on cefege's Rust engine. See LICENSE and licenses/ for attribution.
+The HP2 importer mentioned in the upstream notices is separate.
+Source and issue tracker
+https://github.com/draumaz/harry-potter-1-sorcerers-stone-pc
+Keep game files, saves, and private logs out of public issue reports.
+""".encode()
+
+
+def payload(player: bytes, *, release: bool = False) -> dict[str, bytes]:
+    entries = {"bin/hp1": player, "play": RELEASE_LAUNCH if release else LAUNCH,
+               "README.txt": RELEASE_README if release else README}
     for name, relative in FILES.items():
         source = ROOT / relative
         if source.resolve(strict=True) != source or not source.is_file():
@@ -205,16 +268,41 @@ def payload(player: bytes) -> dict[str, bytes]:
     return entries
 
 
-def archive(destination: Path, entries: dict[str, bytes]) -> None:
+def archive(destination: Path, entries: dict[str, bytes], *, release: bool = False) -> None:
     """Make a stable tarball. Never collect a directory or reuse staging files."""
     with destination.open("xb") as stream, gzip.GzipFile(
         fileobj=stream, mode="wb", filename="", mtime=0, compresslevel=6
     ) as zipped, tarfile.open(fileobj=zipped, mode="w", format=tarfile.USTAR_FORMAT) as tar:
         for name, data in sorted(entries.items()):
-            item = tarfile.TarInfo(f"{NAME}/{name}")
+            item = tarfile.TarInfo(f"{RELEASE_NAME if release else NAME}/{name}")
             item.mode = 0o755 if name in {"bin/hp1", "play"} else 0o644
             item.size = len(data)
             tar.addfile(item, io.BytesIO(data))
+
+
+def store_package(output: Path, player: bytes, *, release: bool = False) -> Path:
+    """Keep existing packages immutable, including fixed-name release files."""
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output) as scratch:
+        new = Path(scratch) / "hp1.tar.gz"
+        archive(new, payload(player, release=release), release=release)
+        digest = sha256(new.read_bytes()).hexdigest()
+        name = RELEASE_NAME if release else f"{NAME}-{digest[:16]}"
+        destination = output / f"{name}.tar.gz"
+        files = {destination: new}
+        if release:
+            checksum = Path(scratch) / "checksum"
+            checksum.write_bytes(f"{digest}  {destination.name}\n".encode())
+            files[output / (destination.name + ".sha256")] = checksum
+        for target, source in files.items():
+            if target.is_symlink() or (target.exists() and target.read_bytes() != source.read_bytes()):
+                raise ValueError(f"Refusing to replace a different package file at {target}")
+        for target, source in files.items():
+            if not target.exists():
+                os.link(source, target)
+    print(f"Player SHA-256 {sha256(player).hexdigest()}")
+    print(f"{digest}  {destination}")
+    return destination
 
 
 def main() -> None:
@@ -224,21 +312,15 @@ def main() -> None:
     parser.add_argument("--cargo", default="cargo")
     parser.add_argument("--sysroot", type=Path, help="Optional x86-64 multiarch SDK for the final link")
     parser.add_argument("--max-glibc", help="Reject a player importing newer glibc symbols")
+    parser.add_argument("--release", action="store_true",
+                        help="Build the standalone versioned package and its SHA-256 file")
     args = parser.parse_args()
+    if args.release and args.max_glibc not in (None, RELEASE_GLIBC):
+        parser.error(f"The standalone release requires --max-glibc={RELEASE_GLIBC}")
     player = build(args.target_dir.resolve(), args.cargo,
-                   args.sysroot.resolve(strict=True) if args.sysroot else None, args.max_glibc)
-    args.output.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=args.output) as scratch:
-        new = Path(scratch) / "preview.tar.gz"
-        archive(new, payload(player))
-        digest = sha256(new.read_bytes()).hexdigest()
-        destination = args.output / f"{NAME}-{digest[:16]}.tar.gz"
-        if destination.is_symlink() or (destination.exists() and destination.read_bytes() != new.read_bytes()):
-            raise ValueError("Refusing to replace a different package")
-        if not destination.exists():
-            new.rename(destination)
-    print(f"Player SHA-256 {sha256(player).hexdigest()}")
-    print(f"{digest}  {destination}")
+                   args.sysroot.resolve(strict=True) if args.sysroot else None,
+                   RELEASE_GLIBC if args.release else args.max_glibc)
+    store_package(args.output, player, release=args.release)
 
 
 if __name__ == "__main__":

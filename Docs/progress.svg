@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" role="img" aria-labelledby="title desc">
-  <title id="title">70% of port milestones verified. All 30 campaign maps and 73 matching saves.</title>
-  <desc id="desc">Seven of ten milestones passed. The campaign reached all 30 maps from New Game, played the credits and returned to the title. NVIDIA and Intel produced identical world and metadata files for all 73 saves.</desc>
+  <title id="title">70% of engine milestones verified. All 30 campaign maps and 73 matching saves.</title>
+  <desc id="desc">Seven of ten shared engine milestones passed. The Linux campaign reached all 30 maps from New Game, played the credits and returned to the title. NVIDIA and Intel produced identical world and metadata files for all 73 saves.</desc>
   <rect width="1000" height="460" rx="18" fill="#151929"/>
   <g font-family="DejaVu Sans, sans-serif" fill="#f8f5eb" font-weight="bold">
     <text x="30" y="65" font-size="56" fill="#ffcf62">70%</text>
-    <text x="970" y="56" text-anchor="end" font-size="28">7 of 10 port milestones verified</text>
+    <text x="970" y="56" text-anchor="end" font-size="28">7 of 10 engine milestones verified</text>
     <g fill="none" stroke-width="32">
       <path d="M30 102H970" stroke="#444e67"/>
       <path d="M30 102H688" stroke="#ffcf62"/>

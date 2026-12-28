@@ -851,11 +851,15 @@ def tutorial(binary, root):
             raise RuntimeError(f"Player did not stop at tick {tick} in {work}")
 
 
-def opening_save(binary, root):
-    # Start Game, first empty slot, then no further input. HPConsole owns
+def opening_save(binary, root, *, slot=0):
+    if slot not in range(6):
+        raise ValueError("Select a menu slot from 0 through 5")
+    row, column = divmod(slot, 3)
+    x, y = 227 + 278 * column, 244 + 279 * row
+    # Start Game, selected empty slot, then no further input. HPConsole owns
     # the story, server travel, slot save and progress draw.
     select = ("tick 0.10\nidle 320\nmouse 530 595\nidle 2\npress LeftMouse\n"
-              "idle 34\nmouse 227 244\nidle 2\npress LeftMouse\n")
+              f"idle 34\nmouse {x} {y}\nidle 2\npress LeftMouse\n")
     script = select + "idle 2100\n"
     ticks = [320, 400, 650, 1100, 1450, 1700, 1949]
     work, text = run(binary, root, "startup", script, 1950, audio=True, checkpoints=ticks,
@@ -870,8 +874,8 @@ def opening_save(binary, root):
             raise RuntimeError(f"Missing new-game step {marker} in {work}")
     opening = text.split("ChangePage Transient.FEStoryBookPage", 1)[1].split("Browse: Lev_Tut1.unr", 1)[0]
     verify_dialogue(work, opening, 14, text)
-    snapshot = check_world_save(work)
-    info = snapshot.with_name("GameSaveInfo0").read_bytes()
+    snapshot = check_world_save(work, slot)
+    info = snapshot.with_name(f"GameSaveInfo{slot}").read_bytes()
     if info != struct.pack("<4i", 0, 0, 0, -1) + b"\x09Lev_Tut1\0":
         raise RuntimeError(f"Incorrect opening save metadata in {work}")
     points = json.loads((work / "flight.json").read_bytes())["checkpoints"]
@@ -883,7 +887,7 @@ def opening_save(binary, root):
         if pawns != [f"{level}.Harry0"]:
             raise RuntimeError(f"Unexpected player at tick {point['tick']} in {work}")
 
-    return select, {snapshot.name: snapshot.read_bytes(), "GameSaveInfo0": info}
+    return select, {snapshot.name: snapshot.read_bytes(), f"GameSaveInfo{slot}": info}
 
 
 def new_game(binary, root):
