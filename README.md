@@ -4,7 +4,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ## Port progress
 
-![60% of port milestones verified. All 30 campaign maps reached. 32 of 73 saves matched across two builds.](Docs/progress.svg)
+![60% of port milestones verified. All 30 campaign maps reached. 33 of 73 saves matched across two builds.](Docs/progress.svg)
 
 **The ending and credits run on Linux.** From the last book, Harry won the Mirror fight, saved in the office with 277 points, rolled the credits and returned to the title screen in one launch. A second test reloaded that save and verified the credits again. Verification of the whole route from New Game is still in progress.
 
@@ -15,13 +15,13 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 The map bar counts 29 `Lev*.unr` maps and `Snapes_Office.unr`, which the game loads after the last storybook. Each map counts once. Direct launches don’t count. The upper bar credits the campaign only after a verified playthrough from New Game through the ending.
 
-The final bar tracks [two runs from New Game](Docs/HP1_PORT_STATUS.md#fourth-and-fifth-cave-books-on-both-builds). The Intel and NVIDIA builds have produced byte-identical world and slot files at **32 of 73 saves**. The credits come after the last save.
+The final bar tracks [two runs from New Game](Docs/HP1_PORT_STATUS.md#from-the-fifth-cave-book-to-the-match-on-both-builds). The Intel and NVIDIA builds have produced byte-identical world and slot files at **33 of 73 saves**. The credits come after the last save.
 
 ### Latest campaign tests
 
-Both builds crossed the [forest](Docs/HP1_PORT_STATUS.md#forest-exit-on-both-builds) and saved 15 seeds at the [fifth cave book](Docs/HP1_PORT_STATUS.md#fourth-and-fifth-cave-books-on-both-builds). The exit test caught a missed pickup on the island.
+Both builds [collected the last six Fire Seeds](Docs/HP1_PORT_STATUS.md#from-the-fifth-cave-book-to-the-match-on-both-builds) and saved at the first Quidditch match with 155 house points. The chase reached the catch bar on both GPUs. The current replay missed the catch.
 
-The latest Linux preview wrote [identical saves at seven render rates](Docs/HP1_PORT_STATUS.md#identical-broom-saves-across-seven-render-rates) from 30 to 240 Hz. The [two-slot test](Docs/HP1_PORT_STATUS.md#switching-between-occupied-slots) loads occupied slots in reverse order and checks the player and world after each load.
+The [broom lesson](Docs/HP1_PORT_STATUS.md#broom-lesson-across-both-campaigns-and-twelve-display-cases) produced identical saves across seven render rates, five aspect ratios and both campaign runs. In a [live test under load](Docs/HP1_PORT_STATUS.md#live-flight-and-dungeon-movement-under-load) at 1080p with a 240 FPS cap, the Quadro T1000 averaged 240 FPS in the dungeon and 97 FPS during the Quidditch opening. Flight performance needs more work.
 
 The [Mirror replay](Docs/HP1_PORT_STATUS.md#from-the-mirror-to-the-endgame-folio) checks four falling columns, four reflected hits and ten narration clips. Both files in the office save matched a separate run byte for byte. The [office reload](Docs/HP1_PORT_STATUS.md#office-reload-and-credits) checks a full credits cycle and keeps the save intact.
 
@@ -199,7 +199,15 @@ ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 env -u WAYLAND_DISPLAY out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal" -window
 ```
 
-For a local archive, run `cmake --build out/hp1-managed --target hp1_linux_preview`. Follow **Build a local HP1 preview** in the assembled tree's `Docs/OPERATIONS.md` to verify and extract it. The [verified local archive](Docs/HP1_PORT_STATUS.md#linux-preview-with-the-disc-preparation-tool) includes the same tool. From the extracted directory, run `./play --help` for setup or `./play /absolute/path/to/Unreal` to start. Use a separate `XDG_DATA_HOME` to test with a clean profile.
+For a local archive, run `cmake --build out/hp1-managed --target hp1_linux_preview`. Follow **Build a local HP1 preview** in the assembled tree's `Docs/OPERATIONS.md` to verify and extract it. From the extracted directory you can [install and check your disc files](Docs/HP1_PORT_STATUS.md#per-user-installation-from-the-packaged-launcher) once and then start with `./play`.
+
+```sh
+./play --install-data "$disc"
+./play --check-data
+./play
+```
+
+If you already have a prepared tree, run `./play /absolute/path/to/Unreal`. Use a separate `XDG_DATA_HOME` to test with a clean profile. Run `./play --help` for options.
 
 
 The long campaign tests start from New Game with a private save directory and include the earlier sections. The checkpoint tests use local saves and require the player that created them. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.

@@ -123,18 +123,39 @@ def build(target: Path, cargo: str, sysroot: Path | None, limit: str | None) -> 
 LAUNCH = b"""#!/usr/bin/env bash
 set -eu
 unset CDPATH
-if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-    cat "$(dirname -- "$0")/README.txt"
-    exit 0
-fi
-if [[ -z ${1:-} || ! -d $1 ]]; then
-    echo "Usage: ./play /path/to/HarryPotter1/Unreal [-window]" >&2
+here=$(dirname -- "$(readlink -f -- "$0")")
+usage() {
+    echo "Usage: ./play [data-directory] [-window]" >&2
+    echo "       ./play --install-data /path/to/disc" >&2
+    echo "       ./play --check-data" >&2
     echo "Run ./play --help for US retail data preparation instructions." >&2
     exit 2
+}
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+    cat "$here/README.txt"
+    exit 0
 fi
-here=$(cd -- "$(dirname -- "$0")" && pwd -P)
-root=$(cd -- "$1" && pwd -P)
-shift
+# Follow the player's Linux data-home rules, keeping retail files separate
+# from the writable User directory even when the package is read-only.
+if [[ ${XDG_DATA_HOME:-} == /* ]]; then
+    data_home=$XDG_DATA_HOME
+else
+    data_home=${HOME:?Set HOME or an absolute XDG_DATA_HOME}/.local/share
+fi
+root=$data_home/harry-potter-1/Unreal
+if [[ ${1:-} == --install-data ]]; then
+    [[ $# == 2 && -d $2 ]] || usage
+    exec python3 -I -B "$here/tools/prepare_hp1_data.py" --from-disc="$2" --root="$root"
+elif [[ ${1:-} == --check-data ]]; then
+    [[ $# == 1 ]] || usage
+    exec python3 -I -B "$here/tools/prepare_hp1_data.py" --root="$root" --check
+elif [[ $# -gt 0 && -d $1 ]]; then
+    root=$1
+    shift
+elif [[ ( $# -gt 0 && $1 != -* ) || ! -f "$root/hp1-data-manifest.json" ]]; then
+    usage
+fi
+root=$(cd -- "$root" && pwd -P)
 exec "$here/bin/hp1" "-datadir=$root" "$@"
 """
 
@@ -148,15 +169,18 @@ With a mounted US retail disc, choose a new local folder. Run these
 commands from the extracted package using Python 3.10 or later. Replace
 /path/to/disc with the folder that contains System, Maps and Music.
 
-  data="$HOME/Games/HP1/Unreal"
-  python3 tools/prepare_hp1_data.py --from-disc "/path/to/disc" --root "$data"
-  python3 tools/prepare_hp1_data.py --root "$data" --check
-  ./play "$data" -window
+  ./play --install-data "/path/to/disc"
+  ./play --check-data
+  ./play -window
 
-The tool copies 269 required files, including the English template from
-System/0. It refuses to overwrite an existing directory. If you already
-have prepared data, use ./play "/path/to/Unreal" directly. Omit -window
-for the configured display mode.
+Install once. The tool copies and verifies 269 files, including the
+English template from System/0. It uses $XDG_DATA_HOME/harry-potter-1/Unreal
+or ~/.local/share/harry-potter-1/Unreal and refuses to overwrite an
+existing directory. Run ./play to use your configured display mode.
+
+Already have prepared data elsewhere? Run ./play "/path/to/Unreal"
+directly. This leaves the default installation alone. Python is needed
+only for installation and data checks.
 
 Use an x86-64 Linux desktop with Vulkan drivers and X11 or Xwayland.
 The host provides GTK 3, libX11, libudev, PulseAudio, ALSA and glibc.

@@ -283,24 +283,39 @@ def live_clock(text, ticks, work):
     return clock
 
 
-def realtime_gameplay(binary, root):
-    output = Path(os.environ["HP2_ARTIFACT_DIR"]) / "realtime.json"
+def realtime_gameplay(binary, root, *, quidditch=False):
+    # Keep the same callback and level-clock checks on the ground and in
+    # flight. The Quidditch opening gives us a continuously moving camera.
+    level, pawn, action = "Lev3_DungeonB", "HarryPotter.Harry", "hold Up 60"
+    report = "realtime.json"
+    if quidditch:
+        level, pawn, action = "Quid_HuffleA", "HarryPotter.BroomHarry", "hold A 240"
+        report = "realtime-quidditch.json"
+    output = Path(os.environ["HP2_ARTIFACT_DIR"]) / report
     samples = []
     cases = [((1920, 1080), rate, False) for rate in (*RATES, 0)]
     cases += [((1920, 1080), 0, True), ((2560, 1440), 0, False), ((3840, 2160), 0, False)]
+    if quidditch:
+        cases.append(((2520, 1080), 0, False))
     for size, rate, vsync in cases:
         ticks = max(240, 3 * (rate or 240))
         # Fidelity captures after the tick. The last capture must follow the
         # last sampled callback start, outside every measured interval.
-        work, text = play(binary, root, "Lev3_DungeonB", size, ticks, rate=rate,
-                          replay="tick 0.016666667\nidle 25\nhold Up 60\nidle 3600\n",
+        work, text = play(binary, root, level, size, ticks, rate=rate,
+                          replay=f"tick 0.016666667\nidle 25\n{action}\nidle 3600\n",
                           checkpoints=(2, ticks), vsync=vsync, live=True, timeline=True)
         points = json.loads((work / "flight.json").read_bytes())["checkpoints"]
         if [p["tick"] for p in points] != [2, ticks]:
             raise RuntimeError(f"Missing movement checkpoints in {work}")
         locations = []
         for point in points:
-            player, = [a for a in point["actors"]["value"] if a["class"] == "HarryPotter.Harry"]
+            player, = [a for a in point["actors"]["value"] if a["class"] == pawn]
+            if quidditch:
+                if player["id"] != f"{level}.BroomHarry0" or player["state"] != "FlyingOnPath":
+                    raise RuntimeError(f"Missing opening flight in {work}")
+                animation, = [a for a in point["animation"]["value"] if a["id"] == player["id"]]
+                if animation["sequence"] in ("", "None"):
+                    raise RuntimeError(f"Missing flight animation in {work}")
             locations.append(player["location"])
         if locations[0] == locations[1]:
             raise RuntimeError(f"No movement in {work}")
@@ -354,6 +369,8 @@ if __name__ == "__main__":
         gameplay_timing(binary, root)
     elif mode == "realtime_gameplay":
         realtime_gameplay(binary, root)
+    elif mode == "realtime_quidditch":
+        realtime_gameplay(binary, root, quidditch=True)
     elif mode == "high_refresh":
         high_refresh(binary, root)
     elif mode in ("ui_alignment", "mouse_accuracy"):

@@ -11082,6 +11082,263 @@ three and one. The first unexpected player position came at step
 in startup-5ywj9nrl after 414.41 s and startup-ixk9ny2n after
 424.41 s. The runs retain all the earlier receipts.
 
+## Independent audit of the English runtime
+
+The first [disc installation](#preparing-the-us-runtime-from-disc)
+failed hp1_loader_manifest with a reference from a different input tree.
+The 297-file developer reference remains intact. For a new build in
+out/hp1-retail the Python reference reader audited the 269-file
+installation independently. The initial reconciliation omitted five
+bitmap records from the texture family. Those five records account
+for 182,400 bytes. Accounting for every omitted file by digest, size
+and family recovered the full original census. All fields for 242
+packages, 25 English localization files and two configuration files
+matched. Both stored developer audits still have SHA-256 prefix
+d7ac5b6f91d4. The new runtime audit has prefix 5fb8af0f4755 and applies
+only to this installation. No game data or audit files are distributed.
+
+The following tests ran individually. See initial-audit-acceptance.md,
+accept-01.log, accept-02.log, the three disc-audit-01 test logs and
+hp1_data_admission-be7a9e54-01.log under
+out/hp1-retail/Testing/HP2/plan-baseline/Artifacts. The data-only
+sequence stopped before launching the player. The separate admission
+test ran through the display wrapper.
+
+| Test | Seconds | Result |
+| --- | ---: | --- |
+| hp1_package_manifest | 1.14 | Passed |
+| hp1_loader_manifest | 7.67 | Passed |
+| hp1_rust_package_audit | 21.69 | Passed |
+| hp1_data_admission | 0.12 | Passed |
+
+```sh
+ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_package_manifest$'
+ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_loader_manifest$'
+ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_rust_package_audit$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_data_admission$'
+```
+
+## Broom lesson across both campaigns and twelve display cases
+
+On Kuznya the NVIDIA player 2ccc8c57 used its fifth linked New Game
+save, checkpoint-7gbk7lk3 in out/hp1-route, for both comparisons. Each
+case ran the whole broom lesson with the same 60 Hz input and 14,600
+simulation steps. At 21 aligned steps the actor, audio, animation and
+camera records agreed. The random generator seed, first 400 outputs
+and count of 7,458,300 calls also matched.
+
+The aspect test passed at widths of 640, 1120, 854, 768 and 1706 with
+a height of 480 in 750.44 s. The timing test at 640×480 passed in
+1,644.52 s. Each rate supplied 12 aligned images. The largest mean
+channel difference against the 60 Hz reference was 0.216 on an 8-bit
+scale. The limit remains 1.0. These are fixed-time comparisons.
+
+| Render rate in Hz | 30 | 60 | 90 | 120 | 144 | 165 | 240 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Maximum mean channel difference | 0 | 0 | 0.027 | 0.213 | 0.041 | 0.041 | 0.216 |
+
+A separate byte comparison included all twelve results plus the sixth
+save from each running campaign, checkpoint-durk5hiy on 2ccc8c57 and
+checkpoint-xzd9jkg1 on fe6a1cd8. All 14 worlds were 3,174,817 bytes
+with SHA-256 prefix 1d5fbadb4444. All 14 metadata files were 26 bytes
+with prefix 79e207de90b8. Each file had a distinct inode.
+
+The two reports are broom-aspect.json and broom-timing.json under
+the respective test artifacts in out/hp1-route/Testing/HP2. See
+hp1_chain_broom_aspect-2ccc8c57-aspect-01.log and
+hp1_chain_broom_timing-2ccc8c57-timing-01.log in plan-baseline/Artifacts.
+The independent comparison is in broom-bytes-01.log under the
+workstation build. Configure HP1_TEST_BROOM_CHAIN with the local
+broom_school receipt and HP1_TEST_HIGH_REFRESH=ON.
+
+```sh
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-route --no-tests=error -V -R '^hp1_chain_broom_aspect$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-route --no-tests=error -V -R '^hp1_chain_broom_timing$'
+```
+
+## From the fifth cave book to the match on both builds
+
+Both New Game histories now have **33 matching saves**. The US player
+2ccc8c57 on NVIDIA and the Arch preview fe6a1cd8 on Intel resumed their
+own fifth cave books, collected the final six seeds and reached
+Lev2_Quid1. The game wrote a 908,462-byte world with SHA-256 prefix
+d98f678c3b71 and a 28-byte record with prefix 0f7e6091e0c7. Both
+slots have 155 house points. The independent comparison verified
+66 files from New Game through checkpoint-ufyyotxp and
+checkpoint-5zh_pm6e, including the complete predecessor histories.
+
+After the [first missed pickup](#fourth-and-fifth-cave-books-on-both-builds),
+starting the island cast three steps earlier worked for the pickups but
+one seed had already landed at the flight check. Holding the button for
+two more steps and adding one step to the wait preserved the three
+flying seeds at 3,074 and all four pickup checks. At the crab the
+second hit comes twelve steps later. Steering while running around the
+overturned crab put Harry in position for the climb. The overall
+route length and all of Harry's spell targets, sampled positions and
+states, item counts, platforms, doors and cutscene checks stayed fixed.
+
+The first full attempts on that line reached the match but failed
+the climb check at 8,191 after 198.72 s and 204.55 s. The 30 Hz probe
+had sampled step 8,190. The following step in startup-pdx7i9eb was
+(11587, 454, 52), above the required (11587, 453, 52) on the Y axis.
+Two small horizontal mouse corrections gave Y 453.489 at the required
+step in startup-_xijp_aw. Both runs stopped at the cast log
+after 203.49 s and 208.97 s. Separate inspection of the recorded
+samples confirmed the required positions and pickups. The crab launched three shots on the return instead of
+the four seen with the first steering inputs.
+
+The final route draws five shots before the last plant and three
+after the boulder. The older straight jump drew three and one.
+Tests/Hp1CaveReturn.py requires the exact new 18-entry cast sequence.
+It also checks the crab's state at seven more steps, the identities,
+flight states and rounded three-dimensional positions of all eight
+projectiles, and two empty intervals. The tests reached the match
+in startup-4gzg9k48 and startup-lnjad6as with 21,739 offscreen draws.
+The rejected attempts did not contribute receipts.
+
+Both runs then reached GameCatch at the expected player and Snitch
+positions at 4,991. The catch key at 7,154 on the input timeline missed.
+The next map never loaded and both runs stopped at 13,155 of the
+13,157 required draws. The last verified save is the match entrance.
+
+See hp1_campaign_chain-2ccc8c57-22.log through -24.log in
+out/hp1-route and hp1_campaign_chain-fe6a1cd8-intel-13.log through
+-15.log in out/hp1-preview, under Testing/HP2/plan-baseline/Artifacts.
+The data-only comparison during the runs used Tests/Hp1Chain.py
+--compare-saves. See compare-cave-return-01.log in the workstation tree
+and comparison-13a2ebe85466-8297fac930bb.txt under the route build's
+hp1_chain_compare/Artifacts. Each campaign invocation used its own
+HP1_TEST_CHAIN_CHECKPOINT and data-hp1 profile.
+
+```sh
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-route --no-tests=error -V -R '^hp1_campaign_chain$'
+HP1_DRIVER=intel ~/.local/bin/game-headless -- ctest --test-dir out/hp1-preview --no-tests=error -V -R '^hp1_campaign_chain$'
+```
+
+### Recovery without a selected menu slot
+
+A separate diagnostic went straight to a level and used a custom
+LOADGAME 0 binding. With no menu selection a fall requests the
+standalone slot 99, which was absent in classnext699. The player
+rejected the missing file. In classnext723 the same diagnostic
+saved a real slot 99 before the fall. The restart succeeded, and
+the probe missed six progress draws from the second load. In
+classnext725 with both loads counted, the player died at frame 610
+and was walking again by frame 700. Location and facing in Save99
+matched the pre-fall sample exactly. A fall after title selection in
+classnext683 reloaded slot 0. These were separate probes with player
+4e00f899 in the managed hp1_campaign artifacts.
+
+## Per-user installation from the packaged launcher
+
+Build/package_hp1.py now includes a Bash launcher that can install
+the mounted US English game, verify it and run it without repeating
+the directory argument. Its data path follows the Linux player. The
+installer and the player keep the retail tree separate from User.
+The explicit directory form also works. These commands use the
+private interpreter preview and a disc directory supplied by the user.
+
+```sh
+./play --install-data "$disc"
+./play --check-data
+./play -window
+```
+
+The archive with SHA-256 prefix 46dad18634156d3d contains the same
+be7a9e54 player as 3032d62dce376b71. The existing release build was
+reused. All 16 archive entries passed the allowlist and byte-identical
+repack. The highest numeric glibc requirement remains 2.35. The
+hp1_preview_package test passed in 2.41 s. The initial explicit-path
+hp1_preview_launch passed in 25.19 s and the expanded check in 23.08 s.
+
+Tests/Hp1PreviewLaunch.py checks the archive, extracted launcher,
+player and bundled Python tool before testing. The new
+hp1_preview_install test uses a symlink and a private data home with
+spaces. It checked guidance for invalid arguments, refused to verify
+a missing tree without creating a profile, copied all 269 files,
+compared their manifest with the independent reference, rejected
+a second installation and verified the data. The game launched with
+no data argument, rendered 180 frames offscreen and created its own
+configuration and save directory. The first check passed in 27.69 s.
+Adding a second check of the installed files after the game exited
+passed in 27.37 s.
+
+See out/hp1-retail/Testing/HP2/plan-baseline/Artifacts, logs ending
+in 46dad186-01.log and 46dad186-02.log. For this Linux x86-64 build
+use the [glibc 2.35 setup](#linux-preview-with-glibc-235) and set
+HP1_TEST_DISC_ROOT to the private disc directory as well as
+HP1_PREVIEW_ARCHIVE, HP1_REFERENCE_PLAYER and HP1_TEST_DATA_ROOT.
+
+```sh
+cmake --build out/hp1-workstation --target hp1_linux_preview
+ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_preview_package$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_preview_launch$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_preview_install$'
+```
+
+## Live flight and dungeon movement under load
+
+The Linux interpreter preview be7a9e54 ran on the Quadro T1000
+in a 3840×2160 Gamescope session at a virtual 240 Hz. Other campaign
+runs shared the host. Both tests used the independently prepared US
+runtime. They exercised real-time callbacks, movement, configured
+presentation mode and 60 Hz simulation. These short samples describe
+this workload. They do not measure physical scanout.
+
+Tests/Hp1Display.py adds a moving Quid_HuffleA opening alongside
+Lev3_DungeonB. An initial Lev_Tut2 probe stayed still in the intro.
+The new test requires the opening flight state, a broom animation
+and movement. It keeps the dungeon test's level-clock checks,
+including the two-step drift bound. The 12 flight cases passed in
+120.98 s. The 11 dungeon cases passed in 86.39 s.
+
+At 1920×1080 with a 240 FPS limit the dungeon averaged 239.95 FPS and
+the flight averaged 97.48 FPS. The flight's median GPU interval was
+2.30 ms. The longer callback intervals warrant investigation of CPU
+work and transfers. The table shows callback rates, frame intervals,
+the median measured GPU interval and maximum level-clock drift after
+warm-up. Times are in milliseconds. Free uses Immediate presentation
+with no rate limit. VSync uses Fifo with no software limit.
+
+| Scene | Resolution | Limit | FPS | 1% low | Median | P99 | GPU | Drift |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Flight | 1920×1080 | 30 | 30.00 | 29.73 | 33.33 | 33.61 | 2.50 | 0.26 |
+| Flight | 1920×1080 | 60 | 59.62 | 38.23 | 16.67 | 21.90 | 2.48 | 14.37 |
+| Flight | 1920×1080 | 90 | 88.63 | 43.69 | 11.16 | 14.36 | 2.38 | 11.68 |
+| Flight | 1920×1080 | 120 | 92.53 | 41.33 | 11.16 | 19.19 | 2.20 | 16.52 |
+| Flight | 1920×1080 | 144 | 102.33 | 50.93 | 10.11 | 15.35 | 2.19 | 11.18 |
+| Flight | 1920×1080 | 165 | 96.40 | 48.92 | 10.98 | 14.71 | 2.25 | 12.56 |
+| Flight | 1920×1080 | 240 | 97.48 | 51.07 | 10.71 | 15.69 | 2.30 | 12.23 |
+| Flight | 1920×1080 | Free | 114.91 | 70.99 | 9.02 | 12.13 | 2.43 | 13.17 |
+| Flight | 1920×1080 | VSync | 116.23 | 70.22 | 8.82 | 12.19 | 2.37 | 10.32 |
+| Flight | 2560×1440 | Free | 107.08 | 59.23 | 9.86 | 13.44 | 2.88 | 11.33 |
+| Flight | 3840×2160 | Free | 92.90 | 63.73 | 11.57 | 13.96 | 5.18 | 15.16 |
+| Flight | 2520×1080 | Free | 101.35 | 65.05 | 10.33 | 13.14 | 2.80 | 16.52 |
+| Dungeon | 1920×1080 | 30 | 30.00 | 29.69 | 33.33 | 33.68 | 3.22 | 0.35 |
+| Dungeon | 1920×1080 | 60 | 60.00 | 58.54 | 16.67 | 17.04 | 3.45 | 0.46 |
+| Dungeon | 1920×1080 | 90 | 90.00 | 88.17 | 11.11 | 11.30 | 1.55 | 5.75 |
+| Dungeon | 1920×1080 | 120 | 120.00 | 116.76 | 8.33 | 8.56 | 1.55 | 8.38 |
+| Dungeon | 1920×1080 | 144 | 144.00 | 125.40 | 6.94 | 7.23 | 1.45 | 11.00 |
+| Dungeon | 1920×1080 | 165 | 165.00 | 128.43 | 6.06 | 6.76 | 1.36 | 9.06 |
+| Dungeon | 1920×1080 | 240 | 239.95 | 150.93 | 3.74 | 6.48 | 1.06 | 9.48 |
+| Dungeon | 1920×1080 | Free | 258.36 | 136.10 | 3.42 | 6.60 | 1.02 | 14.62 |
+| Dungeon | 1920×1080 | VSync | 238.61 | 132.39 | 3.73 | 6.74 | 1.06 | 8.24 |
+| Dungeon | 2560×1440 | Free | 247.86 | 142.41 | 3.57 | 6.53 | 1.56 | 15.69 |
+| Dungeon | 3840×2160 | Free | 220.54 | 128.14 | 3.94 | 7.17 | 3.27 | 8.88 |
+
+Reports are realtime-quidditch.json and realtime.json in the two
+test artifact directories under out/hp1-retail/Testing/HP2.
+See hp1_realtime_quidditch-be7a9e54-nv-load-01.log and
+hp1_realtime_gameplay-46dad186-nv-load-01.log in plan-baseline/Artifacts.
+Use HP1_TEST_HIGH_REFRESH=ON and a working Vulkan display.
+
+```sh
+export GLIBC_TUNABLES=glibc.cpu.x86_rep_stosb_threshold=16777216:glibc.cpu.x86_rep_movsb_threshold=16777216
+export HP1_SCOPE_DIR=out/hp1-retail HP1_SCREEN=3840x2160 HP1_DRIVER=nvidia HP1_SCOPE_NV_EGL=1 HP1_WINDOWED=1 HP1_DISPLAY_MODE=gamescope
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_realtime_quidditch$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_realtime_gameplay$'
+```
+
 ## Changed files
 
 ```text

@@ -56,8 +56,8 @@ def cave_exit(binary, root, files):
               "hold Right 5\nidle 22\nhold Up 31\npress Ctrl\nhold Up 49\nidle 107\nidle 44\n"
               "hold Right 32\nidle 20\naxis MouseY 3\nidle 24\nhold LeftMouse 62\nidle 341\n"
               "idle 41\nhold Left 2\nidle 23\nhold Up 32\npress Ctrl\nhold Up 63\nidle 147\n"
-              "idle 41\nhold Right 4\nidle 23\nhold Up 23\npress Ctrl\nhold Up 116\nidle 61\n"
-              "hold LeftMouse 62\nidle 507\n")
+              "idle 41\nhold Right 4\nidle 23\nhold Up 23\npress Ctrl\nhold Up 116\nidle 58\n"
+              "hold LeftMouse 64\nidle 508\n")
     pick = ("idle 46\nhold Right 7\nidle 24\nhold Up 95\nidle 35\nhold Left 27\nidle 22\n"
             "hold Up 48\nidle 35\nhold Left 20\nidle 22\nhold Up 61\nidle 145\nidle 38\n"
             "hold Up 95\nidle 35\nhold Left 59\nidle 23\nhold Up 208\nidle 82\n")
@@ -69,10 +69,13 @@ def cave_exit(binary, root, files):
              "hold Up 19\npress Ctrl\nhold Up 54\nidle 152\nidle 43\nhold Left 1\nidle 21\n"
              "hold Up 28\npress Ctrl\nhold Up 116\nidle 158\n")
     crab = ("idle 41\nhold Right 15\nidle 23\nhold Up 99\nidle 148\nhold Left 22\nidle 22\n"
-            "hold Up 91\nidle 26\nhold LeftMouse 65\nidle 109\nhold LeftMouse 60\nidle 144\n")
-    # Cross while the crab is upside down and climb the far bank.
-    ledges = ("idle 42\nhold Up 71\npress Ctrl\nhold Up 67\nidle 24\nhold Up 26\npress Ctrl\n"
-              "hold Up 58\nidle 111\nidle 41\nhold Up 27\npress Ctrl\nhold Up 102\nidle 171\n"
+            "hold Up 91\nidle 26\nhold LeftMouse 65\nidle 121\nhold LeftMouse 60\nidle 132\n")
+    # Steer around the overturned crab while holding Up for the second
+    # jump. Straight ahead relies on deflection off the moving crab.
+    ledges = ("idle 42\nhold Up 71\npress Ctrl\nhold Up 67\nidle 4\naxis MouseX 1.6\n"
+              "hold Right 18\naxis MouseX -51\nidle 1\nhold Left 19\naxis MouseX 10.85\n"
+              "idle 4\npress Ctrl\nhold Up 58\naxis MouseX -12.47\nidle 110\n"
+              "idle 41\nhold Up 27\npress Ctrl\nhold Up 102\nidle 171\n"
               "idle 43\nhold Up 130\nidle 47\nhold Left 42\nidle 22\nhold Up 251\nidle 107\n"
               "hold Right 43\nidle 25\nhold Up 156\nidle 89\nidle 43\nhold Left 11\nidle 23\n"
               "hold Up 72\nidle 42\nhold Right 24\nidle 22\nhold Up 69\nidle 44\n"
@@ -120,6 +123,10 @@ def cave_exit(binary, root, files):
         6523: ("Snail3", "stateStunned"), 6889: ("Snail2", "stateStunned"),
         7331: ("FireCrab1", "stateHitBySpell"), 7553: ("FireCrab1", "DoFlip"),
         7862: ("FireCrab1", "DoFlip"), 7924: ("FireCrab1", "PatrolForHarry"),
+        8220: ("FireCrab1", "throwing"), 8730: ("FireCrab1", "throwing"),
+        8900: ("FireCrab1", "throwing"), 12731: ("FireCrab1", "TurnToNewDir"),
+        12902: ("FireCrab1", "throwing"), 12980: ("FireCrab1", "PatrolForHarry"),
+        13150: ("FireCrab1", "PatrolForHarry"),
         14103: ("H2Hagrid0", "CutAnimating"), 14263: ("H2Hagrid0", "CutTalking"),
         16126: ("H2Hagrid0", "CutTurningTo"), 16736: ("H2Hagrid0", "CutAnimating"),
         17327: ("CutNorbert0", "CutAnimating"), 18127: ("CutHagridNorbert0", "CutTalking"),
@@ -128,16 +135,26 @@ def cave_exit(binary, root, files):
     roll = {11692: 11520, 11883: 11341, 11951: 11127, 12071: 10731}
     gate = {12731: 16384, 12902: 22789, 13113: 31744, 13585: 23170, 13754: 16384}
     match = {19219: "GameIntro", 19489: "GameIntro", 19568: "GameIntro2", 19606: "GameIntro2"}
+    # The later second hit draws five shots on the way out and three on
+    # the way back. Check every projectile as well as the full cast log.
+    shots = {
+        8220: {0: (11241, 432, 42)}, 8730: {1: (11235, 390, 38)},
+        8900: {2: (11406, 320, -116), 3: (11366, 280, 0), 4: (11242, 314, 44)},
+        12731: {}, 12902: {5: (10951, 144, -1), 6: (10985, 263, 45)},
+        12980: {5: (10939, 123, -165), 6: (10903, 160, -48), 7: (10918, 221, 45)},
+        13150: {},
+    }
     targets = ("spellTrigger10", "spellTrigger1", "spellTrigger2", "FireSeedPlant6",
-               "spellTrigger4", "spellTrigger5", "FireCrab1", "FireCrab1", None, None, None,
-               "FireSeedPlant7", "boulder1", None)
+               "spellTrigger4", "spellTrigger5", "FireCrab1", "FireCrab1", *(None,) * 5,
+               "FireSeedPlant7", "boulder1", *(None,) * 3)
     offset = 2124
+    keys = {offset + 7798: {"Up"}, offset + 7824: set()}
     steps = (platforms.keys() | picks.keys() | positions.keys() | encounter.keys()
-             | roll.keys() | gate.keys() | match.keys() | {3074, 9812, 12132})
+             | roll.keys() | gate.keys() | match.keys() | shots.keys() | {3074, 9812, 12132})
     ticks = [offset + step for step in sorted(steps)]
     work, saved, samples = from_menu(
         binary, root, files, actions, ticks, ticks, offset + 19609, targets,
-        (0, 0, 155, -1), progress_frames=6, pawn="BroomHarry Lev2_Quid1.BroomHarry0",
+        (0, 0, 155, -1), keys=keys, progress_frames=6, pawn="BroomHarry Lev2_Quid1.BroomHarry0",
         map_metadata=b"\x0bLEV2_QUID1\0")
     for tick, actors in samples.items():
         step = tick - offset
@@ -170,6 +187,12 @@ def cave_exit(binary, root, files):
             name, state = encounter[step]
             if actors[f"save0.{name}"]["state"] != state:
                 raise RuntimeError(f"Unexpected {name} state at {step} in {work}")
+        if step in shots:
+            flying = {name: (actor["state"], tuple(round(v / 1024) for v in actor["location"]))
+                      for name, actor in actors.items()
+                      if name.startswith("save0.spellFire")}
+            if flying != {f"save0.spellFire{i}": ("Flying", xyz) for i, xyz in shots[step].items()}:
+                raise RuntimeError(f"Unexpected crab shots {flying} at {step} in {work}")
         if step in roll and round(actors["save0.boulder1"]["location"][0] / 1024) != roll[step]:
             raise RuntimeError(f"Unexpected rolling boulder at {step} in {work}")
         if step in (12071, 12132):
