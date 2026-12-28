@@ -10555,6 +10555,407 @@ ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_link_events$'
 ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_binding_reconciliation$'
 ```
 
+## Preparing the US runtime from disc
+
+Linux x86-64, data-hp1. The desktop profile still checks the same
+aggregate identity before launching. The optional copy in
+Build/prepare_hp1_data.py takes a directory, copies only the runtime
+files to a temporary sibling and verifies them before renaming it.
+It leaves the source alone and refuses to merge with an existing tree.
+The ordinary inventory and check commands remain available. The tool
+uses os.walk so it can also run on Python 3.10.
+
+For the source on this host, bsdtar reported zero entries. A local
+7-Zip reader selected only the packages, English localization, default
+user settings and System/0/Default.ini from the supplied US disc image.
+No original game executable was required. The 269 files total
+396,637,550 bytes. Every file matched the corresponding developer file
+byte for byte. The two configurations and 25 localization files are in
+addition to the 242 packages. The English template is copied to
+System/Default.ini. The runtime tree has an empty Help directory.
+
+In out/hp1-client the new tree passed hp1_package_manifest in 1.16 s.
+hp1_loader_manifest failed in 6.30 s when given a copy of the
+developer audit. That audit records the original path and 297 files.
+An in-memory comparison with the independent package reader matched
+every field of all 242 package records and 27 text records. The omitted
+28 files are auxiliary payloads, including Windows libraries, icons and
+bitmaps. No existing audit was regenerated or changed. The package-only
+comparison hp1_rust_package_audit passed on the staged tree in 16.33 s,
+reading all 242 packages against the original reference. On the developer
+tree in out/hp1-workstation, hp1_package_manifest and hp1_loader_manifest
+passed in 1.10 and 7.14 s.
+
+The first hp1_disc_stage passed in 6.02 s. After checking for an
+existing destination again just before publishing, it passed in
+6.00 s. The test stages the supplied directory and verifies the file
+list and every digest against the developer manifest. It also checks
+an existing destination, nested output, missing locale, linked template
+and incorrect template. A failed copy must leave no partial tree.
+
+```sh
+cmake -S . -B out/hp1-workstation -DHP1_TEST_DISC_ROOT="$disc"
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_disc_stage$'
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_package_manifest$'
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_loader_manifest$'
+ctest --test-dir out/hp1-client --no-tests=error -V -R '^hp1_rust_package_audit$'
+```
+
+## Linux preview with the disc preparation tool
+
+The glibc 2.35 build used the same local SDK as before, now with the
+Linux TCP implementation. Compilation took 46.50 s. The first archive
+e4e016be7981e5c7 passed hp1_preview_package in 1.62 s. The updated
+archive includes the copy tool and help. The two packages contain the
+same stripped interpreter, byte for byte. Neither is a release build.
+
+```text
+b636a29f562853a1615dd3c431e20a05eb3667a0683308e099c769353015ef15  hp1-linux-x86_64-preview-b636a29f562853a1.tar.gz
+0c8bc42762808b610ec00bdbcf56c9627f6bac8402b5cebda9a1cd40758e1a32  bin/hp1
+```
+
+The data-none hp1_preview_package passed in 1.54 s, including a
+byte-identical repack. All 15 entries in SHA256SUMS passed after
+extraction. Testing with Ubuntu's Python 3.10.12 first failed at
+startup because the base Expat library lacked XML_SetHashSalt16Bytes.
+Using the matching Jammy update allowed the bundled tool to stage and
+check all 269 files. Its manifest matched the host Python result.
+
+With the minimal tree, hp1_smoke passed in 48.99 s and
+hp1_preview_launch passed in 22.49 s in out/hp1-client. The latter
+checked --help, no arguments and a missing directory before opening
+the title screen through play and writing the first-run preferences.
+On the same 269-file installation, hp1_data_admission passed in
+0.12 s, hp1_save_isolation in 20.01 s and hp1_save_roundtrip in
+29.49 s. Missing slots, invalid indices and unsupported repair all
+returned the expected diagnostics. The reload possessed the saved
+pawn and left the separate persistent actor cache alone.
+
+On the full tree the earlier package passed hp1_preview_launch in
+22.97 s. Its hp1_live_audio test passed in 35.52 s with 947,370
+nonzero stereo frames submitted at 48 kHz. This used a private
+PulseAudio 17.0 server with a single null sink. There was no
+physical speaker test.
+
+Additional data-hp1 checks in out/hp1-compat used 0c8bc427 with
+Ubuntu 22.04 libraries and the host NVIDIA driver on the full tree.
+
+| CTest | Seconds |
+| --- | ---: |
+| hp1_smoke | 47.37 |
+| hp1_save_roundtrip | 28.65 |
+| hp1_menu_input | 42.94 |
+| hp1_audio | 43.27 |
+| hp1_quidditch | 6.55 |
+| hp1_cutscene | 6.53 |
+| hp1_wand | 30.57 |
+| hp1_spell | 21.98 |
+| hp1_gameplay_timing | 65.22 |
+| hp1_jump_timing | 43.00 |
+| hp1_frame_independence | 26.51 |
+| hp1_match_outcome | 341.96 |
+| hp1_target_timing | 320.25 |
+
+Reproduce with the SDK and extracted archive setup in Docs/OPERATIONS.md.
+Set HP1_TEST_LIVE_AUDIO=ON with an available PulseAudio sink. Use each
+test name separately. The logs are under Testing/HP2/plan-baseline/Artifacts
+in the three indicated builds. The Ubuntu library tests have the suffix
+-jammy-0c8bc427-01.log.
+
+```sh
+cmake --build out/hp1-workstation --target hp1_linux_preview
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_preview_package$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-client --no-tests=error -V -R '^hp1_preview_launch$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-client --no-tests=error -V -R '^hp1_data_admission$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-client --no-tests=error -V -R '^hp1_save_isolation$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-client --no-tests=error -V -R '^hp1_save_roundtrip$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-client --no-tests=error -V -R '^hp1_live_audio$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-compat --no-tests=error -V -R '^hp1_match_outcome$'
+```
+
+## Save recovery and HP2 collision controls on Kuznya
+
+Linux x86-64, data-none. Eight save and load controls passed. The
+recovery fixtures include preserving a usable backup, a missing
+primary file, a truncated or empty file, two unusable copies and
+validation of damaged saves. No new Windows save was available.
+
+| CTest | Seconds |
+| --- | ---: |
+| save_slot_recovery_contracts | 60.58 |
+| save_completion_contracts | 0.28 |
+| save_notification_contracts | 0.24 |
+| actor_save_game_exists | 158.22 |
+| load_map_clock_contracts | 0.23 |
+| content_save_profile_contracts | 0.13 |
+| content_saved_package_admission_contracts | 0.11 |
+| save_format_contract | 0.09 |
+| engine_physic_walk_contracts | 1.55 |
+| engine_actcol_contracts | 0.22 |
+| pawn_native_ai_owner_contracts | 0.22 |
+
+engine_world_collision_contracts failed after 4.88 s. Stripping
+only the CTest number prefix, the four skeletal_scene mismatch
+counts and 104 values matched the earlier untouched 1f8aa95 result
+byte for byte. The 108 lines still hash to
+52d820c8a50e84ef0069d823abd7b4473d76edc0489c27862b7d97171d62fa4d.
+The collision test remains failed.
+
+The original logs are under out/hp1-workstation/Testing/HP2/plan-baseline/Artifacts
+with suffixes -save-hp2-01.log and -wphysics-01.log. Use each name
+separately in the configured tree.
+
+```sh
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^save_slot_recovery_contracts$'
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^engine_world_collision_contracts$'
+```
+
+## HP2 interpreter compatibility checks on Kuznya
+
+The same data-none build passed the 34 named controls below. Each
+test ran independently. These cover input, settings, audio, file and
+network events, iterators, rendering commands, script calls and paths.
+The tests use synthetic inputs. HP2 retail gameplay remains untested.
+
+| CTest | Rust cases passed | Seconds |
+| --- | ---: | ---: |
+| input_binding_foundation | 12 | 0.18 |
+| input_binding_analysis | 5 | 0.17 |
+| input_binding_config | 4 | 0.18 |
+| actor_audio_contracts | 10 | 0.18 |
+| actor_audio_vm_native_owner_contracts | 1 | 0.26 |
+| actor_file_contracts | 2 | 0.16 |
+| actor_file_vm_native_owner_contracts | 4 | 0.30 |
+| actor_file_transfer_owner_contracts | 2 | 0.27 |
+| actor_spawn_contracts | 3 | 0.17 |
+| actor_iterator_contracts | 11 | 0.16 |
+| actor_iterator_owner_contracts | 2 | 0.27 |
+| actor_process_state_contracts | 9 | 0.16 |
+| actor_remote_function_contracts | 11 | 0.17 |
+| actor_script_vm_native_owner_contracts | 3 | 0.25 |
+| console_vm_native_owner_contracts | 1 | 0.27 |
+| scripted_texture_vm_native_owner_contracts | 1 | 0.22 |
+| pawn_path_vm_native_owner_contracts | 2 | 0.23 |
+| pawn_reach_owner_contracts | 1 | 0.23 |
+| engine_settings_launcher_parity | 4 | 0.20 |
+| engine_settings_config | 6 | 0.21 |
+| engine_settings_policy | 4 | 0.19 |
+| paused_mouse_history_contract | 1 | 0.19 |
+| font_owner_contracts | 1 | 0.46 |
+| actor_iterator_unaligned_out_contracts | 1 | 0.18 |
+| actor_color_contracts | 2 | 0.18 |
+| actor_unactor_contracts | 26 | 0.23 |
+| decal_contracts | 12 | 0.18 |
+| decal_vm_native_owner_contracts | 1 | 0.27 |
+| stat_log_vm_native_owner_contracts | 2 | 0.26 |
+| editor_transaction_owner_contracts | 1 | 0.45 |
+| path_scout_contracts | 13 | 0.19 |
+| path_creation_contracts | 10 | 0.18 |
+| path_maintenance_contracts | 9 | 0.18 |
+| path_build_contracts | 4 | 0.18 |
+
+Logs use the suffix -interop-01.log in the same directory as the save
+recovery checks. Use each name in turn with the same environment.
+
+```sh
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^input_binding_foundation$'
+```
+
+## First forest book from New Game
+
+From the two chase saves, hp1_campaign_chain passed the conversation,
+all six positions at the gate and travel to Lev2_Fire2. Both builds
+then fired four extra untargeted spells. Harry reached the first book
+but the test rejected the attack sequence. The NVIDIA and Intel runs
+stopped in 211.71 and 213.67 s. The data-only hp1_chain_compare test
+passed through the entrance with 48 matching files in 2.49 s.
+
+Moving the confirmation click 20 steps earlier restored the initial
+crab attack but the resulting slot contained 57 active trails instead
+of 50. Other approaches took the hit early or suffered a second hit
+while recovering. Moving the click 11 steps earlier, delaying the
+second cast by six steps and taking two running jumps restored the
+14 attacks in order. The test also checks heights of 611 and 613 on
+the jumps. All the existing checks on the log, crab, mounts, heights,
+hit, recovery, book timing and final position remain in place. Both
+players produced the same book as the separate replay. All 50 live
+trail actors, and no expired ones, were serialized.
+
+After reload Harry was one unit off on each horizontal axis. The
+bridge replay hit all six targets but missed the last bank. The
+NVIDIA and Intel runs stopped after 165.88 and 167.60 s with 8,753
+draws instead of 8,754. The comparison through this first version of
+the book passed in 2.81 s. It remained separate from the subsequent
+attempts starting at the forest entrance.
+
+## Both forest books from New Game
+
+Two short steering inputs on the approach to the first book put
+Harry at the expected coordinates on reload. Another two before the
+first tree and the climb restored the bridge crossing. The replay
+keeps the same six targeting checks, three Doxie sequences, five tree
+angle samples, four mount states, 16 positions and both book lifetimes.
+From the two verified forest entrances, both runs produced exactly
+the same pairs of files as independent replays of each segment.
+
+The original exit inputs cleared all eight targets, reached the far
+bank and stunned the snail. A one-unit horizontal error at the jump
+and a late turn near the gate showed up in a separate replay. The
+gate transition never began. The chain reported 8,453 of 8,458 draws
+in startup-9_289wzm and startup-c_fn8a6_, after 252.65 s and 257.12 s.
+The named hp1_chain_compare passed the 52 files through the second
+book in 4.68 s. Logs are in out/hp1-route and out/hp1-preview under
+Testing/HP2/plan-baseline/Artifacts. Look for 2ccc8c57-18 and
+fe6a1cd8-intel-09.
+
+## Forest exit on both builds
+
+Steering while running kept the position on the approach to the
+rotated trunk. Turning for two fewer steps and following the edge of
+the valley brought Harry through the gate. In exploratory replays,
+it was possible to reach the same map but miss the introduction by
+several steps. The test continues to require both characters in the
+correct states on all four arrival samples. It also checks the bush
+lifetimes, trunk and switch angles, both plant recoveries, five hits,
+the stunned snail, all 12 positions and the gate angle.
+
+Both runs passed the exit from their own second forest books. The
+comparison mode of Tests/Hp1Chain.py read both histories through the
+cave entrance while the runs continued. All 54 files in the 27 pairs
+matched byte for byte. An independent 60 Hz replay also produced the
+same 5,341,369-byte world and 28-byte slot metadata. Their hashes are
+916a3e3b79f5d40d972b870864ffcc3ce27130edae65b5aa2531d397fb1be432
+and 860354e8b38d6e2b5db45bbf6fa108100ac0913240ca371f1accf9f64dfbb3ad.
+This is consistency between Linux builds. Windows saves remain untested.
+
+See the campaign logs with 2ccc8c57-19 and fe6a1cd8-intel-10 in the
+two builds, plus the comparison report in the primary build under
+Testing/HP2/hp1_chain_compare/Artifacts. Use a separate display
+wrapper for each game invocation. Set the receipt paths to the matching
+stage in each build for a comparison, or to the two preceding books
+before continuing. Configure only when the corresponding test is idle.
+
+```sh
+cmake -S . -B out/hp1-route -DHP1_TEST_CHAIN_CHECKPOINT="$primary" \
+  -DHP1_TEST_PEER_CHAIN="$peer" -DHP1_TEST_PEER_PLAYER="$peer_player"
+ctest --test-dir out/hp1-route --no-tests=error -V -R '^hp1_chain_compare$'
+cmake -S . -B out/hp1-preview -DHP1_TEST_CHAIN_CHECKPOINT="$peer"
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-route --no-tests=error -V -R '^hp1_campaign_chain$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-preview --no-tests=error -V -R '^hp1_campaign_chain$'
+```
+
+## Switching between occupied slots
+
+Linux x86-64, hp1-reference. The new hp1_slot_switch uses the regular
+SAVEGAME and LOADGAME bindings in the broom lesson. The first attempt
+saved both states during the introduction. Harry was stationary in
+both, and the position guard failed in 16.50 s. Loading the first save
+gave control back and produced a moving save in slot 5. The next test
+failed in 34.46 s at 119 draws versus an initial estimate of 120.
+The second load used one more simulation step before the command ran.
+The test now checks slot 5 at steps 41 and 75, slot 1 at 76 and 105,
+and exactly 119 draws. The first session takes 162 draws for 155 ticks.
+
+The initial in-flight restore check failed on velocity in 35.18 s.
+The independent package reader found all three components in the
+saved pawn. The script resets roll from 2062 to zero during Game.Login.
+That event preserves the velocity, which the following Possess event
+resets to zero. This explains why the first visible frame differed
+from the serialized pawn. The reference trace now observes the values
+on both sides of login, after possession and after PostLogin. No
+movement or save behavior changed. HP2 does not enable the trace.
+
+Both runs used private directories under out/hp1-client. The diagnostic
+player d82add83 recorded velocity on both sides of login, using the
+two files from the failed case. The second instrumented build confirmed
+the reset when the pawn took control. The original three failures are
+in hp1_slot_switch-us-disc-b636a29f-01.log through -03.log. The diagnostic
+logs are slot-velocity-inspect-d82add83.log and
+slot-velocity-inspect-0e68a061.log.
+
+With bin/hp1 0e68a061, the full hp1_slot_switch passed in 33.04 s
+using the 269-file tree. The test writes slot 1, loads it, flies and
+writes slot 5. A fresh process loads 5 and then 1. Both snapshots must
+have the correct package identities, positions, rotations and velocities.
+The three saved velocity components are compared bit for bit through
+login. The test checks the 516 restored actors in each slot, continued
+flight after each load and byte-for-byte preservation of the two saves.
+
+The two private glibc 2.35 builds took 48.62 s and 51.69 s. Both passed
+hp1_preview_package, in 2.24 and 1.91 s. The latter archive and binary
+are identified below.
+
+```text
+167acc3a2fc40b9153db4eda0b00122c3d85c31254eeda5436799c2b3b61cf16  hp1-linux-x86_64-preview-167acc3a2fc40b91.tar.gz
+0e68a061131361ab1c082e8ec4cea49f2089a87b715281177f6509d644406260  bin/hp1
+```
+
+The packaged player also passed hp1_preview_launch (22.79 s),
+hp1_save_roundtrip (27.64 s), hp1_save_timing (26.80 s) and
+hp1_save_isolation (20.38 s). The timing check here compares the
+restored world at 30, 60 and 240 Hz. A separate byte comparison of the
+three saves found a difference of 58 bytes in the level model at 240 Hz.
+The files at 30 and 60 Hz were identical.
+
+With the Ubuntu 22.04 libraries and the full developer data tree, the
+same binary passed hp1_save_timing (28.79 s), hp1_slot_metadata
+(43.27 s), hp1_slot_palette (31.69 s), hp1_slot_switch (35.87 s) and
+hp1_savepoint (104.54 s). The HP2 controls spawn_owner (13.22 s),
+actor_spawn_contracts (11.85 s) and object_lifecycle_contracts (0.13 s)
+passed. These controls run without HP2 game data.
+
+See the us-disc-167acc3a-01 and jammy-0e68a061-01 logs in the two
+builds and the vel-01 logs under out/hp1-workstation. Each build
+keeps its logs in Testing/HP2/plan-baseline/Artifacts. Run each named
+test separately, for example
+
+```sh
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-client --no-tests=error -V -R '^hp1_slot_switch$'
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-compat --no-tests=error -V -R '^hp1_savepoint$'
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^spawn_owner$'
+```
+
+## First Fire Seeds books from New Game
+
+The two builds continued through the cave introduction, the two
+Doxies, the snail and the waterfall approach. Both passed the first
+and second cave books, including 20 positions on the first leg,
+the river gate, rotating bridge and 18 more positions. The three
+boulders, first harvest, Doxie, seed count and creation of the third
+book all succeeded on the following leg. The gate was late. At step
+5,296 its height was 49.348 instead of 74. At 5,345 it was 156.648
+instead of 188. Both campaign tests rejected the result. The NVIDIA
+run stopped after 447.37 s in startup-kvm0jkru and the Intel run
+after 432.02 s in startup-pnxlbvqi. hp1_chain_compare passed through
+the second cave book, comparing 58 files in 2.66 s.
+
+The two heights put the 120-step gate motion at steps 22 and 71.
+The expected values correspond to steps 36 and 85. Taking the
+last seed 14 steps earlier and waiting the same amount afterward
+produced heights of 74.336 and 187.705. A separate replay only
+13 steps earlier gave 72.295 and 185.664. The route now also checks
+the third pickup while the seed is rising at step 5,194.
+
+Both builds accepted the third book with the new inputs and three
+seeds in the save. The named hp1_chain_compare passed through 30
+receipts per build in 2.76 s. All 60 files matched, including the
+5,365,820-byte world and 28-byte slot record at the third book.
+
+The next leg failed after 231.33 s on NVIDIA (startup-8jz6qrbr) and
+234.84 s on Intel (startup-une3d102). Each drew 15,230 of 15,231
+expected frames. All scheduled player positions through the jump
+at step 8,473 matched. The third seed on the second ledge was still
+there at 6,624 and one more remained in the high room. Harry landed
+below the fourth book. Neither run wrote the expected save.
+
+See hp1_campaign_chain-2ccc8c57-20.log in out/hp1-route and
+hp1_campaign_chain-fe6a1cd8-intel-11.log in out/hp1-preview under
+Testing/HP2/plan-baseline/Artifacts. Use the commands in
+[the forest exit results](#forest-exit-on-both-builds) with
+checkpoint-_we6qxwl and checkpoint-42rr312s for the comparison.
+The preceding pair is checkpoint-t_x49118 and checkpoint-f7d6xbrb.
+
 ## Changed files
 
 ```text
@@ -10562,6 +10963,7 @@ Build/CMake/HP2Targets.cmake
 Build/feature-gates.json
 Build/hp2_state.py
 Build/package_hp1.py
+Build/prepare_hp1_data.py
 Build/run_wgpu_smoke.py
 Build/smoke_maps.py
 Build/spell_interaction_audit.py
@@ -10583,6 +10985,7 @@ Tests/Hp1Chain.py
 Tests/Hp1Chase.py
 Tests/Hp1Chess.py
 Tests/Hp1ClassLayout.py
+Tests/Hp1DiscStage.py
 Tests/Hp1Display.py
 Tests/Hp1Dittany.py
 Tests/Hp1Ending.py
@@ -10619,6 +11022,7 @@ Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1SecondMatch.py
 Tests/Hp1Shelf.py
+Tests/Hp1SlotSwitch.py
 Tests/Hp1Snare.py
 Tests/Hp1Sneak.py
 Tests/Hp1Stacks.py

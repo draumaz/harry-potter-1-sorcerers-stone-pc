@@ -28,6 +28,12 @@ def main(archive: Path, binary: Path, data: Path) -> None:
     link.symlink_to(data, target_is_directory=True)
     env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / ".local/share"),
                HP2_ARTIFACT_DIR=str(work), HP2_CRASH_LOG_DIR=str(work / "Logs"), HP2_BACKGROUND="1")
+    for args, status in ((["--help"], 0), ([], 2), (["missing folder"], 2)):
+        result = subprocess.run([launcher, *args], cwd=work, env=env, capture_output=True, timeout=20)
+        if (result.returncode != status or any(home.iterdir())
+                or (status == 0 and result.stdout != Hp1Preview.package.README)
+                or (status == 2 and b"./play --help" not in result.stderr)):
+            raise RuntimeError(f"Unexpected launcher guidance for {args} in {work}")
     log = work / "launch.log"
     with log.open("wb") as stream:
         result = subprocess.run([launcher, link, "-window", "-nosound", "-testticks=180", "-log"],

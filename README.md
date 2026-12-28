@@ -4,7 +4,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ## Port progress
 
-![60% of port milestones verified. All 30 campaign maps reached. 23 of 73 saves matched across two builds.](Docs/progress.svg)
+![60% of port milestones verified. All 30 campaign maps reached. 30 of 73 saves matched across two builds.](Docs/progress.svg)
 
 **The ending and credits run on Linux.** From the last book, Harry won the Mirror fight, saved in the office with 277 points, rolled the credits and returned to the title screen in one launch. A second test reloaded that save and verified the credits again. Verification of the whole route from New Game is still in progress.
 
@@ -15,11 +15,11 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 The map bar counts 29 `Lev*.unr` maps and `Snapes_Office.unr`, which the game loads after the last storybook. Each map counts once. Direct launches don’t count. The upper bar credits the campaign only after a verified playthrough from New Game through the ending.
 
-The final bar tracks [two runs from New Game](Docs/HP1_PORT_STATUS.md#the-tree-greenhouse-and-chase-takeoff-from-new-game). The Intel and NVIDIA builds have produced byte-identical world and slot files at **23 of 73 saves**. The credits come after the last save.
+The final bar tracks [two runs from New Game](Docs/HP1_PORT_STATUS.md#first-fire-seeds-books-from-new-game). The Intel and NVIDIA builds have produced byte-identical world and slot files at **30 of 73 saves**. The credits come after the last save.
 
 ### Latest campaign tests
 
-Both builds cleared the tree and greenhouse, won the [broom chase](Docs/HP1_PORT_STATUS.md#the-tree-greenhouse-and-chase-takeoff-from-new-game) and returned to the grounds. A third replay produced the same save after the chase.
+Both builds crossed the [forest](Docs/HP1_PORT_STATUS.md#forest-exit-on-both-builds) and saved three seeds at the [third cave book](Docs/HP1_PORT_STATUS.md#first-fire-seeds-books-from-new-game). The fourth book is still open on this route. A separate [save test](Docs/HP1_PORT_STATUS.md#switching-between-occupied-slots) loads two occupied slots in reverse order and checks the player and world after each load.
 
 The [Mirror replay](Docs/HP1_PORT_STATUS.md#from-the-mirror-to-the-endgame-folio) checks four falling columns, four reflected hits and ten narration clips. Both files in the office save matched a separate run byte for byte. The [office reload](Docs/HP1_PORT_STATUS.md#office-reload-and-credits) checks a full credits cycle and keeps the save intact.
 
@@ -184,10 +184,11 @@ To work offline, pass an existing local checkout containing the pinned commit as
 
 **Experimental build.** The [local preview](Docs/HP1_PORT_STATUS.md#local-linux-preview) packages the interpreter without game data. The native Arch build requires glibc 2.44. A [separate build](Docs/HP1_PORT_STATUS.md#linux-preview-with-glibc-235) passed startup, menu, save and audio checks with glibc 2.35. The compiled shipping player and v1.0 release are still pending.
 
-Follow `Docs/BUILDING.md` in the assembled tree for toolchain and dependency setup. Stage your own English retail data locally in `HarryPotter1/Unreal/` following `Build/prepare_hp1_data.py`. Use the English `System/0/Default.ini` as `System/Default.ini`. The original game executable is unnecessary. Keep game data, manifests and verification artifacts private.
+Follow `Docs/BUILDING.md` in the assembled tree for toolchain and dependency setup. With your US English PC disc mounted, set `disc` to the folder containing `System`, `Maps` and `Music`. The [data preparation tool](Docs/HP1_PORT_STATUS.md#preparing-the-us-runtime-from-disc) copies and verifies 269 files, including the English settings. It leaves the Windows executable on the disc. Skip the copy step if you already have a prepared tree. Keep game data, manifests and verification artifacts private.
 
 ```sh
-python3 Build/prepare_hp1_data.py --root HarryPotter1/Unreal
+disc=/path/to/mounted/disc
+python3 Build/prepare_hp1_data.py --from-disc "$disc" --root HarryPotter1/Unreal
 python3 Build/prepare_hp1_data.py --root HarryPotter1/Unreal --check
 cmake --preset linux-x64 -B out/hp1-managed -DHP1_BUILD_REFERENCE_PLAYER=ON
 cmake --build out/hp1-managed --target hp1_reference_player
@@ -196,7 +197,7 @@ ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 env -u WAYLAND_DISPLAY out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal" -window
 ```
 
-For a local archive, run `cmake --build out/hp1-managed --target hp1_linux_preview`. Follow **Build a local HP1 preview** in the assembled tree's `Docs/OPERATIONS.md` to verify and extract it. From the extracted directory, run `./play /absolute/path/to/Unreal`. Use a separate `XDG_DATA_HOME` to test with a clean profile.
+For a local archive, run `cmake --build out/hp1-managed --target hp1_linux_preview`. Follow **Build a local HP1 preview** in the assembled tree's `Docs/OPERATIONS.md` to verify and extract it. The [verified local archive](Docs/HP1_PORT_STATUS.md#linux-preview-with-the-disc-preparation-tool) includes the same tool. From the extracted directory, run `./play --help` for setup or `./play /absolute/path/to/Unreal` to start. Use a separate `XDG_DATA_HOME` to test with a clean profile.
 
 
 The long campaign tests start from New Game with a private save directory and include the earlier sections. The checkpoint tests use local saves and require the player that created them. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.

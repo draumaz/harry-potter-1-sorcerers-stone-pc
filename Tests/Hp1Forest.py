@@ -64,24 +64,29 @@ def climb_logs(binary, root, files):
               "hold Left 19\nidle 24\nhold Up 662\nidle 34\naxis MouseY -5\nidle 20\nhold LeftMouse 65\n"
               "idle 262\nhold Up 120\nidle 23\nhold Left 43\nidle 20\nhold Up 104\nidle 59\n"
               "hold Right 17\nidle 18\nhold Up 219\nidle 24\nhold Left 25\nidle 20\nhold Up 93\n"
-              "idle 24\nhold Left 36\nidle 18\naxis MouseY -4\nidle 17\nhold LeftMouse 63\nidle 112\n"
-              "hold LeftMouse 60\nidle 128\nhold Up 131\nidle 25\nhold Right 42\nidle 21\nhold Up 151\n"
+              "idle 24\nhold Left 36\nidle 18\naxis MouseY -4\nidle 17\nhold LeftMouse 63\nidle 118\n"
+              "hold LeftMouse 60\nidle 122\nhold Up 131\nidle 25\nhold Right 42\nidle 21\nhold Up 151\n"
               "idle 155\n")
     # Climb the stumps and jump between the tops to the upper path.
     climb = ("hold Right 22\nidle 26\nhold Up 117\nidle 139\nhold Right 42\nidle 23\nhold Up 79\n"
              "idle 38\npress Ctrl\nhold Up 90\nidle 29\nhold Left 42\nidle 26\nhold Up 119\nidle 175\n"
              "hold Up 56\nidle 24\nhold Right 71\nidle 25\nhold Up 152\nidle 145\nhold Right 9\n"
              "idle 21\nhold Up 21\npress Ctrl\nhold Up 83\nidle 235\nhold Left 13\nidle 26\nhold Up 27\n"
-             "press Ctrl\nhold Up 99\nidle 165\nhold Left 29\nidle 21\nhold Up 159\nidle 1158\n")
-    crossing = ("hold Right 24\nidle 20\nhold Up 430\nidle 514\n")
+             "press Ctrl\nhold Up 99\nidle 165\nhold Left 29\nidle 21\nhold Up 159\nidle 1091\n")
+    # Jump over the first two trails while running. Recover from the
+    # next hit, then turn back towards the book.
+    crossing = ("hold Right 24\nidle 18\naxis MouseX 2\nidle 1\nhold Up 317\nidle 12\n"
+                "axis MouseX -6.2\nidle 38\nhold Up 119\nidle 523\n")
     offset = 2124
+    keys = {offset + 7003: {"Ctrl"}, offset + 7021: set(),
+            offset + 7076: {"Ctrl"}, offset + 7094: set()}
     log = {190: ("waitforspell", -1126), 1456: ("patrol", -1241),
            1520: ("patrol", -1445), 1595: ("justwaitforever", -1478)}
     crab = {190: "patrol", 2466: "attackHarry", 2487: "throwing",
             2667: "stateHitBySpell", 2868: "DoFlip", 3248: "PatrolForHarry"}
     mounts = {657, 3248, 4045, 4287, 4733, 5040, 5448, 5710}
     ledges = {190: 44, 729: 117, 860: 117, 1100: 117, 1242: 44, 3404: 141, 4108: 205,
-              4350: 301, 4872: 397, 5200: 365, 5580: 461, 5880: 556}
+              4350: 301, 4872: 397, 5200: 365, 5580: 461, 5880: 556, 7040: 611, 7100: 613}
     movement = {1390: "playeraiming", 2569: "playeraiming", 2758: "playeraiming",
                 3988: "FallingMount", 4170: "Mounting", 4684: "Mounting", 5407: "Mounting"}
     for step in mounts:
@@ -96,7 +101,8 @@ def climb_logs(binary, root, files):
     targets = ("rolllog1", None, "FireCrab0", "FireCrab0") + (None,) * 10
     work, saved, samples = from_menu(
         binary, root, files, stream + climb + crossing, ticks, ticks, offset + 8066,
-        targets, (0, 0, 155, -1), same_info=True, map_metadata=b"\x0bLEV2_FIRE2\0")
+        targets, (0, 0, 155, -1), same_info=True, map_metadata=b"\x0bLEV2_FIRE2\0",
+        keys=keys, confirm_delay=149)
     for tick, actors in samples.items():
         step = tick - offset
         player = actors["save0.Harry0"]

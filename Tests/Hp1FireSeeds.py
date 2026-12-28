@@ -52,7 +52,7 @@ def third_book(binary, root, files):
              "idle 38\nhold Up 136\nidle 40\nhold Right 19\nidle 24\nhold LeftMouse 60\nidle 586\n")
     # Wait for the seeds to land. Collect all three to raise the gate.
     collect = ("idle 44\nhold Left 9\nidle 21\nhold Up 112\nidle 38\nhold Right 31\nidle 23\n"
-               "hold Up 62\nidle 44\nhold Right 42\nidle 22\nhold Up 78\nidle 235\n")
+               "hold Up 62\nidle 30\nhold Right 42\nidle 22\nhold Up 78\nidle 249\n")
     # Repel the Doxie and cross behind the waterfall.
     waterfall = ("idle 44\nhold Left 83\nidle 21\nhold Up 86\nidle 35\nhold Left 18\nidle 22\n"
                  "hold Up 65\nidle 36\nhold Right 18\nidle 22\nhold Up 179\nidle 208\nidle 41\n"
@@ -76,7 +76,7 @@ def third_book(binary, root, files):
     gate = {5217: 32, 5296: 74, 5345: 188, 5513: 228}
     doxie = {5845: "patrol", 6002: "MoveToScowl", 6080: "Backoff", 6486: "knockback"}
     picks = {4491: (0, 1, 2), 4876: (1, 2), 5009: (1,), 5217: ()}
-    steps = rocks.keys() | positions.keys() | gate.keys() | doxie.keys() | {3250, 4117, 6739}
+    steps = rocks.keys() | positions.keys() | gate.keys() | doxie.keys() | {3250, 4117, 5194, 6739}
     targets = ("boulder3", "boulder4", "boulder2", "FireSeedPlant8", "Doxie1")
     work, saved, samples = advance(binary, root, files, tunnel + plant + collect + waterfall,
                                    steps, 8279, targets, 3)
@@ -99,6 +99,8 @@ def third_book(binary, root, files):
             raise RuntimeError(f"First plant failed to release seeds in {work}")
         if step in picks:
             check_pickups(actors, picks[step], step, work)
+        if step == 5194 and actors["save0.FireSeeds1"]["state"] != "pickupSeed":
+            raise RuntimeError(f"Expected the third seed to be rising in {work}")
         if step in gate and round(actors["save0.Mover17"]["location"][2] / 1024) != gate[step]:
             raise RuntimeError(f"Gate height mismatch at {step} in {work}")
         if step in doxie and actors["save0.Doxie1"]["state"] != doxie[step]:

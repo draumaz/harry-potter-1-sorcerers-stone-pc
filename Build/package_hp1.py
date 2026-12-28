@@ -122,8 +122,14 @@ def build(target: Path, cargo: str, sysroot: Path | None, limit: str | None) -> 
 
 LAUNCH = b"""#!/usr/bin/env bash
 set -eu
-if (( $# < 1 )); then
+unset CDPATH
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+    cat "$(dirname -- "$0")/README.txt"
+    exit 0
+fi
+if [[ -z ${1:-} || ! -d $1 ]]; then
     echo "Usage: ./play /path/to/HarryPotter1/Unreal [-window]" >&2
+    echo "Run ./play --help for US retail data preparation instructions." >&2
     exit 2
 fi
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
@@ -135,20 +141,26 @@ exec "$here/bin/hp1" "-datadir=$root" "$@"
 README = b"""HP1 for Linux x86-64
 Private interpreter preview
 
-This experimental build requires your own US English PC data. It contains
-no game data or importer. The HP2 importer mentioned in the upstream
-notices is for the separate HP2 game.
+This experimental build requires your own US English PC data. No game
+data is included. The HP2 importer in the upstream notices is for HP2.
 
-1. Use your local prepared Unreal folder. Follow the source distribution's
-   data instructions, including System/0/Default.ini as System/Default.ini.
-2. To check a previously generated local manifest, run
-   python3 tools/prepare_hp1_data.py --root /path/to/Unreal --check
-3. Launch with ./play /path/to/Unreal
-   Add -window for windowed mode. Quote paths containing spaces.
+With a mounted US retail disc, choose a new local folder. Run these
+commands from the extracted package using Python 3.10 or later. Replace
+/path/to/disc with the folder that contains System, Maps and Music.
+
+  data="$HOME/Games/HP1/Unreal"
+  python3 tools/prepare_hp1_data.py --from-disc "/path/to/disc" --root "$data"
+  python3 tools/prepare_hp1_data.py --root "$data" --check
+  ./play "$data" -window
+
+The tool copies 269 required files, including the English template from
+System/0. It refuses to overwrite an existing directory. If you already
+have prepared data, use ./play "/path/to/Unreal" directly. Omit -window
+for the configured display mode.
 
 Use an x86-64 Linux desktop with Vulkan drivers and X11 or Xwayland.
 The host provides GTK 3, libX11, libudev, PulseAudio, ALSA and glibc.
-This is a local build. Compatibility with older distributions is untested.
+The minimum glibc version depends on the build host or selected SDK.
 Back up existing saves before testing. On Linux the user directory is
 $XDG_DATA_HOME/harry-potter-1/User or ~/.local/share/harry-potter-1/User.
 Use a separate XDG_DATA_HOME for a clean profile. Keep your data, saves

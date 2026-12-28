@@ -1,15 +1,16 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..abc5eb0 100644
+index 7ddf7ca..6b91042 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
-@@ -1,3 +1,6 @@
+@@ -1,3 +1,7 @@
 +set(HP1_TEST_DATA_ROOT "${PROJECT_SOURCE_DIR}/HarryPotter1/Unreal" CACHE PATH
 +    "Local US retail HP1 test data root")
++set(HP1_TEST_DISC_ROOT "" CACHE PATH "Optional mounted US retail HP1 disc for staging checks")
 +
  # Root of the immutable prototype data tree handed to behavioral tests via
  # -datadir/--data-root. Defaults to the build's prototype checkout so test
  # runs can be pointed at an alternate data root without editing this file.
-@@ -975,7 +978,7 @@ foreach(_hp2_snapshot_host_case IN ITEMS
+@@ -975,7 +979,7 @@ foreach(_hp2_snapshot_host_case IN ITEMS
          "CARGO_TARGET_DIR=${HP2_STOCK_FPS_TEST_CARGO_DIR}"
          "${HP2_CARGO_EXECUTABLE}" test --locked --offline
          "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
@@ -18,7 +19,7 @@ index 7ddf7ca..abc5eb0 100644
          "snapshot_host::${_hp2_snapshot_host_case}" -- --exact --test-threads=1
      )
      set_tests_properties("core_${_hp2_snapshot_host_case}" PROPERTIES
-@@ -1406,6 +1409,18 @@ hp2_add_behavior_test(rng_seed_contracts "${CMAKE_COMMAND}" -E env
+@@ -1406,6 +1410,18 @@ hp2_add_behavior_test(rng_seed_contracts "${CMAKE_COMMAND}" -E env
      --test-threads=1
  )
  
@@ -37,7 +38,7 @@ index 7ddf7ca..abc5eb0 100644
  hp2_add_behavior_test(engine_actor_anim "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/engine_actor_anim/Cargo"
-@@ -1426,6 +1441,33 @@ hp2_add_behavior_test(actor_inline_contracts "${CMAKE_COMMAND}" -E env
+@@ -1426,6 +1442,33 @@ hp2_add_behavior_test(actor_inline_contracts "${CMAKE_COMMAND}" -E env
      actor_inline_tests::
  )
  set_tests_properties(actor_inline_contracts PROPERTIES LABELS "fast;data-none")
@@ -71,7 +72,7 @@ index 7ddf7ca..abc5eb0 100644
  hp2_add_behavior_test(engine_world_collision_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/engine_world_collision_contracts/Cargo"
-@@ -1446,6 +1488,15 @@ hp2_add_behavior_test(engine_world_collision_contracts "${CMAKE_COMMAND}" -E env
+@@ -1446,6 +1489,15 @@ hp2_add_behavior_test(engine_world_collision_contracts "${CMAKE_COMMAND}" -E env
      --test-threads=1
  )
  set_tests_properties(engine_world_collision_contracts PROPERTIES LABELS "fast;data-none")
@@ -87,7 +88,7 @@ index 7ddf7ca..abc5eb0 100644
  hp2_add_behavior_test(audio_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/audio_contracts/Cargo"
-@@ -1568,6 +1619,19 @@ hp2_add_behavior_test(crash_log_contracts "${CMAKE_COMMAND}" -E env
+@@ -1568,6 +1620,19 @@ hp2_add_behavior_test(crash_log_contracts "${CMAKE_COMMAND}" -E env
      -- --test-threads=1
  )
  set_tests_properties(crash_log_contracts PROPERTIES LABELS "fast;data-none")
@@ -107,7 +108,7 @@ index 7ddf7ca..abc5eb0 100644
  hp2_add_behavior_test(actor_iterator_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/actor_iterator_contracts/Cargo"
-@@ -3133,6 +3197,14 @@ hp2_add_behavior_test(class_metadata_contracts "${CMAKE_COMMAND}" -E env
+@@ -3133,6 +3198,14 @@ hp2_add_behavior_test(class_metadata_contracts "${CMAKE_COMMAND}" -E env
      --test=class_metadata_contracts
  )
  set_tests_properties(class_metadata_contracts PROPERTIES LABELS "fast;data-none")
@@ -122,7 +123,7 @@ index 7ddf7ca..abc5eb0 100644
  hp2_add_behavior_test(class_lifecycle_contracts "${CMAKE_COMMAND}" -E env
      "CARGO_HOME=${HP2_CARGO_HOME}"
      "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/class_lifecycle_contracts/Cargo"
-@@ -3741,6 +3813,7 @@ hp2_add_behavior_test(package_summary_archive "${CMAKE_COMMAND}" -E env
+@@ -3741,6 +3814,7 @@ hp2_add_behavior_test(package_summary_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -130,7 +131,7 @@ index 7ddf7ca..abc5eb0 100644
      package_summary_archive::tests
  )
  set_tests_properties(package_summary_archive PROPERTIES LABELS "fast;data-none")
-@@ -3751,6 +3824,7 @@ hp2_add_behavior_test(class_dependency_archive "${CMAKE_COMMAND}" -E env
+@@ -3751,6 +3825,7 @@ hp2_add_behavior_test(class_dependency_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -138,7 +139,7 @@ index 7ddf7ca..abc5eb0 100644
      class_dependency_archive::tests
  )
  set_tests_properties(class_dependency_archive PROPERTIES LABELS "fast;data-none")
-@@ -3761,6 +3835,7 @@ hp2_add_behavior_test(core_net_archive "${CMAKE_COMMAND}" -E env
+@@ -3761,6 +3836,7 @@ hp2_add_behavior_test(core_net_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -146,7 +147,7 @@ index 7ddf7ca..abc5eb0 100644
      core_net_archive::tests
  )
  set_tests_properties(core_net_archive PROPERTIES LABELS "fast;data-none")
-@@ -3771,6 +3846,7 @@ hp2_add_behavior_test(linker_name_archive "${CMAKE_COMMAND}" -E env
+@@ -3771,6 +3847,7 @@ hp2_add_behavior_test(linker_name_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -154,7 +155,7 @@ index 7ddf7ca..abc5eb0 100644
      linker_name_archive::tests
  )
  set_tests_properties(linker_name_archive PROPERTIES LABELS "fast;data-none")
-@@ -3781,6 +3857,7 @@ hp2_add_behavior_test(linker_record_archive "${CMAKE_COMMAND}" -E env
+@@ -3781,6 +3858,7 @@ hp2_add_behavior_test(linker_record_archive "${CMAKE_COMMAND}" -E env
      --offline
      "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
      --package=hp2-core
@@ -162,7 +163,7 @@ index 7ddf7ca..abc5eb0 100644
      linker_record_archive::tests
  )
  set_tests_properties(linker_record_archive PROPERTIES LABELS "fast;data-none")
-@@ -3799,7 +3876,7 @@ if(HP2_TEST_DATA_PRESENT)
+@@ -3799,7 +3877,7 @@ if(HP2_TEST_DATA_PRESENT)
  else()
      message(STATUS "Skipping data-backed tests: no System/Default.ini under ${HP2_TEST_DATA_ROOT}")
  endif()
@@ -171,7 +172,7 @@ index 7ddf7ca..abc5eb0 100644
      add_custom_target(regenerate_goldens
          COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/goldens"
          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Build/package79_reference.py"
-@@ -3810,7 +3887,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/HarryPotter1/Unreal/System/Default.ini")
+@@ -3810,7 +3888,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/HarryPotter1/Unreal/System/Default.ini")
              "--data-root=${HP2_TEST_DATA_ROOT}"
              "--output=${CMAKE_BINARY_DIR}/goldens/spell-interactions.json"
          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Build/package79_reference.py"
@@ -180,7 +181,7 @@ index 7ddf7ca..abc5eb0 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4203,571 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4204,582 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -290,6 +291,10 @@ index 7ddf7ca..abc5eb0 100644
 +        )
 +    endforeach()
 +    set_tests_properties(hp1_menu_input hp1_audio hp1_flight hp1_quidditch hp1_cutscene hp1_wand hp1_spell hp1_level_audio hp1_title_music hp1_slot_metadata hp1_slot_palette hp1_save_roundtrip PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 260)
++    hp2_add_behavior_test(hp1_slot_switch "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1SlotSwitch.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++    )
++    set_tests_properties(hp1_slot_switch PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 300)
 +    set(_hp1_displays widescreen_projection ui_alignment mouse_accuracy frame_independence gameplay_timing jump_timing)
 +    if(HP1_TEST_HIGH_REFRESH AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
 +        hp2_add_behavior_test(hp1_deferred_scene_gpu "${CMAKE_COMMAND}" -E env
@@ -636,6 +641,13 @@ index 7ddf7ca..abc5eb0 100644
 +        "${PROJECT_SOURCE_DIR}/Build/prepare_hp1_data.py"
 +        "--root=${HP1_TEST_DATA_ROOT}" --check
 +    )
++    if(HP1_TEST_DISC_ROOT)
++        hp2_add_behavior_test(hp1_disc_stage "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1DiscStage.py"
++            "${HP1_TEST_DISC_ROOT}" "${HP1_TEST_DATA_ROOT}"
++        )
++        set_tests_properties(hp1_disc_stage PROPERTIES LABELS "integration;data-hp1")
++    endif()
      hp2_add_behavior_test(hp1_loader_manifest "${Python3_EXECUTABLE}"
          "${PROJECT_SOURCE_DIR}/Build/package79_reference.py"
 -        "--data-root=${PROJECT_SOURCE_DIR}/HarryPotter1/Unreal"
@@ -764,7 +776,7 @@ index 7ddf7ca..abc5eb0 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4992,7 @@ if(APPLE
+@@ -4367,7 +5004,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -947,6 +959,171 @@ index ee65796..732188f 100755
              "unreal_root_present": (repo_root / DEFAULT_UNREAL_ROOT).is_dir(),
              "dist_app_present": (repo_root / DEFAULT_APP_BUNDLE).exists(),
              "overlay_manifest_present": (retail_dir / OVERLAY_MANIFEST_NAME).is_file(),
+diff --git a/Build/prepare_hp1_data.py b/Build/prepare_hp1_data.py
+index ae2db03..815f031 100755
+--- a/Build/prepare_hp1_data.py
++++ b/Build/prepare_hp1_data.py
+@@ -2,9 +2,9 @@
+ """Scan the data-hp1 root (Harry Potter 1 US retail ISO contents) and maintain
+ its provenance manifest hp1-data-manifest.json.
+ 
+-Phase 0 of Docs/HP1_MIGRATION.md. This tool does not extract anything; the
+-data root is populated once from /Volumes/HARRY_POTTER_US_ (label
+-HARRY_POTTER_US_3010) and this script proves what is there:
++Use --from-disc with a mounted US retail disc to stage a new runtime tree.
++The default mode still records every file in an existing prepared tree.
++Both modes produce the same manifest format:
+ 
+ - SHA-256 and byte size of every file under the canonical roots.
+ - Unreal package header facts (signature C1 83 2A 9E, FileVersion u16@4,
+@@ -15,10 +15,8 @@ Compatibility decision recorded here (not silently applied): the ISO's
+ System/ ships DefUser.ini but no top-level Default.ini - the Windows installer
+ materializes Default.ini per language from the localized payload directories.
+ The genuine US English template is System/0/Default.ini (Language=int;
+-byte-identical to System/1/Default.ini except Language=spa). The extraction
+-copies it into place as System/Default.ini so HP2Paths legacy mode accepts the
+-root (HP2Paths.cpp expects a readable System/Default.ini) and UnMisc.cpp can
+-seed the game ini from it.
++byte-identical to System/1/Default.ini except Language=spa). The staging
++step copies the English template to System/Default.ini for the bootstrap.
+ 
+ Out of scope by profile decision (US English only, Docs/HP1_MIGRATION.md 5):
+ localized payload subdirs System/{0,1}, Textures/{0,1}, Sounds/{0,1},
+@@ -31,7 +29,10 @@ from __future__ import annotations
+ import argparse
+ import hashlib
+ import json
++import os
++import shutil
+ import sys
++import tempfile
+ from pathlib import Path, PurePosixPath
+ from typing import NoReturn
+ 
+@@ -42,6 +43,16 @@ MANIFEST_FORMAT_VERSION = 1
+ DATA_PROFILE = "data-hp1"
+ ISO_LABEL = "HARRY_POTTER_US_3010"
+ 
++# Same sorted path and digest census as hp2-bootstrap-paths/src/bootstrap_paths/hp1.rs.
++US_ID = "6139222e69328643ed3096215390a7aacd2c62fb88af51f8b62ac1beac40ec5c"
++DISC_SUFFIXES = {
++    "System": (".u", ".int"),
++    "Maps": (".unr",),
++    "Textures": (".utx",),
++    "Sounds": (".uax",),
++    "Music": (".umx",),
++}
++
+ CANONICAL_ROOTS = ("System", "Maps", "Textures", "Sounds", "Music", "Help")
+ 
+ PACKAGE_SIGNATURE = b"\xc1\x83\x2a\x9e"
+@@ -74,7 +85,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+         default=default_root,
+         help=f"data-hp1 root (default: {default_root})",
+     )
+-    parser.add_argument(
++    mode = parser.add_mutually_exclusive_group()
++    mode.add_argument(
++        "--from-disc",
++        type=Path,
++        metavar="DIRECTORY",
++        help="copy the required English files from a mounted US disc to a new --root",
++    )
++    mode.add_argument(
+         "--check",
+         action="store_true",
+         help="verify the existing tree against the existing manifest instead of regenerating",
+@@ -116,12 +134,20 @@ def package_header(path: Path) -> tuple[int | None, int | None, int | None]:
+ 
+ def sorted_files(root: Path, directory: str) -> list[Path]:
+     base = root / directory
+-    if not base.is_dir():
++    if base.is_symlink() or not base.is_dir():
+         error(f"data root is missing canonical directory {directory}/ ({base})")
+     found: list[Path] = []
+-    for current, dir_names, file_names in base.walk(follow_symlinks=False):
++
++    def fail(exc: OSError) -> NoReturn:
++        error(f"cannot list data directory: {exc}")
++
++    # Path.walk requires Python 3.12. The preview also runs on Ubuntu 22.04.
++    for current, dir_names, file_names in os.walk(base, onerror=fail, followlinks=False):
++        for name in dir_names + file_names:
++            if (Path(current) / name).is_symlink():
++                error(f"unexpected symbolic link: {Path(current) / name}")
+         dir_names[:] = sorted(dir_names)
+-        found.extend(current / name for name in sorted(file_names))
++        found.extend(Path(current) / name for name in sorted(file_names))
+     return found
+ 
+ 
+@@ -252,8 +278,57 @@ def check_tree(root: Path, document: dict) -> None:
+         error(f"recorded file missing from data root: {missing}")
+ 
+ 
++def stage_disc(source: Path, root: Path) -> None:
++    """Publish a complete, verified runtime tree without merging with an existing installation."""
++    source = source.resolve(strict=True)
++    if root.is_symlink() or root.exists():
++        error(f"choose a new destination, already exists: {root}")
++    root = root.resolve()
++    if root.is_relative_to(source):
++        error("choose a destination outside the source disc")
++    files = {}
++    for name, suffixes in DISC_SUFFIXES.items():
++        folder = source / name
++        if folder.is_symlink() or not folder.is_dir():
++            error(f"missing regular disc directory: {folder}")
++        for item in folder.iterdir():
++            if item.suffix.lower() in suffixes:
++                files[Path(name) / item.name] = item
++    english = source / "System/0"
++    if english.is_symlink() or not english.is_dir():
++        error("expected the US English System/0 directory on the disc")
++    files[Path("System/Default.ini")] = english / "Default.ini"
++    files[Path("System/DefUser.ini")] = source / "System/DefUser.ini"
++    for item in files.values():
++        if item.is_symlink() or not item.is_file():
++            error(f"expected a regular disc file: {item}")
++
++    root.parent.mkdir(parents=True, exist_ok=True)
++    with tempfile.TemporaryDirectory(prefix=".hp1-", dir=root.parent) as scratch:
++        staged = Path(scratch) / "Unreal"
++        staged.mkdir(mode=0o700)
++        for name in CANONICAL_ROOTS:
++            (staged / name).mkdir()
++        for target, item in files.items():
++            shutil.copyfile(item, staged / target)
++        entries = scan_root(staged)
++        identity = hashlib.sha256()
++        for entry in sorted(entries, key=lambda e: e["path"]):
++            identity.update(entry["path"].encode("utf-8") + b"\0" + entry["sha256"].encode("ascii"))
++        if identity.hexdigest() != US_ID:
++            error("files do not match the US English retail edition, check the source disc")
++        (staged / MANIFEST_NAME).write_bytes(render_manifest(manifest_document(entries)))
++        if root.exists() or root.is_symlink():
++            error(f"destination appeared during staging: {root}")
++        staged.rename(root)
++    print(f"prepared {root}: {len(entries)} verified US English files")
++
++
+ def run(args: argparse.Namespace) -> None:
+     root = args.root
++    if args.from_disc is not None:
++        stage_disc(args.from_disc, root)
++        return
+     if args.check:
+         document = load_manifest(root)
+         check_tree(root, document)
+@@ -275,7 +350,7 @@ def run(args: argparse.Namespace) -> None:
+ def main(argv: list[str] | None = None) -> int:
+     try:
+         run(parse_args(argv))
+-    except ManifestError as exc:
++    except (ManifestError, OSError) as exc:
+         print(f"prepare_hp1_data: {exc}", file=sys.stderr)
+         return 1
+     return 0
 diff --git a/Build/run_wgpu_smoke.py b/Build/run_wgpu_smoke.py
 index 9cfb3ef..9ee6194 100755
 --- a/Build/run_wgpu_smoke.py
@@ -1394,10 +1571,10 @@ index 6dc9953..e47ccb9 100644
  
  | Package | Start here for |
 diff --git a/Docs/BEHAVIOR_MATRIX.md b/Docs/BEHAVIOR_MATRIX.md
-index 8cb617f..857a735 100644
+index 8cb617f..8f517d8 100644
 --- a/Docs/BEHAVIOR_MATRIX.md
 +++ b/Docs/BEHAVIOR_MATRIX.md
-@@ -3399,3 +3399,70 @@ data-prototype:
+@@ -3399,3 +3399,72 @@ data-prototype:
  No retail, Linux, sanitizer, full-suite, foreground visual or gate-promotion
  claim. Evidence:
  `out/macos-arm64/Testing/HP2/Manual/Artifacts/native-loadmap-particle-render-cutover/RustCompletionBaseline/rust-script-vm/acceptance.json`.
@@ -1409,6 +1586,7 @@ index 8cb617f..857a735 100644
 +
 +| System | Observed evidence | Still open |
 +| --- | --- | --- |
++| US disc staging | `hp1_disc_stage` compared 269 files with the prepared reference, refused unsafe destinations and rejected missing, linked and altered templates. `hp1_preview_launch` started the packaged player with just these files. | Other editions and languages |
 +| Spells and puzzles | `hp1_system_inventory` records 22 direct baseSpell subclasses. `hp1_spell_inventory` found 216 active spell triggers and five lesson triggers across 18 maps. HPPuzzle exports transPuzzle. No map directly imports HPPuzzle. | Other targets and indirect puzzle activation |
 +| Wand | `hp1_wand` observed aiming during LeftMouse and return to walking on release. `hp1_spell` observed the transient HPBase.spellnone actor in the dungeon and the timed transition to SpellLearning with SpellBlackboard in Lev2_Inc_A. `hp1_spell_projection` compared flight records for two mouse inputs at five aspect ratios. `hp1_spell_lesson` distinguished a failed stationary trace from a passing first-round drag. `hp1_lesson_target` observed two successful rounds, a timeout, restored control, Incendio flight and replacement of SpikyBush7 at five aspect ratios. | Perfect grades, other lessons and target types |
 +| Alohomora | `hp1_alohomora` verified a passed gesture, a timeout, a miss and successful lock removal with both panels swinging open before scripted travel through the doorway. The successful cast used 4:3, 16:9 and 21:9. `hp1_alohomora_timing` matched 16 actor, animation, audio and camera checkpoints over 114 simulated seconds at 30, 60 and 240 Hz. `hp1_chest_collision` verified bookcase travel, the mirror cutscene, lid animation and four drops. `hp1_pickup` verified collection of one bean and subsequent movement at 30, 60 and 240 Hz. | Other locks, collecting every drop and complete lesson grades |
@@ -1467,12 +1645,13 @@ index 8cb617f..857a735 100644
 +| Network | `hp1_internet_link` checked reflected argument chains and native address helpers. `hp1_udp_link` and Linux `hp1_tcp_link` exchanged loopback data and checked port release on actor destruction. `hp1_link_events` verified stream framing and close order. `hp1_link_resolver` checked deferred lookup and cancellation. | Live automatic callbacks, AcceptClass spawning and full IpDrv and UWeb loading |
 +| Class loading | `hp1_map_class_bind` loaded 1157 classes from 21 packages reached by map class imports | Dynamic references and complete IpDrv and UWeb binding |
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
++| Multiple saves | `hp1_slot_switch` loaded slots 5 and 1 in reverse order. The test checks both serialized pawns, velocity across login and possession, 516 actors per restore, continued movement and unchanged files. | User-supplied saves from the Windows version |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..96a50cb 100644
+index 924d0a4..63d2d86 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,402 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,429 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1487,6 +1666,25 @@ index 924d0a4..96a50cb 100644
 +interpreter. The first configure exposes the build target. The second
 +registers runtime tests once the executable and data root exist.
 +
++For a new local data directory, mount your own US English PC disc and
++point `--from-disc` at its root. Use Python 3.10 or later. Skip the copy
++if your data directory is already prepared.
++
++```sh
++disc=/path/to/mounted/disc
++python3 Build/prepare_hp1_data.py --from-disc "$disc" --root HarryPotter1/Unreal
++python3 Build/prepare_hp1_data.py --root HarryPotter1/Unreal --check
++```
++
++The copy selects 242 packages, 25 localization files and two INIs.
++It installs the English template from `System/0`, leaves the source
++alone and checks the same combined identity as the player before
++publishing the directory. Keep the resulting manifest and data private.
++To compare a copy against a prepared tree, add
++`-DHP1_TEST_DISC_ROOT="$disc"` to the configure command and run
++`hp1_disc_stage`. It exercises the actual copy and checks refusal paths.
++Running the tool without either mode still inventories an existing tree.
++
 +```sh
 +cmake --preset linux-x64 -B out/hp1-managed -DHP1_BUILD_REFERENCE_PLAYER=ON
 +cmake --build out/hp1-managed --target hp1_reference_player
@@ -1499,6 +1697,10 @@ index 924d0a4..96a50cb 100644
 +build, copy an existing verified audit to the location below or generate
 +the initial audit explicitly. Keep it local. An existing audit must match
 +byte for byte. Investigate differences before accepting a separate refresh.
++The audit records the root path and all auxiliary files. A 269-file
++runtime copy and the older 297-file developer tree require separate build
++directories and audits, even when every package matches. Each campaign
++history also requires the same manifest throughout the run.
 +
 +```sh
 +ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_package_manifest$'
@@ -1792,6 +1994,10 @@ index 924d0a4..96a50cb 100644
 +and checks both jumps and the star pickup. `hp1_mover_resume` saves a
 +swinging door and compares eight positions after restoring in a new
 +process against the uninterrupted opening and closing cycle.
++`hp1_slot_switch` writes two different flight states to slots 1 and 5.
++It loads both in reverse order in another process, compares the actor
++states and checks all three velocity components around script login and
++possession. Use a reference player built with the HP1 possession trace.
 +`hp1_slot_palette` creates indexed thumbnails in its private test home. These are deterministic offscreen
 +checks. They do not measure physical display refresh.
 +
@@ -1876,14 +2082,14 @@ index 924d0a4..96a50cb 100644
  
  Feature gates have four states: `experimental`, `runtime-verified`,
  `retail-verified`, `default-enabled`. Native text is `runtime-verified` with
-@@ -1280,6 +1673,64 @@ Label application to individual tests and gate metadata registration are being
+@@ -1280,6 +1700,66 @@ Label application to individual tests and gate metadata registration are being
  rolled out alongside this document; until they land in
  `Build/CMake/HP2Targets.cmake`, filter tests by name with `-R`, not by label.
  
 +### Build a local HP1 preview
 +
 +The optional Linux x86-64 archive contains the reference interpreter, a
-+launcher, a data checker and notices. It uses the host's graphics and
++launcher, the data preparation tool and notices. It uses the host's graphics and
 +audio libraries. Build on the intended host or select a target sysroot
 +as described below. Install GNU readelf for the ELF checks. There is no
 +HP1 shipping catalog in this target. Use the printed archive path in these
@@ -1909,7 +2115,9 @@ index 924d0a4..96a50cb 100644
 +The data-none archive check verifies the allowlist, entry metadata,
 +source bytes, hashes and repeatable packing. The separate data-hp1
 +launch check requires the extracted `bin/hp1` and the matching archive.
-+It starts a clean profile through `play`, with no map or replay override.
++It checks `play --help` and missing arguments before starting a clean
++profile through `play`, with no map or replay override. The bundled
++`tools/prepare_hp1_data.py` accepts the same options as the source copy.
 +The other player tests also work in the extracted build directory.
 +
 +#### Select a Linux ABI for the preview
@@ -4832,10 +5040,60 @@ index 26ab0b1..a6b2139 100644
                  let name = match id {
                      crate::actor::class::ABRUSH => "Engine.Brush",
 diff --git a/crates/hp2-engine/src/level_player_owner.rs b/crates/hp2-engine/src/level_player_owner.rs
-index a8b20f3..b21beab 100644
+index a8b20f3..e083f1d 100644
 --- a/crates/hp2-engine/src/level_player_owner.rs
 +++ b/crates/hp2-engine/src/level_player_owner.rs
-@@ -500,6 +500,17 @@ impl CoreSpawnPlayBackend<'_> {
+@@ -247,6 +247,8 @@ impl Backend for CoreSpawnPlayBackend<'_> {
+             Op::ClearTravel => { unsafe { crate::level_owner::clear_travel_map(self.access, ptr::addr_of_mut!((*self.level).travel_info)) }?; 0 }
+             Op::SetPlayer => {
+                 unsafe { crate::player_owner::set_player(self.access, self.actor.get(), self.player)?; }
++                #[cfg(feature = "hp1-reference")]
++                self.trace_hp1_velocity("possessed")?;
+                 0
+             }
+             Op::SetRole => { unsafe { (*self.actor.get()).base.base.role=ROLE_AUTHORITY; } 0 }
+@@ -382,7 +384,13 @@ impl Backend for CoreSpawnPlayBackend<'_> {
+             Op::Loading => usize::from(self.scratch.borrow().loading),
+             Op::FirstValid => self.first_travel_pair()? as usize,
+             Op::FirstValue => self.scratch.borrow().travel_text.as_ptr() as usize,
+-            Op::PostLogin => { let game=unsafe{(*self.level_info()?).game}; self.event_actor(game.cast(),"PostLogin",self.actor.get().cast())?; 0 }
++            Op::PostLogin => {
++                let game = unsafe { (*self.level_info()?).game };
++                self.event_actor(game.cast(), "PostLogin", self.actor.get().cast())?;
++                #[cfg(feature = "hp1-reference")]
++                self.trace_hp1_velocity("post_login")?;
++                0
++            }
+             Op::Element => self.scratch.borrow().element as usize,
+             Op::Connection => {
+                 let player = self.player.cast::<UObject>();
+@@ -486,6 +494,25 @@ impl CoreSpawnPlayBackend<'_> {
+         unsafe{crate::actor_owner::process_event(self.access,object.cast::<AActor>(),function,(&mut parameter as *mut *mut AActor).cast::<c_void>(),ptr::null_mut())?;}
+         Ok(())
+     }
++    #[cfg(feature = "hp1-reference")]
++    fn trace_hp1_velocity(&self, stage: &str) -> RuntimeResult<()> {
++        if self.access.is_hp1() && std::env::var_os("HP1_POSSESSION_TRACE").is_some() {
++            // Resolve the pawn from the live level after script dispatch.
++            // SAFETY: the spawn backend owns the level for this call. No script
++            // runs between reading its actor slots and copying the vector.
++            for index in 0..unsafe { crate::level_owner::actor_count(self.level)? } {
++                let actor = unsafe { crate::level_owner::actor_at(self.level, index) };
++                if !actor.is_null() && actor == self.actor.get().cast::<AActor>() {
++                    let v = unsafe { (*actor).velocity };
++                    let bits = [v.x.to_bits(), v.y.to_bits(), v.z.to_bits()];
++                    eprintln!("<HP1_LOGIN_VELOCITY> {stage}={bits:?}");
++                    break;
++                }
++            }
++        }
++        Ok(())
++    }
++
+     unsafe fn login_event(&self, game:*mut UObject, actor:&mut *mut APlayerPawn)->RuntimeResult<()> {
+         let name=self.access.intern_str("Login",FindName::Find)?;
+         let function=unsafe{self.access.find_object_function_by_name(game,name,false)?};
+@@ -500,6 +527,20 @@ impl CoreSpawnPlayBackend<'_> {
          let portal=unsafe{self.fstring_text(ptr::addr_of!((*self.url).portal))?};
          let options=self.scratch.borrow().options.clone();
          let error=unsafe{self.fstring_text(self.error)?};
@@ -4846,26 +5104,33 @@ index a8b20f3..b21beab 100644
 +            for index in 0..unsafe { crate::level_owner::actor_count(self.level)? } {
 +                let a = unsafe { crate::level_owner::actor_at(self.level, index) };
 +                if !a.is_null() {
-+                    before.push((a as usize, unsafe { (*a).rotation.roll }));
++                    // Copy the saved values before Login can change the pawn.
++                    // Only the address is used for matching after script reentry.
++                    let (roll, velocity) = unsafe { ((*a).rotation.roll, (*a).velocity) };
++                    before.push((a as usize, roll, velocity));
 +                }
 +            }
 +        }
          let execution=(|| {
              unsafe {
                  self.access.assign_fstring(ptr::addr_of_mut!(params.portal),&portal)?;
-@@ -511,6 +522,11 @@ impl CoreSpawnPlayBackend<'_> {
+@@ -511,6 +552,15 @@ impl CoreSpawnPlayBackend<'_> {
              let output=unsafe{self.fstring_text(ptr::addr_of!(params.error))?};
              unsafe{self.access.assign_fstring(self.error,&output)?;}
              *actor=params.return_value.cast();
 +            #[cfg(feature = "hp1-reference")]
-+            if let Some((_, roll)) = before.iter().find(|(a, _)| *a == *actor as usize) {
-+                let after = unsafe { (**actor).base.base.rotation.roll };
++            if let Some((_, roll, velocity)) = before.iter().find(|(a, _, _)| *a == *actor as usize) {
++                let (after, current) = unsafe {
++                    ((**actor).base.base.rotation.roll, (**actor).base.base.velocity)
++                };
++                let bits = |v: hp2_abi::FVector| [v.x.to_bits(), v.y.to_bits(), v.z.to_bits()];
 +                eprintln!("<HP1_POSSESS> login_before={roll} login_after={after}");
++                eprintln!("<HP1_LOGIN_VELOCITY> before={:?} after={:?}", bits(*velocity), bits(current));
 +            }
              Ok(())
          })();
          let mut cleanup_error=None;
-@@ -599,3 +615,51 @@ pub unsafe fn spawn_play_actor(
+@@ -599,3 +649,51 @@ pub unsafe fn spawn_play_actor(
      let result = level_spawn_play_actor::run_with(&backend, 0, 0)?;
      Ok(result as *mut AActor)
  }

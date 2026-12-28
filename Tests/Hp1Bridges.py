@@ -9,13 +9,13 @@ from Hp1Forest import forest
 
 def second_book(binary, root, files):
     # Drop the first tree. Step aside to face the three approaching Doxies.
-    attack = ("idle 34\nhold Right 77\nidle 21\nhold Up 97\nidle 29\nhold Left 59\nidle 24\n"
-              "axis MouseY 4\nidle 17\nhold LeftMouse 65\nidle 54\nhold Left 42\nidle 15\n"
-              "hold Up 56\nidle 16\nhold Right 43\nidle 11\naxis MouseY -3\nidle 11\n"
-              "hold LeftMouse 44\nidle 87\naxis MouseY -2\nidle 18\nhold LeftMouse 42\nidle 123\n"
-              "axis MouseY 1\nidle 22\nhold LeftMouse 54\nidle 203\nhold Right 43\nidle 21\n"
-              "hold Up 48\nidle 25\nhold Left 43\nidle 26\nhold Up 187\nidle 206\nhold Up 267\n"
-              "idle 145\n")
+    attack = ("idle 18\naxis MouseX 4.4\nidle 15\nhold Right 77\nidle 21\nhold Up 97\nidle 29\n"
+              "hold Left 59\nidle 24\naxis MouseY 4\nidle 17\nhold LeftMouse 65\nidle 54\n"
+              "hold Left 42\nidle 15\nhold Up 56\nidle 16\nhold Right 43\nidle 11\naxis MouseY -3\n"
+              "idle 11\nhold LeftMouse 44\nidle 87\naxis MouseY -2\nidle 18\nhold LeftMouse 42\n"
+              "idle 123\naxis MouseY 1\nidle 22\nhold LeftMouse 54\nidle 203\nhold Right 43\n"
+              "idle 21\nhold Up 48\nidle 25\nhold Left 43\nidle 15\naxis MouseX -2.2\nidle 10\n"
+              "hold Up 187\nidle 206\nhold Up 267\nidle 145\n")
     # Pass the snail and hit the second tree from the side.
     tree = ("idle 32\naxis MouseY -1\nidle 21\nhold LeftMouse 57\nidle 212\nhold Left 6\nidle 24\n"
             "hold Up 192\nidle 27\nhold Right 17\nidle 22\naxis MouseY 2\nidle 21\n"
@@ -84,7 +84,8 @@ def forest_exit(binary, root, files):
     rotate = ("idle 51\nhold Left 24\nidle 27\naxis MouseY -2\nidle 25\nhold LeftMouse 62\n"
               "idle 136\nhold LeftMouse 64\nidle 219\naxis MouseY -3\nidle 21\nhold LeftMouse 62\n"
               "idle 338\nhold Left 13\nidle 19\nhold LeftMouse 62\nidle 293\nhold Right 15\n"
-              "idle 21\nhold Up 112\nidle 32\nhold Right 43\nidle 24\nhold Up 48\npress Ctrl\n"
+              "idle 88\naxis MouseX 0.08\nidle 57\naxis MouseX -0.04\nidle 19\nhold Right 43\n"
+              "idle 24\nhold Up 48\npress Ctrl\n"
               "hold Up 221\nidle 192\n")
     # Clear the far bank and pass the two plants before they recover.
     bank = ("idle 49\nhold Up 165\nidle 40\nhold Left 5\nidle 23\naxis MouseY -1\nidle 22\n"
@@ -96,8 +97,13 @@ def forest_exit(binary, root, files):
             "idle 96\n")
     # Drop into the valley, pass the snails and follow the path up to the gate.
     gate = ("idle 39\nhold Right 42\nidle 18\nhold Up 54\npress Ctrl\nhold Up 167\nidle 136\n"
-            "idle 44\nhold Up 296\nidle 52\nhold Right 42\nidle 21\nhold Up 531\nidle 328\n")
+            "idle 44\nhold Up 296\nidle 52\nhold Right 40\nidle 136\naxis MouseX 8\nidle 9\n"
+            "axis MouseX -21\nidle 10\naxis MouseX -8\nidle 39\naxis MouseX 20.4\nidle 14\n"
+            "axis MouseX 1.07\nidle 107\naxis MouseX -1.05\nidle 562\n")
     offset = 2124
+    # Steer while running towards the trunk and around the valley wall.
+    keys = {offset + 1653: {"Up"}, offset + 1765: set(),
+            offset + 5372: {"Up"}, offset + 5908: set()}
     targets = ("SpikyBush9", "SpikyBush11", "spellTrigger1", "SpikyBush8",
                "SpikyBush6", "SpikyBush5", "VenomousTent3", "VenomousTent0")
     cleared = {9: 456, 11: 657, 8: 1394, 6: 2801, 5: 3002}
@@ -119,7 +125,7 @@ def forest_exit(binary, root, files):
     ticks = [offset + step for step in sorted(steps)]
     work, saved, samples = from_menu(
         binary, root, files, rotate + bank + gate, ticks, ticks, offset + 6328, targets,
-        (0, 0, 155, -1), progress_frames=6, map_metadata=b"\x0bLEV2_FIRE1\0")
+        (0, 0, 155, -1), progress_frames=6, map_metadata=b"\x0bLEV2_FIRE1\0", keys=keys)
     for tick, actors in samples.items():
         step = tick - offset
         if step in arrival:
