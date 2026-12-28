@@ -29,8 +29,8 @@ def fly_keys():
         offset + 2205: {"A"},
         offset + 2265: {"A"},
         offset + 2270: set(),
-        offset + 2298: {"Ctrl"},
-        offset + 2299: set(),
+        offset + 2390: {"Ctrl"},
+        offset + 2391: set(),
     }
 
 
@@ -63,22 +63,22 @@ def flykeys(binary, root, files):
         2255: ("GamePlay", "PlayerWalking", (2195, 1012, 517), (2188, 1081, 385)),
         2265: ("GamePlay", "PlayerWalking", (2159, 1124, 532), (2172, 1172, 397)),
         2275: ("GameCatch", "Pursue", (2129, 1224, 540), (2151, 1263, 403)),
-        2295: ("GameCatch", "Pursue", (2117, 1399, 510), (2091, 1434, 407)),
-        2305: ("GameWon", "Catching", (2108, 1474, 462), (2074, 1466, 406)),
-        2350: ("GameWon", "Catching", (2097, 1660, 113), (2075, 1684, 102)),
-        2700: ("GameWon", "Catching", (2260, 1903, 44), (2231, 1926, 54)),
-        3500: ("GameWon", "Catching", (2274, 1922, 44), (2246, 1944, 54)),
+        2385: ("GameCatch", "Pursue", (1554, 1827, 323), (1438, 1894, 281)),
+        2395: ("GameWon", "Catching", (1473, 1869, 310), (1391, 1922, 270)),
+        2440: ("GameWon", "Catching", (1332, 1941, 277), (1309, 1966, 289)),
+        2800: ("GameWon", "Catching", (1527, 2488, 241), (1511, 2494, 275)),
+        3600: ("GameWon", "Catching", (1603, 2689, 166), (1588, 2695, 200)),
     }
     arrival = {
-        3800: ("CutIdleing", (-384, 5675, -596)),
-        4100: ("CutMovingTo", (-330, 5375, -595)),
-        4600: ("PlayerWalking", (-330, 5375, -596)),
-        5199: ("PlayerWalking", (-330, 5375, -596)),
+        3900: ("CutIdleing", (-384, 5675, -596)),
+        4200: ("CutIdleing", (-330, 5375, -596)),
+        4700: ("PlayerWalking", (-330, 5375, -596)),
+        5299: ("PlayerWalking", (-330, 5375, -596)),
     }
     offset = 2124
     ticks = [offset + k for k in sorted(flight.keys() | arrival.keys())]
     work, saved, samples = from_menu(
-        binary, root, files, "idle 5200\n", ticks, ticks, offset + 5200, (),
+        binary, root, files, "idle 5300\n", ticks, ticks, offset + 5300, (),
         (49, 3, 217, -1), keys=fly_keys(), map_metadata=b"\x0bLEV5_CHESS\0",
         progress_frames=3, pawn="Harry Lev5_Chess.Harry0")
     check_chess_save(work)

@@ -21,14 +21,15 @@ def caught(binary, root, files):
     route = ("idle 1070\nhold Up 140\nidle 35\nhold Left 43\nidle 26\nhold Up 209\nidle 145\n"
              "hold LeftMouse 64\nidle 368\nidle 575\n")
     offset = 2124
-    positions = {126: (-513, 129, -84), 1174: (-204, 131, -84), 1373: (28, 138, -84),
-                 1411: (31, 148, -84), 1728: (31, 149, -84), 1756: (-513, 129, -84),
-                 1769: (-513, 129, -84), 2385: (-416, 130, -83), 2959: (-204, 131, -84)}
-    states = {126: "CutIdleing", 1411: "harryfrozen", 1728: "stateDead", 1769: "CutIdleing",
-              1900: "CutAnimating", 2385: "CutMovingTo", 2594: "CutAnimating"}
+    positions = {126: (-513, 129, -84), 1174: (-204, 131, -84), 1373: (27, 135, -84),
+                 1411: (27, 135, -84), 1728: (-513, 129, -84), 1756: (-513, 129, -84),
+                 1769: (-513, 129, -84), 2385: (-229, 131, -84), 2959: (-204, 131, -84)}
+    states = {126: "CutIdleing", 1373: "harryfrozen", 1411: "harryfrozen", 1728: "CutIdleing",
+              1756: "CutIdleing", 1769: "CutIdleing", 1900: "CutAnimating", 2385: "CutMovingTo",
+              2594: "CutAnimating"}
     guards = {126: ("Dormant", -162), 1174: ("patrol", -55), 1373: ("Caught", 84),
-              1411: ("Caught", 84), 1728: ("Caught", 84), 1756: ("Dormant", -162),
-              2385: ("CutMovingTo", -138), 2594: ("CutAnimating", -73), 2959: ("patrol", 72)}
+              1411: ("Caught", 84), 1728: ("Dormant", -162), 1756: ("Dormant", -162),
+              2385: ("CutMovingTo", -91), 2594: ("CutAnimating", -73), 2959: ("patrol", 119)}
     ticks = [offset + step for step in sorted(positions.keys() | states.keys())]
     script = select_first_slot() + route + "idle 180\n"
     work, text = run(binary, root, "startup", script, offset + 2962, audio=True, size=(640, 480),

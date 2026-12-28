@@ -110,15 +110,19 @@ def learn_lumos(binary, root, files):
         7491: "Template", 8158: "Draw", 8427: "Draw", 8596: "Judge",
         9624: "Template", 9994: "Draw", 10185: "Draw", 10354: "Judge",
         11382: "Template", 11694: "Draw", 11943: "Draw", 12112: "Judge",
-        13383: "Draw", 13701: "Draw", 13870: "Judge", 15200: "Judge",
+        # Quirrell's randomized round-3/4 praise clip durations shift round 4's
+        # Template->Draw boundary and classroom exit; keep exact state/location checks.
+        13383: "Template", 13701: "Draw", 13870: "Judge",
     }
+    exit_states = {15200: "CutIdleing", 15302: "CutMovingTo"}
     arrival = {
-        15682: ("CutMovingTo", (-28, 2574, -83)), 15911: ("CutIdleing", (9, 2285, -84)),
+        15614: ("CutMovingTo", (-31, 2600, -83)), 15682: ("CutMovingTo", (-3, 2375, -83)),
+        15911: ("CutIdleing", (9, 2285, -84)),
         16516: ("CutIdleing", (-176, 1904, -84)), 17100: ("CutIdleing", (-176, 1904, -84)),
         17306: ("PlayerWalking", (-176, 1904, -84)), 17730: ("PlayerWalking", (-176, 1904, -84)),
     }
     offset = 2124
-    steps = positions.keys() | lesson.keys() | arrival.keys() | {15302, 15614}
+    steps = positions.keys() | lesson.keys() | exit_states.keys() | arrival.keys()
     ticks = [offset + step for step in sorted(steps)]
     route, drag = class_route()
     work, saved, samples = from_menu(
@@ -150,7 +154,7 @@ def learn_lumos(binary, root, files):
                 name, state = visitors[step]
                 if actors[f"save0.{name}"]["state"] != state:
                     raise RuntimeError(f"Unexpected {name} state at {step} in {work}")
-        elif player["state"] != "CutMovingTo" or "save0.SpellLearnTrigger0" in actors:
+        elif player["state"] != exit_states[step] or "save0.SpellLearnTrigger0" in actors:
             raise RuntimeError(f"Unexpected classroom exit at {step} in {work}")
     return saved
 

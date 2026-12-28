@@ -793,14 +793,16 @@ def mover_resume(binary, root):
         raise RuntimeError(f"Restored door motion {actual} differs from {expected} in {fresh}")
 
 
-def select_first_slot(width=640, *, confirm_delay=160):
+def select_first_slot(width=640, *, confirm_delay=160, title_pause=0):
     # The original menu is centered at a fixed height of 480 in these runs.
     # Redistribute the wait around the confirmation click without moving
     # the start of the controls or any simulation checkpoints.
     if not 0 < confirm_delay < 230:
         raise ValueError("Keep a pause on both sides of slot confirmation")
+    if title_pause < 0:
+        raise ValueError("The title pause must be nonnegative")
     left = (width - 640) // 2
-    return (f"tick 0.016666667\nidle 1920\nmouse {left + 331} 372\nidle 2\npress LeftMouse\n"
+    return (f"tick 0.016666667\nidle {1920 + title_pause}\nmouse {left + 331} 372\nidle 2\npress LeftMouse\n"
             f"idle 150\nmouse {left + 142} 153\nidle 2\npress LeftMouse\n"
             f"idle {confirm_delay}\nmouse {left + 311} 419\nidle 2\npress LeftMouse\n"
             f"idle {230 - confirm_delay}\n")

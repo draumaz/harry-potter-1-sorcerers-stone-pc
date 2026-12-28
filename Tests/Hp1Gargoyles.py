@@ -152,13 +152,13 @@ def second_book(binary, root, files):
         126: (-777, 733, 173), 523: (-898, 737, 173), 678: (-898, 737, 172),
         1400: (-657, 733, 227), 1675: (-241, 730, 220), 1950: (181, 730, 202),
         2131: (296, 730, 173), 2734: (443, 848, 230), 2970: (442, 990, 172),
-        4064: (1338, 2143, 172), 5644: (1354, 2474, 172), 6937: (1321, 1286, 172),
-        7305: (1673, 1280, 182), 7472: (1673, 1280, 309), 7612: (1676, 1280, 422),
-        7850: (1870, 1459, 428), 9021: (897, 2310, 428), 10091: (1351, 2302, 428),
-        10266: (1623, 2297, 428), 10724: (1761, 2294, 428), 11497: (1966, 2290, 428),
-        12300: (1816, 2012, 428), 13253: (1089, 1304, 354), 13355: (1110, 1304, 428),
-        13765: (1344, 1209, 474), 13806: (1343, 1071, 434), 14677: (1891, 369, 428),
-        15264: (1956, 369, 428),
+        4064: (1338, 2143, 172), 5644: (1351, 2474, 172), 6937: (1329, 1286, 172),
+        7305: (1680, 1283, 182), 7472: (1680, 1283, 309), 7612: (1683, 1282, 422),
+        7850: (1876, 1464, 428), 9021: (896, 2306, 428), 10091: (1349, 2301, 428),
+        10266: (1621, 2298, 428), 10724: (1759, 2297, 428), 11497: (1964, 2295, 428),
+        12300: (1818, 2015, 428), 13253: (1089, 1301, 354), 13355: (1110, 1301, 428),
+        13765: (1344, 1207, 474), 13806: (1343, 1068, 434), 14677: (1891, 367, 428),
+        15264: (1956, 367, 428),
     }
     states = {523: "playeraiming", 678: "CutIdleing", 2222: "playeraiming",
               4140: "playeraiming", 4402: "wingspell", 4684: "wingspell",
@@ -206,9 +206,9 @@ def encounter_loss(binary, root, files):
     offset = 2124
     states = {126: "PlayerWalking", 497: "PlayerWalking", 523: "CutIdleing",
               635: "Hit", 715: "PlayerWalking", 858: "PlayerWalking", 883: "Hit",
-              1863: "PlayerWalking", 1930: "Hit", 2180: "Hit", 2864: "PlayerWalking",
-              2868: "stateDead", 2990: "stateDead", 3075: "stateDead",
-              3136: "PlayerWalking", 3176: "PlayerWalking", 4587: "PlayerWalking"}
+              1863: "PlayerWalking", 1940: "Hit", 1980: "Hit", 2180: "PlayerWalking",
+              2220: "stateDead", 2300: "stateDead", 2380: "stateDead",
+              2420: "PlayerWalking", 3136: "PlayerWalking", 4587: "PlayerWalking"}
     ticks = [offset + step for step in states]
     route = "idle 59\nhold Up 247\nidle 4180\n"
     work, text = run(binary, root, "startup", select_first_slot() + route, offset + 4590,
@@ -225,13 +225,13 @@ def encounter_loss(binary, root, files):
         step = point["tick"] - offset
         actors = {a["id"]: a for a in point["actors"]["value"]}
         player = actors["save0.Harry3"]
-        restored = step >= 3136
+        restored = step >= 2420
         if step == 126:
             origin = player["location"]
         if player["state"] != states[step] or (restored and player["location"] != origin):
             raise RuntimeError(f"Wrong encounter respawn at {step} in {work}")
-        if (("save0.Star10" in actors) != (step <= 635 or restored)
-                or (step == 635 and actors["save0.Star10"]["state"] != "pickupstar")
+        if (("save0.Star10" in actors) != (step <= 523 or restored)
+                or (step == 523 and actors["save0.Star10"]["state"] != "pickupstar")
                 or any(f"save0.{name}" in actors for name in
                        ("Star4", "Star6", "Star7", "Star8", "savepoint0", "savepoint1"))):
             raise RuntimeError(f"Incorrect pickup restoration at {step} in {work}")
@@ -249,44 +249,46 @@ def encounter_loss(binary, root, files):
 
 def third_book(binary, root, files):
     # Enter at the center of the arch. Track Peeves as he changes
-    # stations. One spell is late and the fifth cast misses entirely.
+    # stations and align onto his final station to land the fourth hit.
     duel = ("idle 37\nhold Left 1\nidle 24\nhold Up 30\nidle 42\nhold Right 1\nidle 21\n"
-            "hold Up 224\nidle 511\naxis MouseY -6\nidle 13\nhold LeftMouse 65\nidle 279\n"
+            "hold Up 224\nidle 600\naxis MouseY -6\nidle 13\nhold LeftMouse 65\nidle 279\n"
             "axis MouseY -6\nidle 13\nhold LeftMouse 65\nidle 200\naxis MouseY -7\nidle 13\n"
             "hold LeftMouse 53\nidle 205\nhold Right 16\nidle 32\naxis MouseY -6\nidle 13\n"
             "hold LeftMouse 53\nidle 258\naxis MouseY -5\nidle 13\nhold LeftMouse 52\nidle 245\n"
-            "axis MouseY -6\nidle 13\nhold LeftMouse 54\nidle 479\n")
-    exit_hall = ("hold Right 32\nidle 31\nhold Up 134\nidle 67\nhold Right 6\nidle 26\n"
-                 "hold Up 284\nidle 565\n")
-    hits = (1194, 1854, 2143, 2815)
-    enemy = {126: "waitforTriggerLumos", 579: "patrol", 792: "attackHarry",
-             889: "throwing", 1487: "throwing", 1821: "throwing", 2310: "attackHarry",
-             2533: "throwing", 2855: "dieing", 2883: "dieing", 3078: "patrol",
+            "axis MouseY -6\nidle 13\nhold LeftMouse 54\nidle 130\nhold Right 75\nidle 40\n"
+            "axis MouseY -6\nidle 13\nhold LeftMouse 54\nidle 480\n")
+    exit_hall = "hold Up 108\nidle 25\nhold Right 22\nidle 25\nhold Up 270\nidle 565\n"
+    hits = (2240, 2900, 3200)
+    enemy = {126: "waitforTriggerLumos", 579: "patrol", 858: "attackHarry",
+             1854: "attackHarry", 2220: "throwing", 2300: "patrol",
+             2800: "attackHarry", 3150: "attackHarry", 3250: "dieing",
+             3280: "dieing", 3320: "dieing", 3480: "patrol",
              **dict.fromkeys(hits, "shot")}
-    states = {126: "PlayerWalking", 579: "CutIdleing", 718: "Hit", 990: "Hit",
-              1194: "playeraiming", 1487: "playeraiming", 1570: "Hit", 1744: "playeraiming",
-              1854: "PlayerWalking", 2143: "playeraiming", 2415: "playeraiming",
-              2727: "playeraiming", 2883: "CutIdleing", 3035: "CutIdleing",
-              3078: "PlayerWalking", 3415: "PlayerWalking", 3711: "PlayerWalking",
-              3816: "PlayerWalking", 4471: "PlayerWalking"}
+    states = {126: "PlayerWalking", 579: "CutIdleing", 718: "Hit", 858: "PlayerWalking",
+              1854: "playeraiming", 2143: "PlayerWalking", 2180: "playeraiming",
+              2240: "playeraiming", 2800: "playeraiming", 2850: "playeraiming",
+              3150: "playeraiming", 3200: "playeraiming", 3280: "CutIdleing",
+              3440: "CutIdleing", 3480: "PlayerWalking", 3750: "PlayerWalking",
+              3980: "PlayerWalking", 4100: "PlayerWalking", 4630: "PlayerWalking"}
     open_doors = (816,) * 4
     doors = {126: open_doors, 702: (815, 804, 815, 813), 718: (787, 521, 787, 715),
-             858: (392,) * 4, 2855: (392,) * 4, 2962: (393, 413, 393, 397),
-             3002: (521, 816, 521, 742), 3035: (692, 816, 692, 816), 3078: open_doors}
-    exit_yaw = {3623: 49152, 3672: 50855, 3711: 64540, 3739: 0}
+             858: (392,) * 4, 3250: (392,) * 4, 3360: (395, 436, 395, 404),
+             3400: (531, 816, 531, 758), 3440: (733, 816, 733, 816), 3480: open_doors}
+    exit_yaw = {3920: 49152, 3950: 50365, 3980: 61288, 4050: 0}
     steps = (enemy.keys() | states.keys() | doors.keys() | exit_yaw.keys()
-             | {605, 3404, 3783, 3816})
-    targets = ("tut3peeves2",) * 4 + ("Target4", "tut3peeves2")
-    work, saved, samples = advance(binary, root, files, duel + exit_hall, steps, 4474, targets, 5)
+             | {605, 3750, 4085, 4100})
+    targets = ("Target0", "spellpeevesthrow2", "tut3peeves2", "tut3peeves2",
+               "Target4", "tut3peeves2", "tut3peeves2")
+    work, saved, samples = advance(binary, root, files, duel + exit_hall, steps, 4633, targets, 5)
     for step, actors in samples.items():
         player = actors["save0.Harry3"]
         if step in states and player["state"] != states[step]:
             raise RuntimeError(f"Unexpected encounter state at {step} in {work}")
         if step in enemy and actors["save0.tut3peeves2"]["state"] != enemy[step]:
             raise RuntimeError(f"Wrong Peeves state at {step} in {work}")
-        if ("save0.tut3peeves2" in actors) != (step < 3404):
+        if ("save0.tut3peeves2" in actors) != (step < 3750):
             raise RuntimeError(f"Wrong Peeves lifetime at {step} in {work}")
-        if step == 1821 and actors["save0.spellFlip2"]["state"] != "Flying":
+        if step == 2850 and actors["save0.spellFlip2"]["state"] != "Flying":
             raise RuntimeError(f"Missing projectile at {step} in {work}")
         if step in doors:
             heights = tuple(round(actors[f"save0.Mover{i}"]["location"][2] / 1024)
@@ -297,9 +299,9 @@ def third_book(binary, root, files):
             raise RuntimeError(f"Wrong exit door angle at {step} in {work}")
         if (("save0.Star10" in actors) != (step < 605)
                 or (step == 579 and actors["save0.Star10"]["state"] != "pickupstar")
-                or "save0.savepoint1" in actors or ("save0.savepoint5" in actors) != (step < 3816)):
+                or "save0.savepoint1" in actors or ("save0.savepoint5" in actors) != (step < 4100)):
             raise RuntimeError(f"Wrong star or third book at {step} in {work}")
-        if step == 4471 and tuple(round(v / 1024) for v in player["location"]) != (3948, 340, 428):
+        if step == 4630 and tuple(round(v / 1024) for v in player["location"]) != (3929, 342, 428):
             raise RuntimeError(f"Wrong exit from the encounter at {step} in {work}")
     return saved
 

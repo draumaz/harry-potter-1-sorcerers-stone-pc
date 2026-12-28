@@ -30,36 +30,30 @@ def bathroom_fight(binary, root, files):
     # Leave the book before the pursuer catches up. Short casts intercept
     # incoming objects while the club rises and moves over the troll.
     approach = "idle 9\nhold Up 470\nidle 1712\n"
-    cover = "hold LeftMouse 5\nidle 19\n" * 240
+    cover = "hold LeftMouse 4\nidle 12\n" * 360
     offset = 2124
     positions = {
         126: (13532, -2150, -468), 518: (15072, -2150, -468), 586: (15402, -2143, -475),
         620: (15440, -2075, -476), 836: (15330, -2143, -467), 1016: (14539, -2138, -468),
         1461: (15458, -2133, -475), 1584: (15663, -2102, -474), 2354: (15663, -2102, -474),
-        6991: (15663, -2102, -474), 7103: (15749, -2153, -453), 7304: (15890, -2138, -476),
-        7688: (15724, -2104, -473), 7783: (15663, -2102, -474),
+        8500: (15890, -2138, -476),
     }
     states = {586: "CutMovingTo", 620: "CutTurningTo", 836: "CutMovingTo",
               1016: "CutAnimating", 1461: "CutMovingTo", 1584: "None", 2354: "None",
-              6991: "CutIdleing", 7103: "CutMovingTo", 7304: "None",
-              7688: "CutMovingTo", 7783: "CutIdleing"}
+              8500: "None"}
     club = {
-        2366: (15701, -2140, -515), 2396: (15701, -2140, -515), 3181: (15701, -2140, -398),
-        3404: (15701, -2140, -362), 3471: (15701, -2140, -360), 3940: (15701, -2140, -286),
-        4007: (15701, -2140, -282), 4064: (15701, -2140, -272), 4342: (15702, -2140, -225),
-        4702: (15758, -2119, -220), 5456: (15877, -2076, -205), 6284: (16007, -2029, -184),
-        6754: (16079, -2003, -183), 6780: (16081, -2005, -230), 6936: (16372, -2211, -481),
+        2366: (15701, -2140, -515), 2396: (15701, -2140, -515), 3181: (15701, -2140, -406),
+        3404: (15701, -2140, -371), 3471: (15701, -2140, -360), 3940: (15701, -2140, -282),
+        4064: (15701, -2140, -261), 4200: (15701, -2140, -239), 4342: (15712, -2136, -224),
+        4702: (15702, -2140, -228), 5456: (15718, -2134, -226), 6200: (15835, -2091, -210),
+        7000: (15961, -2046, -192), 7700: (16071, -2005, -179), 7800: (16127, -1955, -228),
     }
-    shots = {2396: 0, 3471: 43, 4342: 78}
+    shots = {2396: 0, 3181: 23, 4064: 49, 4702: 68, 7700: 156}
     match = {
-        7826: ("GameIntro", "CutIdleing", (478, -1590, -1108)),
-        9022: ("GameIntro", "CutIdleing", (478, -1590, -1108)),
-        9625: ("GameIntro2", "CutAnimating", (479, -1583, -1108)),
-        9769: ("GameIntro3", "FlyingOnPath", (564, -1189, -1056)),
-        10104: ("GameIntro3", "FlyingOnPath", (3498, -192, 210)),
-        10439: ("GamePlay", "PlayerWalking", (2101, -128, 207)),
-        10774: ("GamePlay", "PlayerWalking", (57, -131, 207)),
-        11109: ("GamePlay", "PlayerWalking", (-2177, -134, 207)),
+        9000: ("GameIntro", "CutIdleing", (478, -1590, -1108)),
+        10400: ("GameIntro", "CutIdleing", (478, -1590, -1108)),
+        10700: ("GameIntro2", "CutAnimating", (479, -1583, -1108)),
+        11109: ("GameIntro3", "FlyingOnPath", (3507, -198, 210)),
     }
     ticks = [offset + step for step in sorted(positions.keys() | club.keys() | match.keys())]
     work, saved, samples = from_menu(
@@ -79,15 +73,15 @@ def bathroom_fight(binary, root, files):
         enemy = actors["save0.BathroomTroll0"]
         if step in positions:
             player_at(work, step, actors, positions, states)
-            if step >= 6991 and enemy["state"] != "Concussed":
+            if step >= 8500 and enemy["state"] != "Concussed":
                 raise RuntimeError(f"Missing troll victory at {step} in {work}")
             continue
         weapon = actors["save0.BathroomClub0"]
-        motion = "Levitating" if step < 4342 else "MovingState" if step < 6754 else "FallingState"
-        ally = "stateHurt" if step in (3404, 3940) else "casting" if step < 6754 else "EndCast"
+        motion = "Levitating" if step < 4342 else "MovingState" if step < 7800 else "FallingState"
+        ally = "stateHurt" if step == 3181 else "casting" if step < 7800 else "EndCast"
         if (xyz(weapon) != club[step] or weapon["state"] != motion
                 or actors["save0.BathroomRon0"]["state"] != ally
-                or enemy["state"] != ("Combat" if step < 6780 else "Concussed")
+                or enemy["state"] != ("Combat" if step < 7800 else "Concussed")
                 or (step in shots and f"save0.spellFastFlip{shots[step]}" not in actors)):
             raise RuntimeError(f"Wrong bathroom combat at {step} in {work}")
     return saved

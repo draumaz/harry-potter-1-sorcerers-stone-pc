@@ -69,7 +69,7 @@ def check_plates(work, step, actors, *, crossing=610):
         if lifts != (south, north):
             raise RuntimeError(f"Wrong counterweights {lifts} at {step} in {work}")
         start = ((4992, -5792, 1024), (4992, -3681, 1024), (5760, -3681, 1024), (5760, -5792, 1024))
-        end = ((4991, -5953, 1025), (4991, -3521, 1026), (5761, -3521, 1026), (5760, -5953, 1026))
+        end = ((4991, -5953, 1026), (4991, -3521, 1026), (5761, -3521, 1026), (5760, -5953, 1026))
         for i, (block, plate) in enumerate(((0, 3), (3, 7), (2, 6), (1, 5))):
             position = xyz(actors[f"save0.WingardiumBlock{block}"])
             height = xyz(actors[f"save0.Mover{plate}"])[2]

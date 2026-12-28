@@ -1,4 +1,5 @@
 """US HP1 projection, input and native presentation checks."""
+import hashlib
 import json
 import math
 import os
@@ -47,7 +48,7 @@ ASPECTS = [(960, 720), (1280, 720), (1152, 720), (1680, 720), (2560, 720)]
 
 
 def play(binary, root, level, size, ticks, *, replay=None, capture=(), rate=0,
-         vsync=False, live=False, dt=None, checkpoints=(), timeline=False):
+         vsync=False, live=False, dt=None, checkpoints=(), timeline=False, deterministic=False):
     width, height = size
     work = Path(tempfile.mkdtemp(prefix=f"{level}-{width}x{height}-{rate}-",
                                  dir=os.environ["HP2_ARTIFACT_DIR"]))
@@ -73,6 +74,8 @@ def play(binary, root, level, size, ticks, *, replay=None, capture=(), rate=0,
         env.update(HP2_NATIVE_PACING="1", HP2_FRAME_TIMING="1", HP2_GPU_TIMING="1")
     else:
         env["HP2_BACKGROUND"] = "1"
+    if deterministic:
+        env["HP2_DETERMINISTIC_VERIFICATION"] = "1"
     if live and timeline and dt is None:
         env["HP1_CLOCK_TRACE"] = "1"
     if capture:
@@ -91,7 +94,9 @@ def play(binary, root, level, size, ticks, *, replay=None, capture=(), rate=0,
         command.append("-REPLAY=wide")
     else:
         command.append(level)
-    command += [f"-datadir={root}", "-window", "-nosound", f"-testticks={ticks}", "-log"]
+    command += [f"-datadir={root}", "-window", f"-testticks={ticks}", "-log"]
+    if not deterministic:
+        command.append("-nosound")
     if timeline:
         command.append("-hp1-timeline")
     if dt:
@@ -135,6 +140,49 @@ def image(work, tick):
     from PIL import Image
     with Image.open(work / "capture" / f"frame_{tick:06}.png") as source:
         return source.convert("RGB")
+
+
+def compare_rendering(binary, root, previous):
+    """Compare a renderer change with a separate build on the same adapter."""
+    from PIL import Image
+
+    builds = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (previous, binary)]
+    if builds[0] == builds[1]:
+        raise ValueError("Rendering comparison needs two distinct players")
+    output = Path(os.environ["HP2_ARTIFACT_DIR"]) / "render-compare.json"
+    results = []
+    for level, action, width in (("Quid_HuffleA", "A", 960), ("Quid_HuffleA", "A", 1680),
+                                 ("Lev3_DungeonB", "Up", 1280)):
+        ticks = [2, 30, 58, 90, 121, 145, 193, 224, 257, 300]
+        frames = [t - 1 for t in ticks]
+        runs = []
+        for player in (previous, binary):
+            work, text = play(player, root, level, (width, 720), ticks[-1],
+                              replay=f"tick 0.016666667\nidle 25\nhold {action} 180\nidle 300\n",
+                              dt=1/60, capture=frames, checkpoints=ticks, timeline=True,
+                              deterministic=True)
+            adapter = re.search(r"WgpuDrv: selected adapter (.*)", text)[1]
+            points = json.loads((work / "flight.json").read_bytes())["checkpoints"]
+            if [p["tick"] for p in points] != ticks:
+                raise RuntimeError(f"Incomplete rendering samples in {work}")
+            digests = []
+            for n in frames:
+                with Image.open(work / "capture" / f"frame_{n:06}.png") as frame:
+                    if frame.size != (width, 720) or not frame.convert("RGB").getbbox():
+                        raise RuntimeError(f"Invalid frame {n} in {work}")
+                    digests.append(hashlib.sha256(frame.convert("RGBA").tobytes()).hexdigest())
+            if len(set(digests)) < 2:
+                raise RuntimeError(f"No frame changes in {work}")
+            runs.append((work, adapter, points, digests))
+        first, second = runs
+        if first[1] != second[1]:
+            raise RuntimeError(f"Adapter changed between {first[0]} and {second[0]}")
+        for i, tick in enumerate(ticks):
+            if first[2][i] != second[2][i] or first[3][i] != second[3][i]:
+                raise RuntimeError(f"Rendering or state changed at {tick} in {first[0]} and {second[0]}")
+        results.append(dict(level=level, size=[width, 720], builds=builds, adapter=first[1],
+                            directories=[r[0].name for r in runs], ticks=ticks, rgba_sha256=first[3]))
+        output.write_text(json.dumps(results, indent=2) + "\n")
 
 
 def projection(binary, root):
@@ -361,6 +409,8 @@ if __name__ == "__main__":
     mode = sys.argv[3]
     if mode == "widescreen_projection":
         projection(binary, root)
+    elif mode == "render_compare":
+        compare_rendering(binary, root, Path(sys.argv[4]))
     elif mode == "frame_independence":
         independence(binary, root)
     elif mode == "jump_timing":

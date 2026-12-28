@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..9e2a5b7 100644
+index 7ddf7ca..f552b4c 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,7 @@
@@ -201,7 +201,7 @@ index 7ddf7ca..9e2a5b7 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4217,589 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4217,607 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -227,6 +227,7 @@ index 7ddf7ca..9e2a5b7 100644
 +set(HP1_TEST_CHAIN_CHECKPOINT "" CACHE FILEPATH "Optional receipt from hp1_campaign_chain in this build")
 +set(HP1_TEST_PEER_CHAIN "" CACHE FILEPATH "Same-stage receipt in a second build for save comparison")
 +set(HP1_TEST_PEER_PLAYER "" CACHE FILEPATH "Executable used to produce HP1_TEST_PEER_CHAIN")
++set(HP1_TEST_PREVIOUS_PLAYER "" CACHE FILEPATH "Optional HP1 build for a same-adapter rendering comparison")
 +set(HP1_TEST_BROOM_CHAIN "" CACHE FILEPATH "Optional broom_school receipt for linked flight comparisons")
 +set(HP1_TEST_MATCH_CHAIN "" CACHE FILEPATH "Optional cave_return receipt for linked match comparisons")
 +set(HP1_TEST_ENDING_CHECKPOINT "" CACHE FILEPATH "Optional mirror_book receipt for the uninterrupted ending")
@@ -322,6 +323,13 @@ index 7ddf7ca..9e2a5b7 100644
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1SlotSwitch.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
 +    set_tests_properties(hp1_slot_switch PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 300)
++    if(HP1_TEST_PREVIOUS_PLAYER)
++        hp2_add_behavior_test(hp1_render_compare "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1Display.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
++            render_compare "${HP1_TEST_PREVIOUS_PLAYER}"
++        )
++        set_tests_properties(hp1_render_compare PROPERTIES LABELS "integration;data-hp1;renderer" RUN_SERIAL TRUE TIMEOUT 2100)
++    endif()
 +    set(_hp1_displays widescreen_projection ui_alignment mouse_accuracy frame_independence gameplay_timing jump_timing)
 +    if(HP1_TEST_HIGH_REFRESH AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
 +        hp2_add_behavior_test(hp1_deferred_scene_gpu "${CMAKE_COMMAND}" -E env
@@ -343,6 +351,16 @@ index 7ddf7ca..9e2a5b7 100644
 +            -- --ignored
 +        )
 +        set_tests_properties(hp1_draw_arena_gpu PROPERTIES
++            LABELS "integration;data-none;renderer;wgpu" RESOURCE_LOCK hp2_gpu TIMEOUT 600)
++        hp2_add_behavior_test(hp1_texture_upload_gpu "${CMAKE_COMMAND}" -E env
++            "CARGO_HOME=${HP2_CARGO_HOME}"
++            "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/hp1_texture_upload_gpu/Cargo"
++            "${HP2_CARGO_EXECUTABLE}" test --locked --offline
++            "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
++            --package=hp2-wgpu --features=hp1-reference --lib
++            -- --exact --ignored texture::tests::hp1_rgba8_upload_round_trips_all_rows_and_mips
++        )
++        set_tests_properties(hp1_texture_upload_gpu PROPERTIES
 +            LABELS "integration;data-none;renderer;wgpu" RESOURCE_LOCK hp2_gpu TIMEOUT 600)
 +        list(APPEND _hp1_displays high_refresh realtime_gameplay realtime_quidditch)
 +        hp2_add_behavior_test(hp1_broom_timing "${Python3_EXECUTABLE}" -B
@@ -803,7 +821,7 @@ index 7ddf7ca..9e2a5b7 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +5024,7 @@ if(APPLE
+@@ -4367,7 +5042,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -813,10 +831,10 @@ index 7ddf7ca..9e2a5b7 100644
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d..6c3fc14 100644
+index 8404d9d..19629a6 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,72 @@
+@@ -2,6 +2,74 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -824,6 +842,8 @@ index 8404d9d..6c3fc14 100644
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 hp1_render_compare passed 100% bit-exact on both NVIDIA and Intel for glibc 2.35 candidate d8a9258c (strip upload + mipmap optimization); 30/30 retail CTests on 269-file English disc, 5/5 Ubuntu 22.04 Jammy runtime checks, and uncontended Quadro T1000 live benchmarks (200.66 FPS Quidditch / 504.49 FPS dungeon at 1080p; 155.35 / 299.59 FPS at 4K) passed.",
++        "Linux data-hp1 hp1_campaign_chain advanced NVIDIA, Intel, and 269-file disc-installation chains from New Game through 70 of 73 saves (potion_book in Lev5_Final, 29/30 campaign maps from New Game) with 70/73 byte-identical saves (140 files) matched between NVIDIA and Intel.",
 +        "Linux data-hp1 hp1_tcp_link checked all nine TCP method signatures, exchanged text and binary data on loopback and released the listener on actor destruction. Full IpDrv loading still stops at InternetLink.Validate.",
 +        "Linux data-hp1 hp1_preview_launch started the local interpreter archive through its launcher for 180 Startup frames and created a clean user profile.",
 +        "Linux data-hp1 hp1_broom_timing verified 21 flight checkpoints, the random stream and save bytes at seven replay rates from 30 to 240 Hz on Intel.",
@@ -8490,3 +8510,206 @@ index 8a8685f..e1f13c3 100644
      #[test]
      #[ignore = "requires a real GPU adapter"]
      fn draw_arena_texture_overwrite_preserves_encoded_and_unrelated_pending_draws() {
+diff --git a/crates/hp2-wgpu/src/mipmaps.rs b/crates/hp2-wgpu/src/mipmaps.rs
+index ba9ae72..936f7d3 100644
+--- a/crates/hp2-wgpu/src/mipmaps.rs
++++ b/crates/hp2-wgpu/src/mipmaps.rs
+@@ -49,9 +49,31 @@ fn preserve_coverage(rgba: &mut [u8], target: f32) {
+ 
+ /// Levels 1.. of the chain for a `width` x `height` RGBA8 image (level 0 is the input).
+ pub fn generate(width: u32, height: u32, rgba: &[u8], srgb: bool) -> Vec<(u32, u32, Vec<u8>)> {
++    generate_levels::<{ cfg!(all(target_os = "linux", feature = "hp1-reference")) }>(width, height, rgba, srgb)
++}
++
++// Two rows of an opaque linear texture always give four equally weighted
++// taps. Preserve the channel conversion and addition order of the general
++// filter: rounding the integer sum instead can change half-way results.
++fn opaque_level(width: usize, source: &[u8], out: &mut [u8]) {
++    let stride = width * 4;
++    let decode = |v: u8| f32::from(v) / 255.;
++    for (rows, dst) in source.chunks_exact(2 * stride).zip(out.chunks_exact_mut(width / 2 * 4)) {
++        let (top, bottom) = rows.split_at(stride);
++        for ((a, b), p) in top.chunks_exact(8).zip(bottom.chunks_exact(8)).zip(dst.chunks_exact_mut(4)) {
++            for c in 0..3 {
++                let sum = decode(a[c]) + decode(a[c + 4]) + decode(b[c]) + decode(b[c + 4]);
++                p[c] = (sum / 4. * 255. + 0.5) as u8;
++            }
++            p[3] = 255;
++        }
++    }
++}
++
++fn generate_levels<const FAST_OPAQUE: bool>(width: u32, height: u32, rgba: &[u8], srgb: bool) -> Vec<(u32, u32, Vec<u8>)> {
+     assert_eq!(rgba.len(), width as usize * height as usize * 4);
+     let translucent = rgba.chunks_exact(4).any(|p| p[3] < 255);
+-    let target = coverage(rgba, 1.);
++    let target = if translucent { coverage(rgba, 1.) } else { 1. };
+     static SRGB_DECODE: std::sync::LazyLock<[f32; 256]> =
+         std::sync::LazyLock::new(|| std::array::from_fn(|v| srgb_to_linear(v as u8)));
+     let srgb_decode = srgb.then(|| &*SRGB_DECODE);
+@@ -66,6 +88,13 @@ pub fn generate(width: u32, height: u32, rgba: &[u8], srgb: bool) -> Vec<(u32, u
+         let source = levels.last().map_or(rgba, |(_, _, bytes)| bytes.as_slice());
+         let (nw, nh) = ((w / 2).max(1), (h / 2).max(1));
+         let mut out = vec![0_u8; nw as usize * nh as usize * 4];
++        if FAST_OPAQUE && !srgb && !translucent && w > 1 && h > 1 {
++            opaque_level(w as usize, source, &mut out);
++            levels.push((nw, nh, out));
++            w = nw;
++            h = nh;
++            continue;
++        }
+         for y in 0..nh {
+             for x in 0..nw {
+                 let mut color = [0_f32; 3];
+@@ -108,6 +137,26 @@ pub fn generate(width: u32, height: u32, rgba: &[u8], srgb: bool) -> Vec<(u32, u
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn opaque_filter_matches_general_filter_byte_for_byte() {
++        let mut seed = 0x11c0_ffee_u32;
++        for (w, h) in [(1, 65), (65, 1), (2, 2), (3, 2), (5, 7), (16, 31),
++                       (257, 127), (256, 256), (513, 67)] {
++            let mut pixels: Vec<u8> = (0..w * h * 4).map(|i| {
++                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
++                if i % 4 == 3 { 255 } else { (seed >> 24) as u8 }
++            }).collect();
++            for alpha in [255, 254, 0] {
++                pixels[3] = alpha;
++                for srgb in [false, true] {
++                    let reference = generate_levels::<false>(w, h, &pixels, srgb);
++                    let fast = generate_levels::<true>(w, h, &pixels, srgb);
++                    assert!(fast == reference, "{w}x{h} alpha={alpha} sRGB={srgb}");
++                }
++            }
++        }
++    }
++
+     #[test]
+     fn chain_reaches_one_by_one() {
+         assert_eq!(level_count(256, 64), 9);
+diff --git a/crates/hp2-wgpu/src/texture.rs b/crates/hp2-wgpu/src/texture.rs
+index 8db85b9..dc2ded9 100644
+--- a/crates/hp2-wgpu/src/texture.rs
++++ b/crates/hp2-wgpu/src/texture.rs
+@@ -672,25 +672,42 @@ fn write_rgba8_level(
+     height: u32,
+     rgba8_bytes: &[u8],
+ ) {
+-    created.queue.write_texture(
+-        wgpu::TexelCopyTextureInfo {
+-            texture,
+-            mip_level,
+-            origin: wgpu::Origin3d::ZERO,
+-            aspect: wgpu::TextureAspect::All,
+-        },
+-        rgba8_bytes,
+-        wgpu::TexelCopyBufferLayout {
+-            offset: 0,
+-            bytes_per_row: Some(width * 4),
+-            rows_per_image: Some(height),
+-        },
+-        wgpu::Extent3d {
+-            width,
+-            height,
+-            depth_or_array_layers: 1,
+-        },
+-    );
++    let write = |x, columns, pixels: &[u8]| {
++        created.queue.write_texture(
++            wgpu::TexelCopyTextureInfo {
++                texture,
++                mip_level,
++                origin: wgpu::Origin3d { x, y: 0, z: 0 },
++                aspect: wgpu::TextureAspect::All,
++            },
++            pixels,
++            wgpu::TexelCopyBufferLayout {
++                offset: 0,
++                bytes_per_row: Some(width * 4),
++                rows_per_image: Some(height),
++            },
++            wgpu::Extent3d {
++                width: columns,
++                height,
++                depth_or_array_layers: 1,
++            },
++        );
++    };
++    // Large contiguous copies into write-combined staging memory can stall
++    // on Linux. A narrower extent with the original source stride makes
++    // wgpu stage short rows, including for the 256² animated P8 textures.
++    #[cfg(all(target_os = "linux", feature = "hp1-reference"))]
++    if rgba8_bytes.len() >= 4096 && width > 1 {
++        let span = width.div_ceil(2).min(256);
++        for x in (0..width).step_by(span as usize) {
++            let columns = span.min(width - x);
++            let start = 4 * x as usize;
++            let end = rgba8_bytes.len() - 4 * (width - x - columns) as usize;
++            write(x, columns, &rgba8_bytes[start..end]);
++        }
++        return;
++    }
++    write(0, width, rgba8_bytes);
+ }
+ 
+ /// Zero-initialised RGBA8 texture with no initial write: the descriptor
+@@ -1481,6 +1498,58 @@ mod tests {
+         }
+     }
+ 
++    #[cfg(all(target_os = "linux", feature = "hp1-reference"))]
++    #[test]
++    #[ignore = "needs a real GPU adapter"]
++    fn hp1_rgba8_upload_round_trips_all_rows_and_mips() {
++        let gpu = crate::create_device_sync(
++            crate::BackendChoice::Auto,
++            None::<crate::HeadlessSurfaceCreator>,
++        )
++        .expect("expected a real device");
++        let mut cache = TextureCache::new();
++        cache.generate_mips = true;
++        // Include a single row, the split threshold on either side, an odd
++        // final strip and the animated texture dimensions used in flight.
++        for (w, h) in [(1, 1024), (2, 512), (1024, 1), (33, 31), (32, 32),
++                       (255, 9), (256, 256), (513, 67), (1025, 7)] {
++            for srgb in [false, true] {
++                let options = TextureOptions { srgb, ..TextureOptions::default() };
++                for pass in [0, 1] {
++                    let pixels: Vec<u8> = (0..w * h * 4)
++                        .map(|i| (i * 41 + (i >> 8) * 97 + pass * 113) as u8)
++                        .collect();
++                    let texture = &cache.upload_rgba8(&gpu, 1, w, h, &pixels, options).texture;
++                    let mut levels = vec![(w, h, pixels)];
++                    let mips = crate::mipmaps::generate(w, h, &levels[0].2, srgb);
++                    levels.extend(mips);
++                    assert_eq!(texture.mip_level_count() as usize, levels.len());
++                    for (level, (width, height, expected)) in levels.into_iter().enumerate() {
++                        // The capture helper reads level zero. Copy each level
++                        // without conversion to a matching single-level texture.
++                        let target = gpu.device.create_texture(&wgpu::TextureDescriptor {
++                            label: Some("HP1 RGBA8 mip readback"),
++                            size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
++                            mip_level_count: 1,
++                            sample_count: 1,
++                            dimension: wgpu::TextureDimension::D2,
++                            format: texture.format(),
++                            usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
++                            view_formats: &[],
++                        });
++                        let mut encoder = gpu.device.create_command_encoder(&Default::default());
++                        let mut source = texture.as_image_copy();
++                        source.mip_level = level as u32;
++                        encoder.copy_texture_to_texture(source, target.as_image_copy(), target.size());
++                        gpu.queue.submit([encoder.finish()]);
++                        let actual = crate::capture::read_texture_rgba8(&gpu, &target).unwrap();
++                        assert!(actual == expected, "{w}x{h} sRGB={srgb} pass={pass} mip={level}");
++                    }
++                }
++            }
++        }
++    }
++
+     // Needs a real GPU adapter. CI runners (ci.yml) have none. Run with
+     // `cargo test -p hp2-wgpu -- --ignored`. Don't make it pass when no
+     // adapter is found: that would hide real failures on machines that

@@ -8,6 +8,12 @@ from Hp1CaveReturn import cave_return
 from Hp1Flipendo import from_menu
 
 
+# Wait another third of a second on the title screen. The catch bar has
+# random motion. This puts the Snitch in reach on the original Jump step
+# relative to the slot load, without changing any of the flight controls.
+TITLE_PAUSE = 20
+
+
 def chase_keys():
     # Each chord lasts seven steps except the last, released at the catch.
     # A boosts, L/R turn, U/D pitch. Jump (Ctrl) takes the catch.
@@ -21,7 +27,7 @@ def chase_keys():
     held = {6674 + 7 * i: {keys[k] for k in chord if k != "-"}
             for i, chord in enumerate(course.split())}
     held.update({7114: set(), 7154: {"Ctrl"}, 7155: set()})
-    return held
+    return {step + TITLE_PAUSE: keys for step, keys in held.items()}
 
 
 def win_match(binary, root, files):
@@ -36,22 +42,27 @@ def win_match(binary, root, files):
         4782: ("GamePlay", "PlayerWalking", (-2434, -174, -175)),
         4902: ("GamePlay", "PlayerWalking", (-2302, 612, -199)),
         4991: ("GameCatch", "Pursue", (-1887, 865, -355)),
+        5028: ("GameCatch", "Pursue", (-1696, 916, -443)),
+        5032: ("GameWon", "Catching", (-1675, 921, -453)),
         5079: ("GameWon", "Catching", (-1566, 930, -499)),
         5214: ("GameWon", "Catching", (-1479, 108, -454)),
         5722: ("GameWon", "FlyingOnPath", (69, 1569, 0)),
         6010: ("GameWon", "FlyingOnPath", (2063, -1163, 0)),
-        6656: ("GameWon", "CutIdleing", (755, 1419, 0)),
-        7144: ("GameWon", "CutIdleing", (-1412, -1183, 0)),
+        # QuidCommentator's randomized GameWon clip durations and fGapTime
+        # trigger CutScene1 ~0.6 s earlier on this RNG stream; keep exact checks.
+        6656: ("GameWon", "CutIdleing", (752, 1420, 0)),
+        7144: ("GameWon", "CutIdleing", (-1409, -1184, 0)),
     }
-    snitch = {4902: (-2228, 673, -226), 4991: (-1793, 888, -400), 5214: (-1463, 129, -380)}
+    snitch = {4902: (-2228, 673, -226), 4991: (-1793, 888, -400),
+              5028: (-1599, 935, -485), 5032: (-1583, 938, -492), 5214: (-1463, 129, -380)}
     arrival = {7558: "CutMovingTo", 7644: "CutIdleing", 8341: "CutIdleing",
                8935: "PlayerWalking", 11028: "PlayerWalking"}
-    offset = 2124
+    offset = 2124 + TITLE_PAUSE
     ticks = [offset + step for step in sorted(flight.keys() | arrival.keys())]
     work, saved, samples = from_menu(
         binary, root, files, "idle 12030\n", ticks, ticks, offset + 11030, (),
         (0, 0, 155, -1), keys=chase_keys(), progress_frames=3, pawn="Harry Lev3_Intro.Harry0",
-        map_metadata=b"\x0bLEV3_INTRO\0")
+        map_metadata=b"\x0bLEV3_INTRO\0", title_pause=TITLE_PAUSE)
 
     def position(actor):
         return tuple(round(v / 1024) for v in actor["location"])
@@ -68,7 +79,7 @@ def win_match(binary, root, files):
                 raise RuntimeError(f"Incorrect Snitch path at {step} in {work}")
         else:
             player = actors["Lev3_Intro.Harry0"]
-            xyz = (-666, -728, -291) if step == 7558 else (-595, -852, -292)
+            xyz = (-618, -812, -292) if step == 7558 else (-595, -852, -292)
             if (any(name.startswith("save0.") for name in actors)
                     or player["state"] != arrival[step] or position(player) != xyz):
                 raise RuntimeError(f"Incorrect arrival after campaign match at {step} in {work}")
@@ -87,6 +98,9 @@ def compare_matches(binary, root, files):
     steps = (2260, 2600, 4700, 5960, 6220, 6540, 6680, 6720, 6840, 6900, 7000, 7100, 7120,
              7140, 7160, 7180, 7260, 7580, 7800, 8120, 8760, 9240, 9740, 9860, 11040, 13140)
     captures = (2260, 5960, 6540, 6720, 6900, 7100, 7140, 7180, 7260, 7800, 8760, 9240)
+    steps = tuple(n + TITLE_PAUSE for n in steps)
+    captures = tuple(n + TITLE_PAUSE for n in captures)
+    total = 13160 + TITLE_PAUSE
     cases = [(640, 60), *((640, rate) for rate in RATES if rate != 60)]
     cases.extend((width, 60) for width in (854, 768, 1120, 1706))
     reference = None
@@ -95,16 +109,17 @@ def compare_matches(binary, root, files):
     for width, rate in cases:
         # Keep controls in 60 Hz simulation steps. Compare the same completed
         # steps at every render rate. At 30 Hz the slot loads between blits.
-        if any(n * rate % 60 for n in (*steps, *captures, 13160)):
+        if any(n * rate % 60 for n in (*steps, *captures, total)):
             raise ValueError(f"Nonintegral match checkpoint at {rate} Hz")
         ticks = [n * rate // 60 for n in steps]
         indices = [n * rate // 60 - 1 + int(rate == 30) for n in captures]
         work, saved, actors = from_menu(
-            binary, root, files, "idle 12030\n", ticks, indices, 13160 * rate // 60, (),
+            binary, root, files, "idle 12030\n", ticks, indices, total * rate // 60, (),
             (0, 0, 155, -1), keys=chase_keys(), map_metadata=b"\x0bLEV3_INTRO\0",
-            pawn="Harry Lev3_Intro.Harry0", progress_frames=3, rate=rate, width=width, trace_rng=True)
+            pawn="Harry Lev3_Intro.Harry0", progress_frames=3, rate=rate, width=width, trace_rng=True,
+            title_pause=TITLE_PAUSE)
         for n, state in ((7140, "GameCatch"), (7260, "GameWon")):
-            if actors[n * rate // 60]["save0.QuidditchReferee0"]["state"] != state:
+            if actors[(n + TITLE_PAUSE) * rate // 60]["save0.QuidditchReferee0"]["state"] != state:
                 raise RuntimeError(f"Expected {state} at {n} in {work}")
         if actors[ticks[-1]]["Lev3_Intro.Harry0"]["state"] != "PlayerWalking":
             raise RuntimeError(f"Missing control after the match in {work}")
@@ -124,7 +139,7 @@ def compare_matches(binary, root, files):
             if trace != trace_60 or saved != slot_60:
                 raise RuntimeError(f"Match RNG trace or save mismatch in {work}")
         result = dict(rate=rate, width=width, directory=work.name, checkpoints=len(steps),
-                      simulation_steps=13160, rng_calls=rng["call_count"],
+                      simulation_steps=total, rng_calls=rng["call_count"],
                       capture_indices=dict(zip(captures, indices, strict=True)))
         if width == 640:
             result["channel_errors"] = check_flight_images(images, work, width, rate, captures, indices)

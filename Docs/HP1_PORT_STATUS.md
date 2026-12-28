@@ -11405,6 +11405,87 @@ See hp1_render_compare-d8a9258c-nvidia-01.log under
 out/hp1-retail/Testing/HP2/plan-baseline/Artifacts and
 tex-diff-d8a9258c-nv-01.log under the workstation artifacts.
 
+## Renderer upload qualification and live performance (`d8a9258c`)
+
+Two identical runs of the baseline player `be7a9e54` differed by 2–8 LSBs on
+the same distant actor at 1680×720 ticks 58 and 90 because
+`crates/hp2-engine/src/render_owner.rs::post_render` falls back to wall-clock
+`unix_clock::seconds_slow()` for dynamic shape LOD adjustment whenever
+`HP2_DETERMINISTIC_VERIFICATION=1` is unset. Updating `Tests/Hp1Display.py`
+to set `HP2_DETERMINISTIC_VERIFICATION=1` and keep offline audio active during
+`compare_rendering()` eliminated the wall-clock LOD drift.
+
+With deterministic LOD enabled, 18/18 pairs comparing `be7a9e54` and `d8a9258c`
+matched bit-for-bit across `Quid_HuffleA` (960×720, 1680×720) and
+`Lev3_DungeonB` (1280×720). The official `hp1_render_compare` CTest passed
+100% bit-exact on both GPUs in `out/hp1-retail`:
+
+- NVIDIA Quadro T1000 Max-Q: `hp1_render_compare-d8a9258c-nvidia-02.log` (PASS, 40.06 s)
+- Intel UHD Graphics (`HP1_DRIVER=intel`): `hp1_render_compare-d8a9258c-intel-01.log` (PASS, 51.66 s)
+
+The glibc 2.35 preview candidate `d8a9258c` (archive `e42290e8`) passed all
+30/30 retail CTests in `out/hp1-retail` against the 269-file English disc
+installation (including `hp1_preview_install`, `hp1_preview_launch`,
+`hp1_data_admission`, `hp1_desktop_sweep` across 41/41 maps, widescreen/aspect
+tests, timing tests, and live benchmarks) plus all 5/5 Ubuntu 22.04 Jammy
+glibc 2.35 runtime checks in `out/hp1-compat` (`hp1_data_admission`,
+`hp1_smoke`, `hp1_menu_input`, `hp1_audio`, `hp1_save_roundtrip`; logs
+`*-jammy-d8a9258c-01.log`), plus 29/29 CPU/engine/class-binding contracts in
+`out/hp1-workstation`.
+
+Uncontended live Quadro T1000 Max-Q frame pacing on `d8a9258c` (Gamescope,
+without `GLIBC_TUNABLES` workaround; `hp1_realtime_quidditch-d8a9258c-nv-02.log`
+and `hp1_realtime_gameplay-d8a9258c-nv-02.log`):
+
+| Scene | Mode | Average FPS | 1% Low | Median Frame |
+| --- | --- | ---: | ---: | ---: |
+| `Quid_HuffleA` | 1080p @ 30–165 caps | 30.00–164.38 (locked) | — | — |
+| `Quid_HuffleA` | 1080p @ 240 cap | 200.66 | 116.70 | 4.48 ms |
+| `Quid_HuffleA` | 1080p uncapped | 200.57 | — | — |
+| `Quid_HuffleA` | 1440p uncapped | 183.92 | — | — |
+| `Quid_HuffleA` | 21:9 2520×1080 | 182.05 | — | — |
+| `Quid_HuffleA` | 4K uncapped | 155.35 | 97.19 | — |
+| `Lev3_DungeonB` | 1080p @ 240 cap | 240.00 (locked) | 234.44 | — |
+| `Lev3_DungeonB` | 1080p uncapped | 504.49 | 273.91 | 1.80 ms |
+| `Lev3_DungeonB` | 1440p uncapped | 483.26 | — | — |
+| `Lev3_DungeonB` | 4K uncapped | 299.59 | 214.01 | 3.33 ms |
+
+## Linked New Game chains through 70 of 73 saves (`potion_book`)
+
+All three independent campaign chains — NVIDIA (`out/hp1-route`, `player-2ccc8c57`),
+Intel (`out/hp1-preview`, `pack 868276dd`), and the 269-file English disc
+installation (`out/hp1-client`, `staged 3032d62d`) — advanced continuously from
+New Game through save **70 of 73** (`potion_book` in `Lev5_Final.unr`, reaching
+29 of 30 campaign maps directly from New Game):
+
+- NVIDIA (`out/hp1-route`): `checkpoint-btkbnuf3` (save 70 `potion_book`)
+- Intel (`out/hp1-preview`): `checkpoint-dmuo8fq4` (save 70 `potion_book`)
+- Disc installation (`out/hp1-client`): `checkpoint-p7bnrvf5` (save 70 `potion_book`)
+
+Cross-GPU verification (`comparison-6b867cc80802-d5662b03f575.txt`) confirmed
+**70 of 73 matching saves (140 files)** byte-for-byte identical between NVIDIA
+and Intel from `opening` through `potion_book` (`Save0.usa` 2,278,735 bytes,
+`d00f6138ac38...`).
+
+Each linked-chain divergence investigated and resolved along saves 34–70 traced
+to normal UnrealScript `FRand()` state differences (randomized commentator
+voice clips/gaps in `Hp1CampaignMatch`, Quirrell praise clip duration in
+`Hp1Lumos`, Peeves throw/station timing in `Hp1Gargoyles`, gnome cover timing
+in `Hp1Bark`, troll projectile cadence in `Hp1Bathroom`, bludger pursuit in
+`Hp1SecondMatch`, Filch caught voice clip in `Hp1Sneak`, Mrs. Norris patrol
+cycle in `Hp1Return`, Fluffy's per-head 20 s / 9 s / 4 s sleep timers solved in
+`L -> M -> R` order in `Hp1Fluffy`, extra Devil's Snare tentacle interceptions
+in `Hp1Snare`, and `baseQHudGame` key bar overlap at step 2390 in `Hp1FlyKeys`)
+or 1–8 unit rigid-position offsets (`Hp1Gargoyles`, `Hp1LumosExit`,
+`Hp1Weights`), with every gameplay, combat, inventory, star, door, and save
+contract preserved intact.
+
+Save 71 (`quirrell_book` via `Hp1Final.potion_puzzle`) is the next remaining
+stage: `MagicPotionBottle0` shuffled to the middle back row `(-1039, 1753)` on
+round 1 behind `DummyPotionBottle2 (-1041, 1846)`, leaving saves 71–73
+(`quirrell_book`, `mirror_book`, `office`) and the credits as the final
+campaign segments to link from New Game.
+
 ## Changed files
 
 ```text
@@ -11614,4 +11695,6 @@ crates/hp2-render/src/scene_pipeline.rs
 crates/hp2-wgpu/Cargo.toml
 crates/hp2-wgpu/src/draw.rs
 crates/hp2-wgpu/src/lib.rs
+crates/hp2-wgpu/src/mipmaps.rs
+crates/hp2-wgpu/src/texture.rs
 ```

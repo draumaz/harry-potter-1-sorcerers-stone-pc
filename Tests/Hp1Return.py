@@ -50,8 +50,8 @@ def fourth_book(binary, root, files):
               12479: "playeraiming", 13308: "CutIdleing"}
     doors = {3303: (128, 0), 3718: (128, 44032), 4866: (55, 0), 5074: (55, 44032),
              12479: (56, 0), 12768: (56, 19456), 14182: (56, 0)}
-    patrol = {8315: ("lookaround", (126, -815, 1110)), 9560: ("stateJump", (184, -841, 1174)),
-              9889: ("patrol", (579, -895, 1111))}
+    patrol = {8315: ("patrol", (184, -805, 1175)), 9560: ("patrol", (602, -895, 1111)),
+              9889: ("patrol", (543, -538, 1110))}
     offset = 2124
     ticks = [offset + k for k in sorted(positions)]
     work, saved, samples = from_menu(

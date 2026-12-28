@@ -9,8 +9,7 @@ from Hp1Potions import xyz
 
 
 def match_keys():
-    # Boost with A, steer with arrows and use Ctrl to try each catch.
-    # Resume the seven-step steering cadence when the catch window closes.
+    # Boost with A, steer with arrows and use Ctrl to catch the Snitch in the first window.
     first = """
         A AR ADR ADR ADR ADR ADR ADR ADR ADR ADR ADR ADR ADR ADR ADR
         ARU AR AD A AD AD ARU ADL AU AL AD AL AD A AR A
@@ -20,60 +19,46 @@ def match_keys():
         ADL ALU L ADR AR AR - AD AR ADR ADR ADR ADR ARU ADR AR
         DR AL ADL AL ADL LU AL AL
     """
-    second = "AD AL AD AD AU A AD - D AU AU A AU AU LU AD A ALU AD"
-    third = """
-        AR A AR AR A ADR ARU ADR AR DR ARU ADR ARU ADR ARU AR
-        A A AR A A A A A AD LU - - A A A A AL A
-    """
     keys = {"U": "Up", "D": "Down", "L": "Left", "R": "Right", "A": "A"}
-    held = {5476: set(), 6075: {"A"}, 7046: set()}
-    for start, course in ((4750, first), (6080, second), (6808, third)):
-        for interval, chord in enumerate(course.split()):
-            held[start + 7 * interval] = {keys[k] for k in chord if k != "-"}
-    for tick in (5487, 6209, 6537, 7216, 7292):
-        held[tick] = {"Ctrl"}
-        held[tick + 1] = set()
+    held = {5476: {"A"}, 5487: {"A", "Left"}, 5505: {"A", "Down", "Left"},
+            5534: {"A", "Ctrl"}, 5535: set()}
+    for interval, chord in enumerate(first.split()):
+        held[4750 + 7 * interval] = {keys[k] for k in chord if k != "-"}
     return held
 
 
 def second_win(binary, root, files):
-    # Reacquire the Snitch twice and win in the third catch window.
+    # Catch the Snitch in the first pursuit window, complete the victory lap and enter Lev4_Sneak.
     flight = {
         126: ("GameIntro", "CutIdleing", (478, -1590, -1108)),
         1793: ("GameIntro2", "CutAnimating", (479, -1583, -1108)),
         2064: ("GameIntro3", "FlyingOnPath", (505, -1321, -1074)),
         2734: ("GamePlay", "PlayerWalking", (2100, -128, 206)),
-        3352: ("GameCatch", "Pursue", (-2019, -865, -633)),
-        3365: ("GameCatch", "Pursue", (-2069, -819, -681)),
-        3951: ("GamePlay", "PlayerWalking", (-314, 1605, -400)),
-        4085: ("GameCatch", "Pursue", (569, 1556, -466)),
-        4087: ("GameCatch", "Pursue", (580, 1552, -460)),
-        4744: ("GamePlay", "PlayerWalking", (745, -986, -671)),
-        4922: ("GameCatch", "Pursue", (1914, -847, -745)),
-        4924: ("GameCatch", "Pursue", (1928, -843, -745)),
-        5168: ("GameCatch", "Pursue", (2609, 248, -857)),
-        5170: ("GameWon", "Catching", (2602, 253, -861)),
-        5211: ("GameWon", "Catching", (2453, 373, -879)),
-        5615: ("GameWon", "FlyingOnPath", (1030, -1660, -128)),
-        6132: ("GameWon", "CutIdleing", (45, 1573, -154)),
-        9166: ("GameWon", "CutIdleing", (770, -1653, -128)),
-        9970: ("GameWon", "CutIdleing", (1867, -1379, -128)),
+        3352: ("GamePlay", "PlayerWalking", (-1985, -825, -615)),
+        3395: ("GameCatch", "Pursue", (-2132, -583, -693)),
+        3405: ("GameCatch", "Pursue", (-2132, -517, -678)),
+        3412: ("GameWon", "Catching", (-2131, -475, -656)),
+        3460: ("GameWon", "Catching", (-2136, -243, -534)),
+        3850: ("GameWon", "FlyingOnPath", (468, 1492, -128)),
+        4400: ("GameWon", "CutIdleing", (-1920, -940, -128)),
+        7400: ("GameWon", "CutIdleing", (706, 1433, -128)),
+        8100: ("GameWon", "CutIdleing", (-1928, 1264, -128)),
     }
-    snitch = {3365: (-2099, -706, -675), 3951: (-172, 1621, -447), 4087: (670, 1490, -422),
-              4924: (2014, -824, -752), 5170: (2504, 300, -867)}
+    snitch = {3352: (-2084, -786, -702), 3395: (-2116, -527, -592),
+              3405: (-2130, -462, -577), 3412: (-2139, -423, -571)}
     arrival = {
-        10037: ("CutIdleing", (-513, 129, -84), "Dormant", -162),
-        10171: ("CutAnimating", (-513, 129, -84), "Dormant", -162),
-        10498: ("CutIdleing", (-513, 129, -84), "Dormant", -162),
-        10640: ("CutMovingTo", (-446, 129, -84), "CutMovingTo", -145),
-        10774: ("CutAnimating", (-204, 131, -84), "CutIdle", -73),
-        10953: ("CutAnimating", (-204, 131, -84), "CutAnimating", -73),
-        11100: ("PlayerWalking", (-204, 131, -84), "patrol", -31),
+        8200: ("CutIdleing", (-513, 129, -84), "Dormant", -162),
+        8300: ("CutAnimating", (-513, 129, -84), "Dormant", -162),
+        8700: ("CutIdleing", (-513, 129, -84), "Dormant", -162),
+        8800: ("CutMovingTo", (-356, 130, -83), "CutMovingTo", -123),
+        8900: ("CutIdleing", (-204, 131, -84), "CutIdle", -73),
+        9100: ("CutAnimating", (-204, 131, -84), "CutAnimating", -73),
+        9200: ("PlayerWalking", (-204, 131, -84), "patrol", -58),
     }
     offset = 2124
     ticks = [offset + k for k in sorted(flight.keys() | arrival.keys())]
     work, saved, samples = from_menu(
-        binary, root, files, "idle 11636\n", ticks, ticks, offset + 11136, (),
+        binary, root, files, "idle 10000\n", ticks, ticks, offset + 9520, (),
         (64, 3, 217, -1), keys=match_keys(), progress_frames=3,
         pawn="InvisibleHarry Lev4_Sneak.InvisibleHarry0", map_metadata=b"\x0bLEV4_SNEAK\0")
     for tick, actors in samples.items():

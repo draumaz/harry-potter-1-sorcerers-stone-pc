@@ -70,84 +70,76 @@ def fluffy_book(binary, root, files):
 
 
 def fluffy_fight(binary, root, files):
-    # Enter the Fluffy chamber, wait for the cutscene, and play the flute in R -> M -> L order.
+    # Enter the Fluffy chamber, wait for the cutscene, and play the flute in L -> M -> R order
+    # (matching the 20s / 9s / 4s per-head sleep timers).
     route = (
         "hold Right 21\nidle 23\nhold Up 81\nidle 23\nhold Left 14\nidle 24\n"
         "hold Up 241\nidle 1972\nhold Up 146\nidle 27\nhold Left 43\nidle 25\n"
-        "hold Up 571\nidle 2427\nhold Up 36\nidle 20\nhold Left 19\nidle 20\n"
-        "axis MouseY 2\nidle 19\nhold LeftMouse 942\nidle 10\nhold Right 22\nidle 14\n"
-        "hold LeftMouse 600\nidle 9\nhold Right 21\nidle 12\nhold LeftMouse 450\nidle 3100\n"
+        "hold Up 571\nidle 2427\nhold Up 36\nidle 20\nhold Right 24\nidle 20\n"
+        "axis MouseY 2\nidle 19\nhold LeftMouse 1200\nidle 10\nhold Left 21\nidle 14\n"
+        "hold LeftMouse 620\nidle 9\nhold Left 22\nidle 12\nhold LeftMouse 450\nidle 3200\n"
     )
     fluffy_positions = {
         126: (3440, 3648, 44),
-        6000: (1072, 2185, 12),
-        6800: (1072, 2185, 12),
-        6882: (1072, 2185, 12),
-        6960: (1071, 2108, 12),
-        7120: (1071, 2108, 12),
-        7200: (1071, 2108, 12),
-        7520: (1071, 2108, 12),
-        7568: (1071, 2080, 12),
-        7600: (1071, 2035, 12),
-        7680: (1071, 2035, 12),
-        7760: (1071, 2035, 12),
-        7840: (1071, 2035, 12),
-        8000: (1071, 2035, 12),
-        8080: (1071, 2035, 12),
-        8160: (916, 2164, 12),
-        8254: (916, 2164, 12),
-        9800: (799, 2116, -217),
+        6000: (1071, 2028, 12),
+        6600: (1071, 2028, 12),
+        7000: (1071, 2028, 12),
+        7200: (1071, 2098, 12),
+        7400: (1071, 2102, 12),
+        7700: (1071, 2102, 12),
+        7900: (1072, 2178, 12),
+        8000: (1072, 2178, 12),
+        8100: (1072, 2178, 12),
+        8200: (1072, 2178, 12),
+        8400: (1072, 2178, 12),
+        8600: (916, 2164, 12),
+        10000: (799, 2116, -217),
     }
     fluffy_states = {
         126: "PlayerWalking",
         6000: "fluteplay",
-        6800: "fluteplay",
-        6882: "fluteplay",
-        6960: "fluteplay",
-        7120: "fluteplay",
-        7200: "fluteplay",
-        7520: "fluteplay",
-        7568: "PlayerWalking",
-        7600: "fluteplay",
-        7680: "fluteplay",
-        7760: "fluteplay",
-        7840: "fluteplay",
+        6600: "fluteplay",
+        7000: "fluteplay",
+        7200: "PlayerWalking",
+        7400: "fluteplay",
+        7700: "fluteplay",
+        7900: "fluteplay",
         8000: "fluteplay",
-        8080: "PlayerWalking",
-        8160: "CutMovingTo",
-        8254: "None",
-        9800: "CutIdleing",
+        8100: "fluteplay",
+        8200: "fluteplay",
+        8400: "PlayerWalking",
+        8600: "None",
+        10000: "CutIdleing",
     }
     head_expectations = {
         126: ("awake", ("awake", "awake", "awake")),
         6000: ("awake", ("awake", "awake", "awake")),
-        6800: ("awake", ("awake", "awake", "listening")),
-        6882: ("awake", ("awake", "awake", "fall_asleep")),
-        7120: ("attacking", ("awake", "stateAttack", "fall_asleep")),
-        7200: ("awake", ("awake", "listening", "fall_asleep")),
-        7520: ("awake", ("awake", "fall_asleep", "fall_asleep")),
-        7600: ("attacking", ("stateAttack", "fall_asleep", "fall_asleep")),
-        7760: ("awake", ("listening", "fall_asleep", "fall_asleep")),
-        7840: ("asleep", ("all_asleep", "all_asleep", "all_asleep")),
-        8254: ("asleep", ("all_asleep", "all_asleep", "all_asleep")),
-        9800: ("asleep", ("all_asleep", "all_asleep", "all_asleep")),
+        6600: ("awake", ("listening", "awake", "awake")),
+        7000: ("awake", ("fall_asleep", "awake", "awake")),
+        7400: ("awake", ("fall_asleep", "listening", "awake")),
+        7700: ("awake", ("fall_asleep", "fall_asleep", "awake")),
+        8000: ("attacking", ("fall_asleep", "fall_asleep", "stateAttack")),
+        8100: ("awake", ("fall_asleep", "fall_asleep", "listening")),
+        8200: ("asleep", ("all_asleep", "all_asleep", "all_asleep")),
+        8600: ("asleep", ("all_asleep", "all_asleep", "all_asleep")),
+        10000: ("asleep", ("all_asleep", "all_asleep", "all_asleep")),
     }
     landing_positions = {
-        10000: (1344, -192, 44),
-        11000: (1344, -192, 44),
-        11100: (192, 561, -448),
-        11195: (192, 561, -448),
+        10200: (1344, -192, 44),
+        11200: (1344, -192, 44),
+        11400: (192, 561, -448),
+        11595: (192, 561, -448),
     }
     landing_states = {
-        10000: "CutIdleing",
-        11000: "CutIdleing",
-        11100: "CutTurningTo",
-        11195: "PlayerWalking",
+        10200: "CutIdleing",
+        11200: "CutIdleing",
+        11400: "CutTurningTo",
+        11595: "PlayerWalking",
     }
     offset = 2124
     ticks = [offset + k for k in sorted(fluffy_positions.keys() | landing_positions.keys())]
     work, saved, samples = from_menu(
-        binary, root, files, route, ticks, ticks, offset + 11200, (), (49, 3, 217, -1),
+        binary, root, files, route, ticks, ticks, offset + 11600, (), (49, 3, 217, -1),
         map_metadata=b"\x0bLEV5_SNARE\0", progress_frames=6,
         pawn="Harry Lev5_Snare.Harry0")
     check_ingredients(work, 3, mucus=True, dittany=True, pawn="Harry0", points=217)
