@@ -17,6 +17,7 @@ Tests/Hp1FireSeeds.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Fluffy.py
+Tests/Hp1FlyKeys.py
 Tests/Hp1Forest.py
 Tests/Hp1Fountain.py
 Tests/Hp1Gallery.py

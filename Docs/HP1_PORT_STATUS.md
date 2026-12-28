@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, and cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`, and caught the [winged key](#flying-keys) into `Lev5_Chess`. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -9509,6 +9509,32 @@ triggering `EndCutScene2` into `LEV5_FLYKEYS`.
   `save0.` actors, 49 beans, 3 stars, 217 points and all four
   ingredients.
 
+## Flying Keys
+
+`Tests/Hp1FlyKeys.py` and `Tests/Hp1Resume.py` add the `flykeys` ->
+`chess` segment from `checkpoint-ct6edvoi` on player `46d8fa71`
+(`out/hp1-arch`, Linux x86-64, experimental `data-hp1`, 640×480 at
+60 Hz with offline audio). No engine change was required.
+
+Following `FlyingKey0` along the outer ring (`A` boost, steering
+`Right` to yaw 19,588, diving at steps 2065–2144 and pulling up at
+2145) filled the pursuit meter and entered `GameCatch` / `Pursue` by
+step 2275. Tapping `Ctrl` (`Jump`) at step 2298 while the reaching hand
+overlapped the key on the catch bar transitioned `FlyingKeyReferee0` to
+`GameWon` (`Catching`) by step 2305 and traveled to `LEV5_CHESS`.
+
+- `flykeys` -> `chess` passed `hp1_campaign_resume` in **59.75 s**
+  (`startup-x40j0b8z`,
+  `out/hp1-arch/Testing/HP2/plan-baseline/Artifacts/flykeys-chess-control.log`),
+  producing `checkpoint-fe1vfdmx/checkpoint.json` (`Save0.usa`
+  731,796 bytes, SHA-256 `d83033a31a9111fe5ebca70fe01afd83448fc8138e477a0ec4b2c5c9a17e0e38`;
+  `GameSaveInfo0` 28 bytes, `(49, 3, 217, -1)` + `LEV5_CHESS`,
+  SHA-256 `ce6f47e5d2b04f29b143f46c3c345d1ac21bc5b0279530b8b1796df992364727`).
+  All 12 samples and both saves matched probe `classnext262` byte for
+  byte. `Lev5_Chess.Harry0` arrived with zero stale `save0.` actors,
+  49 beans, 3 stars, 217 points and all four ingredients, reaching
+  `PlayerWalking` at `(-330, 5375, -596)` by step 4600.
+
 ## Changed files
 
 ```text
@@ -9541,6 +9567,7 @@ Tests/Hp1FireSeeds.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
 Tests/Hp1Fluffy.py
+Tests/Hp1FlyKeys.py
 Tests/Hp1Forest.py
 Tests/Hp1Fountain.py
 Tests/Hp1Gallery.py

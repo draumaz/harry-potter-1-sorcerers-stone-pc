@@ -99,6 +99,11 @@ def resume(binary, root, path):
 
         output = snare(binary, root, files)
         end = "flykeys"
+    elif stage == "flykeys":
+        from Hp1FlyKeys import flykeys
+
+        output = flykeys(binary, root, files)
+        end = "chess"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())
