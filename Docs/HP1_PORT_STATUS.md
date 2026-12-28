@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, then reached the [Fluffy save book and Devil's Snare](#fluffy-and-devils-snare-entrance) (`Lev5_Snare`). A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, and cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -9483,6 +9483,32 @@ to `LEV5_SNARE.UNR`.
   with zero stale `save0.` actors and `PlayerWalking` at
   `(192, 561, -448)` (yaw 48,372).
 
+## Devil's Snare
+
+`Tests/Hp1Snare.py` and `Tests/Hp1Resume.py` add the `snare` ->
+`flykeys` segment from `checkpoint-bzi_tkk3` on player `46d8fa71`
+(`out/hp1-arch`, Linux x86-64, experimental `data-hp1`, 640×480 at
+60 Hz with offline audio). No engine change was required.
+
+Each `SausageRollKidOnAStick` requires five Incendio hits on its
+`DevilKidHead` (`idle1` -> `Idle2` -> `idle3` -> `idle4` -> `idle5`
+-> `idle6`). With `axis MouseY 12` and a `c60 i48` cast cadence,
+firing from `x=-50` (`l72`) freed `SausageRollKidOnAStick0` and
+firing from `x=215` (`r79`) freed `SausageRollKidOnAStick1`,
+triggering `EndCutScene2` into `LEV5_FLYKEYS`.
+
+- `snare` -> `flykeys` passed `hp1_campaign_resume` in **80.78 s**
+  (`startup-btxvsoyi`,
+  `out/hp1-arch/Testing/HP2/plan-baseline/Artifacts/snare-flykeys-control.log`),
+  producing `checkpoint-ct6edvoi/checkpoint.json` (`Save0.usa`
+  1,131,885 bytes, SHA-256 `7c15b9ad42a435f39d1cf36346148db83f169a6ab09c2624f6b00da30a9852c6`;
+  `GameSaveInfo0` 30 bytes, `(49, 3, 217, -1)` + `LEV5_FLYKEYS`,
+  SHA-256 `2d4a1b973d38a045b57b1707869a7acd448db0cbf24f7a5bb68ce662ee8ce7f5`).
+  All 19 samples and both saves matched probe `classnext249` byte for
+  byte. `BroomHarry0` arrived in `Lev5_FlyKeys` with zero stale
+  `save0.` actors, 49 beans, 3 stars, 217 points and all four
+  ingredients.
+
 ## Changed files
 
 ```text
@@ -9539,6 +9565,7 @@ Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1SecondMatch.py
 Tests/Hp1Shelf.py
+Tests/Hp1Snare.py
 Tests/Hp1Sneak.py
 Tests/Hp1Stacks.py
 Tests/Hp1Stones.py

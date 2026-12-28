@@ -94,6 +94,11 @@ def resume(binary, root, path):
 
         output = fluffy_fight(binary, root, files)
         end = "snare"
+    elif stage == "snare":
+        from Hp1Snare import snare
+
+        output = snare(binary, root, files)
+        end = "flykeys"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())

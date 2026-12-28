@@ -41,6 +41,7 @@ Tests/Hp1SchoolBooks.py
 Tests/Hp1SchoolExit.py
 Tests/Hp1SecondMatch.py
 Tests/Hp1Shelf.py
+Tests/Hp1Snare.py
 Tests/Hp1Sneak.py
 Tests/Hp1Stacks.py
 Tests/Hp1Stones.py
