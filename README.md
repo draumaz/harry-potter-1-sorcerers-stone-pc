@@ -19,7 +19,7 @@ The final bar tracks [two runs from New Game](Docs/HP1_PORT_STATUS.md#from-the-f
 
 ### Latest campaign tests
 
-Both builds [collected the last six Fire Seeds](Docs/HP1_PORT_STATUS.md#from-the-fifth-cave-book-to-the-match-on-both-builds) and saved at the first Quidditch match with 155 house points. The chase reached the catch bar on both GPUs. The current replay missed the catch.
+Both builds [collected the last six Fire Seeds](Docs/HP1_PORT_STATUS.md#from-the-fifth-cave-book-to-the-match-on-both-builds) and saved at the first Quidditch match with 155 house points. A [follow-up replay](Docs/HP1_PORT_STATUS.md#first-match-replay-from-the-two-linked-saves) won on both GPUs and reached the next map. The victory lap failed an exact position check, so the match save is still unverified.
 
 The [broom lesson](Docs/HP1_PORT_STATUS.md#broom-lesson-across-both-campaigns-and-twelve-display-cases) produced identical saves across seven render rates, five aspect ratios and both campaign runs. In a [live test under load](Docs/HP1_PORT_STATUS.md#live-flight-and-dungeon-movement-under-load) at 1080p with a 240 FPS cap, the Quadro T1000 averaged 240 FPS in the dungeon and 97 FPS during the Quidditch opening. Flight performance needs more work.
 

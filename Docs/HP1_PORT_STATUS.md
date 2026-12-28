@@ -11339,6 +11339,72 @@ export HP1_SCOPE_DIR=out/hp1-retail HP1_SCREEN=3840x2160 HP1_DRIVER=nvidia HP1_S
 ~/.local/bin/game-headless -- ctest --test-dir out/hp1-retail --no-tests=error -V -R '^hp1_realtime_gameplay$'
 ```
 
+## First match replay from the two linked saves
+
+The count remains **33 of 73**. A private diagnostic pressed Jump
+50 steps later and won the match. It changed the catch position.
+A second approach paused for 20 more simulation steps at the title
+before opening the occupied slot. It kept the original flight inputs
+relative to the load, including the Jump step. Both players caught
+the Snitch, finished the lap, loaded Lev3_Intro and wrote slot 0 with
+155 points. The two 4,920,919-byte worlds matched byte for byte, as did
+the two metadata files. Both drew 13,177 offscreen frames. Neither earned a
+first_match receipt.
+
+The title pause also changed the timing of the closing sequence.
+The exact position check at step 6,656 rejected both runs. The
+following table compares the recorded positions with the original
+requirements. All sampled flight positions through 6,010 agreed.
+The player was walking again at 8,935 and 11,028.
+
+| Step after the menu offset | Expected | Observed |
+| ---: | --- | --- |
+| 6,656 | (755, 1419, 0) | (752, 1420, 0) |
+| 7,144 | (-1412, -1183, 0) | (-1409, -1184, 0) |
+| 7,558 | (-666, -728, -291) | (-618, -812, -292) |
+
+This was an experiment in the private working tree. The linked runs
+used the two receipts from the [cave exit](#from-the-fifth-cave-book-to-the-match-on-both-builds)
+and the same individual hp1_campaign_chain commands. The failures took
+142.60 s and 145.17 s. See hp1_campaign_chain-2ccc8c57-25.log in the
+route build and hp1_campaign_chain-fe6a1cd8-intel-16.log in the preview
+build under Testing/HP2/plan-baseline/Artifacts. The two replay directories
+are startup-doo1zagl and startup-5nqfdva0. The timing probes were
+classnext768, classnext770 and classnext771. The last probe recorded its
+samples, then its local reporting helper failed on a Path argument.
+Reading the stored report separately confirmed the catch.
+
+## Texture upload experiment on Linux
+
+Profiling Quid_HuffleA found a recurring 256×256 upload and a large
+slowdown when the host used bulk memory copies. In a short diagnostic
+with the glibc rep movsb threshold set to 4,096, staging narrow strips
+of the same pixels cut median upload time from 21,461 to 636 µs for
+single 262,144-byte updates. See flight-perf-05 and flight-perf-06
+in out/hp1-display/Testing/HP2/plan-baseline/Artifacts. This is a
+stress test. The normal live measurements are [reported separately](#live-flight-and-dungeon-movement-under-load).
+
+The strip upload passed GPU readback on Intel and NVIDIA, including
+all mip levels and repeated writes. A separate opaque filter passed
+all six wgpu_mipmap_contracts checks. The combined candidate passed
+hp1_texture_upload_gpu, hp1_draw_arena_gpu and hp1_deferred_scene_gpu
+on NVIDIA. See the workstation logs ending in strip-01, strip-intel-01,
+opaque-01 and mip-nv-01.
+
+A private glibc 2.35 package containing d8a9258c passed the archive
+test in 2.02 s. The same-adapter comparison with be7a9e54 failed in
+26.20 s. All ten 960×720 flight captures matched. At 1680×720 the
+frame hash differed at tick 90. Inspection of the ten saved pairs at
+that width found 141 differing channel values within a 19×26 region
+of that frame, with a maximum difference of two. The remaining state
+fields matched. The test stopped before its dungeon comparison. The
+cause is unresolved. The renderer experiment remains outside the
+published source overlay.
+
+See hp1_render_compare-d8a9258c-nvidia-01.log under
+out/hp1-retail/Testing/HP2/plan-baseline/Artifacts and
+tex-diff-d8a9258c-nv-01.log under the workstation artifacts.
+
 ## Changed files
 
 ```text
