@@ -125,6 +125,11 @@ def resume(binary, root, path):
 
         output = potion_puzzle(binary, root, files)
         end = "quirrell_book"
+    elif stage == "quirrell_book":
+        from Hp1Final import block_chamber
+
+        output = block_chamber(binary, root, files)
+        end = "mirror_book"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())

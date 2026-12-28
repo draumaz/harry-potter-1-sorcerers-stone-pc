@@ -784,10 +784,12 @@ def select_first_slot(width=640):
 
 def school_route():
     # After the patrol, climb the shelves, collect beans and trade for the card.
+    # Start the northward run just after turning so the last jump catches
+    # the lip while falling. Keep the jump times and end of the run fixed.
     ledges = ("hold Up 382\nidle 24\nhold Right 43\nidle 15\nhold Up 92\nidle 99\nhold Up 27\n"
               "idle 29\nhold Left 43\nidle 17\nhold Up 182\nidle 509\nidle 75\nhold Up 114\n"
               "idle 37\nhold Right 43\nidle 24\nhold Up 229\nidle 25\nhold Left 43\nidle 21\n"
-              "hold Up 149\nidle 23\nhold Left 43\nidle 14\nhold Up 529\nidle 105\n"
+              "hold Up 149\nidle 23\nhold Left 43\nidle 3\nhold Up 540\nidle 105\n"
               "hold Up 419\nidle 1850\nhold Right 13\nidle 16\nhold Up 242\nidle 216\n")
     beans = ("hold Up 317\nidle 79\nhold Right 57\nidle 20\nhold Up 114\nidle 42\n"
              "hold Right 28\nidle 12\nhold Up 209\nidle 61\nidle 135\nhold Right 43\nidle 16\n"
@@ -816,14 +818,18 @@ def school_route():
     # Release the second attempt midway. This keeps the lower grade explicit
     # and leaves room for the different lengths of the voiced verdict.
     partial = stroke[:len(stroke) // 2]
-    lesson = (f"hold LeftMouse {len(stroke) + 1}\nidle 1275\n"
-              f"hold LeftMouse {len(partial) + 1}\nidle {4800 + len(stroke) - len(partial)}\n")
+    lesson = (f"hold LeftMouse {len(stroke) + 1}\nidle 1251\n"
+              f"hold LeftMouse {len(partial) + 1}\nidle {4824 + len(stroke) - len(partial)}\n")
     script = select_first_slot() + climb_route() + ledges + beans + trade + classroom + lesson
     return script, keys, stroke + partial
 
 
 def first_travel(binary, root):
     _, files = opening_save(binary, root)
+    return leave_tutorial(binary, root, files)
+
+
+def leave_tutorial(binary, root, files):
     script, keys, drag = school_route()
     # Count the physical beans only. The HUD also creates a BeansHudItem.
     beans = {2250: 29, 15216: 23, 15722: 21, 16182: 19, 16412: 17, 16864: 16,

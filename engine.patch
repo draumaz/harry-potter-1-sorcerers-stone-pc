@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..7858516 100644
+index 7ddf7ca..4792558 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca..7858516 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,444 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,470 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -188,6 +188,7 @@ index 7ddf7ca..7858516 100644
 +set(HP1_TEST_STACKS_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the second book")
 +set(HP1_TEST_CHESS_CHECKPOINT "" CACHE FILEPATH "Local HP1 Chess book checkpoint.json")
 +set(HP1_TEST_CHESS_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the Chess book")
++set(HP1_TEST_CHAIN_CHECKPOINT "" CACHE FILEPATH "Optional receipt from hp1_campaign_chain in this build")
 +set(HP1_TEST_CAMPAIGN_CHECKPOINT "" CACHE FILEPATH "Optional local HP1 campaign checkpoint.json")
 +set(HP1_REFERENCE_PLAYER "" CACHE FILEPATH "Opt-in HP1 interpreter build of hp2_game_rust")
 +option(HP1_BUILD_REFERENCE_PLAYER "Provide the separate Linux HP1 interpreter build target" OFF)
@@ -241,6 +242,26 @@ index 7ddf7ca..7858516 100644
 +    set_tests_properties(hp1_menu_input hp1_audio hp1_flight hp1_quidditch hp1_cutscene hp1_wand hp1_spell hp1_level_audio hp1_title_music hp1_slot_metadata hp1_slot_palette hp1_save_roundtrip PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 260)
 +    set(_hp1_displays widescreen_projection ui_alignment mouse_accuracy frame_independence gameplay_timing jump_timing)
 +    if(HP1_TEST_HIGH_REFRESH AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
++        hp2_add_behavior_test(hp1_deferred_scene_gpu "${CMAKE_COMMAND}" -E env
++            "CARGO_HOME=${HP2_CARGO_HOME}"
++            "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/hp1_deferred_scene_gpu/Cargo"
++            "${HP2_CARGO_EXECUTABLE}" test --locked --offline
++            "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
++            --package=hp2-wgpu --features=hp1-reference --lib
++            -- --exact --ignored tests::hp1_deferred_scene_readback
++        )
++        set_tests_properties(hp1_deferred_scene_gpu PROPERTIES
++            LABELS "integration;data-none;renderer;wgpu" RESOURCE_LOCK hp2_gpu TIMEOUT 600)
++        hp2_add_behavior_test(hp1_draw_arena_gpu "${CMAKE_COMMAND}" -E env
++            "CARGO_HOME=${HP2_CARGO_HOME}"
++            "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/hp1_draw_arena_gpu/Cargo"
++            "${HP2_CARGO_EXECUTABLE}" test --locked --offline
++            "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
++            --package=hp2-wgpu --features=hp1-reference --lib draw_arena_
++            -- --ignored
++        )
++        set_tests_properties(hp1_draw_arena_gpu PROPERTIES
++            LABELS "integration;data-none;renderer;wgpu" RESOURCE_LOCK hp2_gpu TIMEOUT 600)
 +        list(APPEND _hp1_displays high_refresh realtime_gameplay)
 +        hp2_add_behavior_test(hp1_broom_timing "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1BroomSchool.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --timing
@@ -399,6 +420,11 @@ index 7ddf7ca..7858516 100644
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Sneak.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
 +    )
 +    set_tests_properties(hp1_sneak PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 54000)
++    hp2_add_behavior_test(hp1_campaign_chain "${Python3_EXECUTABLE}" -B
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Chain.py" "${HP1_REFERENCE_PLAYER}"
++        "${HP1_TEST_DATA_ROOT}" ${HP1_TEST_CHAIN_CHECKPOINT}
++    )
++    set_tests_properties(hp1_campaign_chain PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 64800)
 +    if(HP1_TEST_MIRROR_CHECKPOINT)
 +        hp2_add_behavior_test(hp1_weights "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Weights.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
@@ -622,7 +648,7 @@ index 7ddf7ca..7858516 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4857,7 @@ if(APPLE
+@@ -4367,7 +4883,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -632,10 +658,10 @@ index 7ddf7ca..7858516 100644
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d..42b45ea 100644
+index 8404d9d..61a8d7f 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,64 @@
+@@ -2,6 +2,66 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -643,6 +669,8 @@ index 8404d9d..42b45ea 100644
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 hp1_campaign_resume passed five potion shuffles, the four jumps and the block chamber to the third Lev5_Final book. Both saved files matched a separate replay.",
++        "Linux data-hp1 hp1_realtime_gameplay passed all eleven Intel virtual-display cases through 3840x2160 with less than 17 ms clock difference.",
 +        "Linux data-hp1 hp1_surface_lighting checked door, gravel and grass textures in two Lev2_Inc_A views at 640x480 and 1120x480.",
 +        "Linux data-hp1 hp1_broom_aspect matched campaign flight state, audio, RNG and the save at five viewport widths spanning 4:3 to 32:9 at 60 Hz.",
 +        "Linux data-hp1 hp1_broom_timing matched 21 state checkpoints, random draws and both Lev_Tut3 save files at seven offscreen rates from 30 to 240 Hz. The aligned image test passed at all seven rates with a maximum channel error of 0.24027 or lower.",
@@ -1319,10 +1347,10 @@ index 8cb617f..cc1d1ce 100644
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..e5978c9 100644
+index 924d0a4..94d8042 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,324 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,345 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1492,13 +1520,34 @@ index 924d0a4..e5978c9 100644
 +return_book checkpoint. After return_book it follows the ghost, crosses
 +the balcony and verifies the mirror checkpoint at the next book.
 +The remaining stages follow the same slot through mirror → fluffy →
-+fluffy_book → snare → flykeys → chess → chess_book → final → potion_book → quirrell_book.
++fluffy_book → snare → flykeys → chess → chess_book → final → potion_book → quirrell_book → mirror_book.
 +Set HP1_TEST_CHESS_CHECKPOINT to the chess_book receipt for hp1_chess.
 +When comparing builds, set HP1_TEST_CHESS_PLAYER to the executable
 +that wrote that receipt. HP1_REFERENCE_PLAYER plays the segment. Each result
 +covers one segment. Use checkpoints produced locally by a trusted run.
 +Never publish these files.
 +Clear HP1_TEST_CAMPAIGN_CHECKPOINT to remove this optional test.
++
++To exercise the same slot across the whole registered route, use
++`hp1_campaign_chain`. Start with HP1_TEST_CHAIN_CHECKPOINT empty. The test
++opens a new game, runs the normal gameplay checks in order, verifies each
++save and records a receipt after each successful group. To continue an
++interrupted run, set HP1_TEST_CHAIN_CHECKPOINT to the printed checkpoint.json
++in this build's hp1_campaign_chain artifacts. Leave all its predecessors
++in place. The driver verifies the ordered links back to New Game, including
++both slot files, retail manifest and player hash at every step. A receipt
++from an individual segment cannot replace this history. Use an empty
++setting again after rebuilding the player.
++
++```sh
++cmake -S . -B "$b" -DHP1_TEST_CHAIN_CHECKPOINT="${chain_receipt:-}"
++ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_chain$'
++```
++
++On a headless host, run that CTest command through the configured display
++wrapper. Keep the printed artifact paths and any resumed runs with the
++verification record. An individual stage or a partial chain cannot establish
++completion.
 +
 +To compare bookcase collision across reference builds, use the stacks
 +checkpoint. Set HP1_TEST_STACKS_PLAYER to the exact earlier binary if
@@ -2975,14 +3024,14 @@ index f092545..c78e18a 100644
          if digest != package.sha256() {
              return Err(RuntimeError::new("Executable package differs from the frozen retail profile")
 diff --git a/crates/hp2-engine/Cargo.toml b/crates/hp2-engine/Cargo.toml
-index d8d1546..74acb2d 100644
+index d8d1546..eddd0e0 100644
 --- a/crates/hp2-engine/Cargo.toml
 +++ b/crates/hp2-engine/Cargo.toml
 @@ -31,6 +31,8 @@ hp2-launcher.workspace = true
  [features]
  # Player entry points and UCC install the generated Rust script catalog.
  default = ["compiled-script-catalog"]
-+hp1-reference = ["hp2-audio/hp1-reference", "hp2-codecs/layer2", "hp1-metadata", "script-reference", "hp2-core/hp1-reference"]
++hp1-reference = ["hp2-audio/hp1-reference", "hp2-codecs/layer2", "hp1-metadata", "script-reference", "hp2-core/hp1-reference", "hp2-wgpu?/hp1-reference"]
 +hp1-metadata = ["hp2-core/hp1-metadata"]
  compiled-script-catalog = ["dep:hp2-script-aot"]
  # Runtime resource owners are enabled by the shipping game profile.
@@ -4183,26 +4232,27 @@ index 18af7da..992d78a 100644
                      let mut temp = empty_string();
                      let mut path = hp2_core::native_path::path_to_units(&self.slot_file(&format!("Save{slot}.usa"))?)?;
 diff --git a/crates/hp2-engine/src/latent_poll_tests.rs b/crates/hp2-engine/src/latent_poll_tests.rs
-index d2a28db..b1c598f 100644
+index d2a28db..981ab8d 100644
 --- a/crates/hp2-engine/src/latent_poll_tests.rs
 +++ b/crates/hp2-engine/src/latent_poll_tests.rs
-@@ -122,3 +122,46 @@ fn script_state_destination_and_turn_polls_complete_and_clear_acceleration() {
+@@ -122,3 +122,103 @@ fn script_state_destination_and_turn_polls_complete_and_clear_acceleration() {
          (*a.cast::<UObject>()).state_frame = ptr::null_mut();
      }
  }
 +
 +#[test]
-+fn only_hp1_walking_move_to_stops_on_arrival_before_script_resumes() {
++fn only_hp1_walking_player_move_to_stops_on_arrival_before_script_resumes() {
 +    let owner = owner("walk-arrival");
 +    let move_to = generated::AI_PollMoveTo;
 +    let strafe = generated::AI_PollStrafeTo;
 +    // Cross the destination within a single step, or fall short on timeout.
-+    for (hp1, action, physics, target, timer, expected_speed) in [
-+        (true, move_to, 1, 2.5, 1.0, 0.0),
-+        (false, move_to, 1, 2.5, 1.0, 180.0),
-+        (true, strafe, 1, 2.5, 1.0, 180.0),
-+        (true, move_to, 4, 2.5, 1.0, 180.0),
-+        (true, move_to, 1, 67.0, -0.1, 180.0),
++    for (hp1, player, action, physics, target, timer, expected_speed) in [
++        (true, true, move_to, 1, 2.5, 1.0, 0.0),
++        (false, true, move_to, 1, 2.5, 1.0, 180.0),
++        (true, true, strafe, 1, 2.5, 1.0, 180.0),
++        (true, true, move_to, 4, 2.5, 1.0, 180.0),
++        (true, true, move_to, 1, 67.0, -0.1, 180.0),
++        (true, false, move_to, 1, 2.5, 1.0, 180.0),
 +    ] {
 +        // SAFETY: Zeroed ABI fixtures have no world references. The destination
 +        // poll only needs a live state frame and the vector rotation service.
@@ -4212,6 +4262,7 @@ index d2a28db..b1c598f 100644
 +            frame.latent_action = action;
 +            (*(&raw mut pawn).cast::<UObject>()).state_frame = (&raw mut frame).cast();
 +            pawn.base.physics = physics;
++            pawn.set_b_is_player(player);
 +            pawn.set_b_can_strafe(true);
 +            pawn.base.location.x = 3.0;
 +            pawn.base.velocity.x = 180.0;
@@ -4229,7 +4280,62 @@ index d2a28db..b1c598f 100644
 +            assert_eq!(frame.latent_action, 0);
 +            assert_eq!(pawn.base.location.x, 3.0);
 +            assert_eq!(pawn.base.velocity.x, expected_speed);
-+            assert_eq!(pawn.base.acceleration.x, if timer < 0.0 { 500.0 } else { 0.0 });
++            assert_eq!(
++                pawn.base.acceleration.x,
++                if timer < 0.0 { 500.0 } else { 0.0 }
++            );
++        }
++    }
++}
++
++#[test]
++fn hp1_repeated_walking_destination_settles_without_moving_the_pawn() {
++    let owner = owner("walk-retarget");
++    let move_to = generated::AI_PollMoveTo;
++    let strafe = generated::AI_PollStrafeTo;
++    for (hp1, action, previous, target, should_stop) in [
++        (true, move_to, 64.0, 64.0, true),
++        (true, move_to, 63.0, 64.0, false),
++        (true, move_to, 66.0, 66.0, false),
++        (true, strafe, 64.0, 64.0, false),
++        (false, move_to, 64.0, 64.0, false),
++    ] {
++        // SAFETY: The stack pawn and its frame outlive both steering calls.
++        // No world references or movement targets are installed.
++        unsafe {
++            let mut pawn: APawn = std::mem::zeroed();
++            let mut frame: FStateFrame = std::mem::zeroed();
++            let state = &raw mut frame;
++            (*(&raw mut pawn).cast::<UObject>()).state_frame = state.cast();
++            pawn.base.physics = 1;
++            pawn.set_b_can_strafe(true);
++            pawn.base.location.x = 62.0;
++            pawn.base.old_location.x = 61.0;
++            pawn.base.velocity.x = 50.0;
++            pawn.accel_rate = 500.0;
++            pawn.destination.x = previous;
++            let mut dest = pawn.destination;
++            dest.x = target;
++            crate::actor_tick_owner::with_sense_services(owner.access(), |sense| {
++                crate::pawn_native_move::move_to_for_profile(
++                    sense, &raw mut pawn, dest, 1.0, action, hp1,
++                )
++                .unwrap();
++                assert_eq!((*state).latent_action, action);
++                assert_eq!(pawn.base.velocity.x == 0.0, should_stop);
++                assert_eq!(pawn.base.acceleration.x == 0.0, should_stop);
++                pawn.base.old_location = pawn.base.location;
++                if should_stop {
++                    crate::pawn_native_move::poll_destination_for_profile(sense, &raw mut pawn, hp1)
++                        .unwrap();
++                    assert_eq!((*state).latent_action, 0);
++                    assert_eq!(pawn.base.velocity.x, 0.0);
++                    assert_eq!(pawn.base.acceleration.x, 0.0);
++                }
++                Ok(())
++            })
++            .unwrap();
++            assert_eq!(pawn.base.location.x, 62.0);
 +        }
 +    }
 +}
@@ -4730,10 +4836,54 @@ index e679994..0033785 100644
      // SAFETY: the owner map admits only compiler-sized canonical particle lists.
      unsafe { ptr::addr_of_mut!((*list.cast::<UParticleList>()).world_box).write_unaligned(bounds); }
 diff --git a/crates/hp2-engine/src/pawn_native_move.rs b/crates/hp2-engine/src/pawn_native_move.rs
-index d4fb37d..fd72fff 100644
+index d4fb37d..9f2a32a 100644
 --- a/crates/hp2-engine/src/pawn_native_move.rs
 +++ b/crates/hp2-engine/src/pawn_native_move.rs
-@@ -645,10 +645,24 @@ pub unsafe fn move_to_with(
+@@ -622,8 +622,29 @@ pub unsafe fn move_to_with(
+     dest: FVector,
+     speed: f32,
+     latent: i32,
++) -> PawnResult<()> {
++    unsafe { move_to_for_profile(sense, pawn, dest, speed, latent, false) }
++}
++
++/// # Safety
++/// The pawn, its state frame and movement services must remain live.
++pub(crate) unsafe fn move_to_for_profile(
++    sense: &pawn_sense::Hp2PawnSenseServices,
++    pawn: *mut APawn,
++    dest: FVector,
++    speed: f32,
++    latent: i32,
++    hp1: bool,
+ ) -> PawnResult<()> {
+     unsafe {
++        // Retargeting the same walking destination while coasting inside
++        // the stationary arrival radius must not accelerate past it again.
++        let settle = hp1
++            && latent == hp2_abi::engine::generated::AI_PollMoveTo
++            && (*pawn).base.physics == PHYS_WALKING
++            && (*pawn).move_target.is_null()
++            && vec::size_squared(vec::sub((*pawn).destination, dest)) == 0.0
++            && planar_dist_sq(pawn, dest) < 16.0;
+         let move_size = vec::size(vec::sub(dest, (*pawn).base.location));
+         (*pawn).move_target = ptr::null_mut();
+         (*pawn).set_b_reduced_speed(false);
+@@ -633,7 +654,12 @@ pub unsafe fn move_to_with(
+         (*pawn).destination = dest;
+         (*pawn).focus = dest;
+         rotate_focus(sense, pawn)?;
+-        move_destination(sense, pawn)?;
++        if settle {
++            (*pawn).base.acceleration = vec::zero();
++            (*pawn).base.velocity = vec::zero();
++        } else {
++            move_destination(sense, pawn)?;
++        }
+     }
+     Ok(())
+ }
+@@ -645,10 +671,24 @@ pub unsafe fn move_to_with(
  pub unsafe fn poll_destination_with(
      sense: &pawn_sense::Hp2PawnSenseServices,
      pawn: *mut APawn,
@@ -4760,10 +4910,18 @@ index d4fb37d..fd72fff 100644
          }
      }
 diff --git a/crates/hp2-engine/src/pawn_native_move_owner.rs b/crates/hp2-engine/src/pawn_native_move_owner.rs
-index 145d938..fb09ee6 100644
+index 145d938..9a9d80e 100644
 --- a/crates/hp2-engine/src/pawn_native_move_owner.rs
 +++ b/crates/hp2-engine/src/pawn_native_move_owner.rs
-@@ -102,7 +102,9 @@ pub unsafe fn move_to(access: CoreAccess<'_>, pawn: *mut APawn, dest: FVector, s
+@@ -97,12 +97,16 @@ fn with_move_services(
+ /// # Safety
+ /// Pawn/world/state-frame remain live through steering and script callbacks.
+ pub unsafe fn move_to(access: CoreAccess<'_>, pawn: *mut APawn, dest: FVector, speed: f32, latent: i32) -> RuntimeResult<()> {
+-    with_move_services(access, |sense| unsafe { pawn_native_move::move_to_with(sense, pawn, dest, speed, latent) })
++    with_move_services(access, |sense| unsafe {
++        pawn_native_move::move_to_for_profile(sense, pawn, dest, speed, latent, access.is_hp1())
++    })
+ }
  /// # Safety
  /// Pawn/world/state-frame remain live.
  pub unsafe fn poll_destination(access: CoreAccess<'_>, pawn: *mut APawn) -> RuntimeResult<()> {
@@ -4775,7 +4933,7 @@ index 145d938..fb09ee6 100644
  /// # Safety
  /// Pawn/goal/world/state-frame remain live.
 diff --git a/crates/hp2-engine/src/pawn_sense.rs b/crates/hp2-engine/src/pawn_sense.rs
-index 7bf6983..388744e 100644
+index 7bf6983..5e4e4d6 100644
 --- a/crates/hp2-engine/src/pawn_sense.rs
 +++ b/crates/hp2-engine/src/pawn_sense.rs
 @@ -545,6 +545,17 @@ pub unsafe fn move_toward(
@@ -4796,15 +4954,31 @@ index 7bf6983..388744e 100644
  ) -> PawnResult<i32> {
      unsafe {
          let mut direction = vec::sub(*dest, (*pawn).base.location);
-@@ -612,7 +623,12 @@ pub unsafe fn move_toward(
+@@ -598,7 +609,11 @@ pub unsafe fn move_toward(
+             && dot(moved, direction) < 0.0
+             && direction_sq / 3.0 / 3.0 < moved_sq;
+         let arrived_still = direction_sq < 16.0;
+-        let arrived = if b_is_moving {
++        let settled = stop_walking_on_arrival
++            && (*pawn).base.physics == PHYS_WALKING
++            && speed == 0.0
++            && vec::size_squared((*pawn).base.acceleration) == 0.0;
++        let arrived = if b_is_moving && !settled {
+             arrived_moving
+         } else {
+             arrived_still
+@@ -612,7 +627,15 @@ pub unsafe fn move_toward(
                      z: 0.0,
                  };
              }
 -            // May want to try a MoveActor here at some point.
-+            // HP1 walking scripts inspect Velocity immediately after MoveTo
++            // HP1 player scripts inspect Velocity immediately after MoveTo
 +            // returns. Keep the actual collision-resolved position and stop
-+            // only on arrival, never on a timeout or an airborne move.
-+            if stop_walking_on_arrival && (*pawn).base.physics == PHYS_WALKING {
++            // only on arrival. AI patrols rely on the residual velocity.
++            if stop_walking_on_arrival
++                && (*pawn).b_is_player()
++                && (*pawn).base.physics == PHYS_WALKING
++            {
 +                (*pawn).base.velocity = vec::zero();
 +            }
              face_rotation_if_walking(pawn);
@@ -5444,7 +5618,7 @@ index 9359ca3..e4b8cce 100644
              1 => {
                  let class = self.access.native_class("Engine.PlayerPawn")?;
 diff --git a/crates/hp2-engine/src/render_device_owner.rs b/crates/hp2-engine/src/render_device_owner.rs
-index 344090a..7802534 100644
+index 344090a..790f780 100644
 --- a/crates/hp2-engine/src/render_device_owner.rs
 +++ b/crates/hp2-engine/src/render_device_owner.rs
 @@ -1107,7 +1107,12 @@ pub unsafe fn read_pixels(
@@ -5531,6 +5705,23 @@ index 344090a..7802534 100644
                  hp2_wgpu::lock_capture_only_frame_rgba(
                      created, &mut resources.loop_state, width.max(1) as u32, height.max(1) as u32,
                      self.screen_clear,
+@@ -4530,6 +4568,16 @@ impl CorePolicy<'_> {
+     fn unlock_frame(&self) -> RuntimeResult<bool> {
+         self.with_resources(|resources| {
+             let Some(created) = resources.created.as_ref() else { return Err(RuntimeError::new("Canonical WGPU device is unavailable")); };
++            #[cfg(feature = "hp1-reference")]
++            if !self.blit
++                && created.surface.is_some()
++                && self.access.is_hp1()
++                && self.access.owner_context::<crate::core_owner::EngineState>()
++                    .is_some_and(|state| state.hp1_catch_up.get())
++                && resources.loop_state.defer_unpresented_scene()
++            {
++                return Ok(true);
++            }
+             Ok(hp2_wgpu::unlock_frame(created, &mut resources.loop_state, self.blit))
+         })
+     }
 diff --git a/crates/hp2-engine/src/render_device_owner/content_texture_tests.rs b/crates/hp2-engine/src/render_device_owner/content_texture_tests.rs
 index bed3228..6e90870 100644
 --- a/crates/hp2-engine/src/render_device_owner/content_texture_tests.rs
@@ -7085,8 +7276,155 @@ index d0aa4fe..eb02e5d 100644
      }
      /// Native ABI adapter for the shared complete scene draw policy.
      ///
+diff --git a/crates/hp2-wgpu/Cargo.toml b/crates/hp2-wgpu/Cargo.toml
+index 9f1c7f6..488a7de 100644
+--- a/crates/hp2-wgpu/Cargo.toml
++++ b/crates/hp2-wgpu/Cargo.toml
+@@ -10,6 +10,7 @@ name = "hp2_wgpu"
+ 
+ [features]
+ default = []
++hp1-reference = []
+ 
+ [dependencies]
+ hp2-abi.workspace = true
+diff --git a/crates/hp2-wgpu/src/draw.rs b/crates/hp2-wgpu/src/draw.rs
+index e080895..f178d65 100644
+--- a/crates/hp2-wgpu/src/draw.rs
++++ b/crates/hp2-wgpu/src/draw.rs
+@@ -2049,8 +2049,57 @@ const ARENA_UNIFORM_ALIGNMENT: u64 = 256;
+ 
+ /// Source of zero bytes for the unused tail of each draw-parameter window (the
+ /// largest window is `MAX_DRAWS` * 112 bytes = 28 KiB).
++#[cfg(not(all(target_os = "linux", feature = "hp1-reference")))]
+ static ARENA_ZEROS: [u8; 32768] = [0; 32768];
+ 
++/// Staging memory can be write-combined on discrete GPUs. Bulk string
++/// copies to those mappings dominated some Linux profiles. Keep each copy
++/// small, with one queue operation and the same byte range per buffer.
++#[cfg(all(target_os = "linux", feature = "hp1-reference"))]
++fn copy_upload(view: &mut wgpu::QueueWriteBufferView, bytes: &[u8]) {
++    const CHUNK: usize = 4096;
++    for (index, chunk) in bytes.chunks(CHUNK).enumerate() {
++        let start = index * CHUNK;
++        view.slice(start..start + chunk.len()).copy_from_slice(chunk);
++    }
++}
++
++/// A flush can have hundreds of almost-empty 256-entry windows. Clearing each
++/// tail through a CPU mapping of device memory can stall a Linux GPU for many
++/// frames. Clear the fresh buffer once, then scatter only the occupied prefixes.
++/// The original binding offsets, full window sizes and zero tails are preserved.
++#[cfg(all(target_os = "linux", feature = "hp1-reference"))]
++fn upload_arena_params(
++    device: &wgpu::Device,
++    queue: &wgpu::Queue,
++    encoder: &mut wgpu::CommandEncoder,
++    target: &wgpu::Buffer,
++    bytes: &[u8],
++    chunks: &[(u64, std::ops::Range<usize>, u64)],
++) {
++    encoder.clear_buffer(target, 0, None);
++    if bytes.is_empty() {
++        return;
++    }
++    let compact = device.create_buffer(&wgpu::BufferDescriptor {
++        label: Some("draw.rs packed parameters"),
++        size: bytes.len() as u64,
++        usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
++        mapped_at_creation: false,
++    });
++    let size = std::num::NonZeroU64::new(bytes.len() as u64).expect("non-empty parameters");
++    let mut view = queue.write_buffer_with(&compact, 0, size).expect("parameter staging buffer");
++    copy_upload(&mut view, bytes);
++    drop(view);
++    for (offset, range, window) in chunks {
++        let size = range.len() as u64;
++        assert!(size <= *window, "draw parameters exceed their binding");
++        if size != 0 {
++            encoder.copy_buffer_to_buffer(&compact, range.start as u64, target, *offset, size);
++        }
++    }
++}
++
+ enum ArenaKind<'a> {
+     Line(&'a SimpleLinePipeline),
+     Point(&'a SimpleTrianglePipeline),
+@@ -2223,8 +2272,14 @@ impl<'a> DrawArena<'a> {
+             let mut view = queue
+                 .write_buffer_with(vertex_buffer, 0, std::num::NonZeroU64::new(vertex_len).expect("non-empty"))
+                 .expect("arena vertex staging buffer");
++            #[cfg(all(target_os = "linux", feature = "hp1-reference"))]
++            copy_upload(&mut view, &self.vertex_bytes);
++            #[cfg(not(all(target_os = "linux", feature = "hp1-reference")))]
+             view.slice(..self.vertex_bytes.len()).copy_from_slice(&self.vertex_bytes);
+         }
++        #[cfg(all(target_os = "linux", feature = "hp1-reference"))]
++        upload_arena_params(device, queue, encoder, params_buffer, &self.param_bytes, &self.param_chunks);
++        #[cfg(not(all(target_os = "linux", feature = "hp1-reference")))]
+         {
+             let span = self.params_required;
+             let mut view = queue
+@@ -4527,6 +4582,57 @@ mod tests {
+         );
+     }
+ 
++    #[cfg(all(target_os = "linux", feature = "hp1-reference"))]
++    #[test]
++    #[ignore = "requires a real GPU adapter"]
++    fn draw_arena_clears_unused_parameters_on_device() {
++        let gpu = create_device_sync(BackendChoice::Auto, None::<HeadlessSurfaceCreator>)
++            .expect("expected a real device to be created");
++        let device = &gpu.device;
++        let queue = &gpu.queue;
++        let size = 3 * 32768;
++        let target = device.create_buffer(&wgpu::BufferDescriptor {
++            label: Some("arena uniform windows"),
++            size,
++            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC
++                | wgpu::BufferUsages::UNIFORM,
++            mapped_at_creation: false,
++        });
++        let read = device.create_buffer(&wgpu::BufferDescriptor {
++            label: Some("arena window readback"),
++            size,
++            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
++            mapped_at_creation: false,
++        });
++        for active in [true, false] {
++            // Poison every slot first. A new zero-initialized buffer alone
++            // would also pass if the explicit clear were missing.
++            queue.write_buffer(&target, 0, &vec![0x55; size as usize]);
++            let mut encoder = device.create_command_encoder(&Default::default());
++            let data = std::array::from_fn::<_, 8464, _>(|i| (i % 251) as u8);
++            let chunks = [(0, 0..16, 32768), (32768, 16..16, 32768), (65536, 16..8464, 32768)];
++            let mut expected = vec![0u8; size as usize];
++            if active {
++                super::upload_arena_params(device, queue, &mut encoder, &target, &data, &chunks);
++                expected[..16].copy_from_slice(&data[..16]);
++                expected[65536..65536 + 8448].copy_from_slice(&data[16..]);
++            } else {
++                super::upload_arena_params(device, queue, &mut encoder, &target, &[], &[]);
++            }
++            encoder.copy_buffer_to_buffer(&target, 0, &read, 0, size);
++            queue.submit([encoder.finish()]);
++            let slice = read.slice(..);
++            slice.map_async(wgpu::MapMode::Read, |result| result.expect("map readback"));
++            device.poll(wgpu::PollType::wait_indefinitely()).expect("GPU completion");
++            {
++                let bytes = slice.get_mapped_range().expect("mapped");
++                let first = bytes.iter().zip(expected).position(|(got, want)| *got != want);
++                assert_eq!(first, None, "incorrect draw parameter byte, active={active}");
++            }
++            read.unmap();
++        }
++    }
++
+     /// `DrawArena` replays several draws (different textures, overlapping parameter
+     /// windows) in one pass, and back-to-back flushes stay correct while earlier
+     /// work may still be executing.
 diff --git a/crates/hp2-wgpu/src/lib.rs b/crates/hp2-wgpu/src/lib.rs
-index 8a8685f..62a87cf 100644
+index 8a8685f..e1f13c3 100644
 --- a/crates/hp2-wgpu/src/lib.rs
 +++ b/crates/hp2-wgpu/src/lib.rs
 @@ -292,6 +292,13 @@ pub struct CreatedDevice {
@@ -7103,7 +7441,57 @@ index 8a8685f..62a87cf 100644
  /// Replaces the device/queue-request half of `WgpuDrv`'s future `Init`
  /// (plan's "Device creation" bullet). `create_surface`, if given, is
  /// called with the freshly-built `Instance` *before* the adapter is
-@@ -1571,6 +1578,17 @@ impl RenderLoop {
+@@ -854,6 +861,10 @@ pub struct RenderLoop {
+     /// call instead of being silently ignored until the next resize.
+     configured_present_mode: Option<wgpu::PresentMode>,
+     in_progress: Option<InProgressFrame>,
++    // A hidden HP1 simulation step may still be read by the next step's
++    // save or screenshot command. Keep its batches until a read or redraw.
++    #[cfg(feature = "hp1-reference")]
++    deferred_scene: Option<InProgressFrame>,
+     // Readers encoded in the current frame; allocation is retained across frames.
+     encoded_texture_reads: std::collections::HashMap<u64, u8>,
+     gpu_timing: Option<gpu_timing::GpuTiming>,
+@@ -1153,6 +1164,8 @@ impl RenderLoop {
+             configured_size: None,
+             configured_present_mode: None,
+             in_progress: None,
++            #[cfg(feature = "hp1-reference")]
++            deferred_scene: None,
+             encoded_texture_reads: std::collections::HashMap::new(),
+             gpu_timing: None,
+             texture_trace: std::env::var_os("HP2_TEXTURE_TRACE").map(|_| TextureTrace {
+@@ -1556,7 +1569,29 @@ impl RenderLoop {
+         self.counts
+     }
+ 
++    /// Finish a hidden step without rasterizing a scene that the next
++    /// full draw will clear. Preserve synchronous snapshot and texture
++    /// ordering by resolving the scene on demand in submit_open_frame.
++    #[cfg(feature = "hp1-reference")]
++    pub fn defer_unpresented_scene(&mut self) -> bool {
++        if self.capture.is_some()
++            || !matches!(
++                self.in_progress.as_ref().map(|frame| &frame.presentable),
++                Some(FramePresentable::CaptureOnly(_))
++            )
++        {
++            return false;
++        }
++        self.world_scale_state.finish_frame();
++        self.deferred_scene = self.in_progress.take();
++        true
++    }
++
+     fn discard_in_progress_frame(&mut self) {
++        #[cfg(feature = "hp1-reference")]
++        {
++            self.deferred_scene = None;
++        }
+         if let Some(frame) = self.in_progress.take() {
+             if matches!(&frame.presentable, FramePresentable::Surface(_)) {
+                 self.configured_size = None;
+@@ -1571,6 +1606,17 @@ impl RenderLoop {
          if self.in_progress.is_some() {
              return None;
          }
@@ -7121,7 +7509,7 @@ index 8a8685f..62a87cf 100644
          let (texture, _) = self.scene_target.as_ref()?;
          let (width, height) = (texture.width(), texture.height());
          capture::read_texture_rgba8(created, texture).map(|pixels| (width, height, pixels))
-@@ -2249,6 +2267,10 @@ impl RenderLoop {
+@@ -2249,6 +2295,17 @@ impl RenderLoop {
          if self.batches.is_empty() && self.encoded_texture_reads.is_empty() {
              return;
          }
@@ -7129,6 +7517,85 @@ index 8a8685f..62a87cf 100644
 +    }
 +
 +    fn submit_open_frame(&mut self, created: &CreatedDevice, reason: &str) {
++        #[cfg(feature = "hp1-reference")]
++        if let Some(frame) = self.deferred_scene.take() {
++            debug_assert!(self.in_progress.is_none());
++            self.in_progress = Some(frame);
++            unlock_frame(created, self, false);
++            return;
++        }
          let Some(mut frame) = self.in_progress.take() else {
              return;
          };
+@@ -8457,6 +8514,10 @@ fn f(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
+         clear_color: wgpu::Color,
+     ) {
+         begin_offscreen_frame(created, loop_state, target, clear_color);
++        set_identity_scene(created, loop_state);
++    }
++
++    fn set_identity_scene(created: &CreatedDevice, loop_state: &mut RenderLoop) {
+         loop_state.set_scene_node(
+             &created.device,
+             &created.queue,
+@@ -8476,6 +8537,60 @@ fn f(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
+         );
+     }
+ 
++    #[cfg(feature = "hp1-reference")]
++    #[test]
++    #[ignore = "requires a real GPU adapter"]
++    fn hp1_deferred_scene_readback() {
++        let gpu = create_device_sync(BackendChoice::Auto, None::<HeadlessSurfaceCreator>)
++            .expect("expected a real device to be created");
++        let mut renderer = RenderLoop::new();
++        let begin = |renderer: &mut RenderLoop, clear| {
++            assert_eq!(
++                lock_capture_only_frame_rgba(&gpu, renderer, 64, 1, clear),
++                FrameOutcome::CaptureOnly
++            );
++        };
++        let center = |renderer: &mut RenderLoop| {
++            let (w, h, pixels) = renderer.snapshot_scene_rgba8(&gpu).unwrap();
++            assert_eq!((w, h), (64, 1));
++            <[u8; 4]>::try_from(&pixels[128..132]).unwrap()
++        };
++        let red = [255, 0, 0, 255];
++        let blue = [0, 0, 255, 255];
++        let upload = |renderer: &mut RenderLoop, rgba: &[u8]| {
++            renderer.upload_texture(&gpu, 81, 1, 1, rgba, texture::TextureOptions::default());
++        };
++        assert!(!renderer.defer_unpresented_scene());
++        begin(&mut renderer, [0.0, 0.0, 1.0, 1.0]);
++        set_identity_scene(&gpu, &mut renderer);
++        upload(&mut renderer, &red);
++        renderer.queue_tile(full_row_tile(81, 0.5, 0));
++        assert!(renderer.defer_unpresented_scene());
++        assert!(renderer.deferred_scene.is_some());
++        // A texture overwrite between steps cannot change an older snapshot.
++        upload(&mut renderer, &blue);
++        assert!(renderer.deferred_scene.is_none());
++        assert_eq!(center(&mut renderer), red);
++
++        begin(&mut renderer, [1.0, 0.0, 0.0, 1.0]);
++        set_identity_scene(&gpu, &mut renderer);
++        renderer.queue_tile(full_row_tile(81, 0.5, 0));
++        assert!(renderer.defer_unpresented_scene());
++        assert_eq!(center(&mut renderer), blue);
++        assert!(renderer.deferred_scene.is_none());
++
++        // A new frame supersedes an unread clear. Snapshotting before the
++        // visible frame finishes still submits its current pixels.
++        begin(&mut renderer, [1.0, 0.0, 0.0, 1.0]);
++        assert!(renderer.defer_unpresented_scene());
++        begin(&mut renderer, [0.0, 1.0, 0.0, 1.0]);
++        assert!(renderer.deferred_scene.is_none());
++        assert_eq!(center(&mut renderer), [0, 255, 0, 255]);
++        assert!(unlock_frame(&gpu, &mut renderer, false));
++        assert_eq!(renderer.counts().occluded, 4);
++        assert_eq!(renderer.counts().presented, 0);
++    }
++
+     #[test]
+     #[ignore = "requires a real GPU adapter"]
+     fn draw_arena_texture_overwrite_preserves_encoded_and_unrelated_pending_draws() {

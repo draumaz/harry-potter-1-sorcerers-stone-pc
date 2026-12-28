@@ -43,10 +43,10 @@ def chess(binary, root, files):
     route = ("hold Left 43\nidle 25\nhold Up 215\nidle 25\nhold Right 43\nidle 25\n"
              "hold Up 240\nidle 1450\nhold Up 68\nidle 1100\n"
              "hold Right 43\nidle 25\nhold Up 15\nidle 1160\n"
-             "hold Left 43\nidle 25\nhold Up 15\nidle 510\n"
-             "hold Right 21\nidle 25\nhold Up 15\nidle 1200\n")
+             "hold Left 43\nidle 25\nhold Up 15\nidle 505\n"
+             "hold Right 21\nidle 25\nhold Up 15\nidle 1205\n")
     battles = {
-        2440: ("RookBlack0", "PawnWhite0", (68, 3899, -339)),
+        2460: ("RookBlack0", "PawnWhite0", (68, 3899, -339)),
         3640: ("KingWhite0", "KingBlack0", (194, 3901, -339)),
         4120: ("PawnBlack0", "BishopWhite0", (194, 3901, -339)),
         5480: ("RookWhite0", "BishopBlack0", (323, 3644, -339)),
@@ -66,7 +66,7 @@ def chess(binary, root, files):
         6460: ("PlayerWalking", (-1908, 3634, -148)),
     }
     offset = 2124
-    ticks = [offset + k for k in sorted(battles.keys() | choices.keys() | walking.keys())]
+    ticks = [offset + k for k in sorted(battles.keys() | choices.keys() | walking.keys() | {2440})]
     work, saved, samples = from_menu(
         binary, root, files, route, ticks, ticks, offset + 6480, (), (49, 3, 217, -1),
         map_metadata=b"\x0bLEV5_FINAL\0", progress_frames=6, pawn="Harry Lev5_Final.Harry1")
@@ -94,7 +94,15 @@ def chess(binary, root, files):
         if player["state"] != "ChessMode" or player["velocity"] != [0, 0, 0]:
             raise RuntimeError(f"Harry did not finish the move at {step} in {work}")
         state = actors["save0.ChessBoard0"]["state"]
-        if step in choices:
+        if step == 2440:
+            # The pawn must settle before the rook starts its attack.
+            pawn = actors["save0.PawnWhite0"]
+            if (state != "ChessPiecesMove" or xyz(player) != (68, 3899, -339)
+                    or pawn["state"] != "Idle" or pawn["velocity"] != [0, 0, 0]
+                    or xyz(pawn) != (190, 3901, -359)
+                    or actors["save0.RookBlack0"]["state"] != "Idle"):
+                raise RuntimeError(f"Chess pawn failed to settle at {step} in {work}")
+        elif step in choices:
             index, position = choices[step]
             square = actors[f"save0.ChessSelectFlaredSquare{index}"]
             if state != "HarrysMove" or xyz(square) != position:

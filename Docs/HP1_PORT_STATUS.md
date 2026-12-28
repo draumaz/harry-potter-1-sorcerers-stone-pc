@@ -1,13 +1,13 @@
 # HP1 port status
 
-Linux x86_64, Rust 1.99.1, baseline `1f8aa95`. Experimental `data-hp1`.
+Linux x86_64, Rust 1.99.1 and 1.101.0, baseline `1f8aa95`. Experimental `data-hp1`.
 The historical migration plan predates the Rust owners. No HP2 or prototype
 data qualifies HP1. No golden was refreshed. The sections below record
 successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`, and caught the [winged key](#flying-keys) into `Lev5_Chess`. The [Chess replay](#wizards-chess-and-the-final-chamber) reached `Lev5_Final`. The [potion puzzle](#final-potion-puzzle) replay reached its second book. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`, and caught the [winged key](#flying-keys) into `Lev5_Chess`. The [Chess replay](#wizards-chess-and-the-final-chamber) reached `Lev5_Final`. The [potion puzzle](#final-potion-puzzle) replay reached its second book. The [first Quirrell encounter](#quirrell-and-the-third-book) led to the third book. The [linked run](#linking-campaign-checkpoints-to-new-game) checks every predecessor back to New Game. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -9709,6 +9709,234 @@ HP1_TEST_HIGH_REFRESH enabled. Logs under Testing/HP2/plan-baseline/Artifacts
 are host-smoke.log in the workstation tree, hp1_smoke-intel-4cdb672b.log
 and the three `*-intel-gs-4cdb672b.log` results in the display tree.
 
+## Walking arrivals and tutorial replay
+
+The first full campaign attempts exposed three timing differences on
+this Linux x86-64 workstation. An early hp1_sneak run ended with status
+143 and no verdict. The next run failed the ledge grab at step 16412,
+also reproducible on the control before the movement changes. Starting
+the approach 11 steps earlier preserved the exact jump times and the
+end of the run. On player 4cdb672b hp1_campaign_chain reached the
+classroom and failed the cutscene check at 42123. Starting the second
+gesture 24 steps sooner placed the same checks inside the reaction.
+The gesture samples, elapsed time, awards and movement assertions stayed
+fixed. The replay then reached the first Flipendo challenge.
+
+The barrel stopped at −8320.914 at step 4490, outside the original
+one-unit tolerance around −8322. The control stopped at −8321.758.
+Zeroing every walking pawn's velocity on arrival interfered with
+momentum between waypoints. A player-only stop restored the tutorial
+but left the first chess pawn alternating across its square in
+hp1_chess (7f83a223, 66.98 s).
+
+Player 2ccc8c57 retains the stop for the player. An AI pawn can coast
+through a waypoint. Repeating MoveTo for the same point within the
+existing four-unit stationary arrival radius settles it for the next
+latent poll. This uses neither actor names nor level-specific logic.
+HP2 retains the original steering. A focused two-push replay reproduced
+the control barrel's Y coordinate at all five samples,
+including −8321.758 at 4490.
+
+The first chess run with these semantics exited the level but failed
+the battle check at 2440 (71.84 s). The updated gate checks the
+stationary pawn at 2440 and both combatants at 2460. Starting the last
+move five steps earlier restored all four exit samples exactly. The
+same movement, eight pieces, three choices, four exchanges, slot and
+travel assertions remain in force.
+
+- hp1_chess passed in 78.13 s from checkpoint-h_q8s9ag on 46d8fa71.
+  See startup-zc4jr5f4 and checkpoint-kiq8ttoj in out/hp1-final.
+- hp1_campaign_resume from that receipt passed in 36.50 s to the
+  first potion book, checkpoint-7ujd_iuc.
+- A new Rust fixture initially read the frame by reference inside the
+  closure that also mutates it through the pawn. Using one raw frame
+  pointer throughout the callback fixed that test aliasing error.
+  native_script_state_latent_contracts passed all six tests in 9.34 s.
+  pawn_native_move_fixtures passed in 11.51 s,
+  pawn_move_vm_native_owner_contracts in 2.25 s and
+  engine_physic_dispatch_contracts in 14.63 s. Logs are under
+  out/hp1-workstation/Testing/HP2/plan-baseline/Artifacts with suffix
+  -2ccc8c57-state.log.
+
+The potion order also changed. Replaying the earlier actions in
+out/hp1-final hit a decoy and failed hp1_campaign_resume in 107.40 s
+(startup-3zn2lh87). In classnext319 a cast from X = −1050 missed the
+third bottle. Moving to −1036 cleared the decoy. The revised replay
+preserves the five shuffle checks, five aim and bottle positions,
+potion consumption, passage through the fire and full save validation.
+It passed in 105.45 s in startup-m8ft9i6h, from checkpoint-7ujd_iuc
+to checkpoint-49pf7303. The resulting book is the start of the first
+Quirrell encounter. The earlier 4cdb672b inputs and results in this
+document remain historical.
+
+## Quirrell and the third book
+
+With the earlier player 4cdb672b, hp1_campaign_resume reloaded
+checkpoint-vp7qozqo through the slot page. Harry crossed the broken
+walkway with four jumps. He moved two blocks into place under fire,
+mounted both blocks and the ledge, picked up three frogs and reached
+the third book in Lev5_Final. Tests/Hp1Final.py checks the actor states,
+grid coordinates, spells and pickups during the run. The saved slot
+retained 49 beans, three stars, 217 points and four ingredients.
+
+The 157.29 s run in out/hp1-workstation, startup-gbxmyp7e, created
+checkpoint-njb9ul2f. Its 2,276,746-byte world (91cbea3522bb) and
+28-byte metadata (06844e801211) matched classnext320 byte for byte.
+The log is Testing/HP2/plan-baseline/Artifacts/quirrell-block-chamber.log.
+Loading this book also exposed the next encounter. In classnext325
+the player stood still, died and the game reloaded the book automatically.
+No campaign completion credit is assigned for this probe.
+
+Repeating the block room from checkpoint-49pf7303 on 2ccc8c57 exposed
+different attack timing. The original replay turned during a hit,
+missed a sideways push and died. hp1_campaign_resume failed at the
+frame-count check in 104.35 s (startup-4udcogta in out/hp1-final).
+
+The revised inputs in Hp1Final.block_chamber passed in 122.26 s,
+with four jumps on the approach and nine in the block room.
+All 54 target events, both block positions, the three climbs, three
+pickups and the final book were checked. See startup-w80n1cq4 in
+out/hp1-final and hp1_campaign_resume-2ccc8c57-blocks-02.log in
+Testing/HP2/plan-baseline/Artifacts. Both files in checkpoint-omnkozw_
+matched classnext365 byte for byte. Save0.usa contained 2,276,779 bytes
+(SHA-256 prefix 517a1e6662cd) and GameSaveInfo0 contained 28 bytes
+(06844e801211). The slot still held all four ingredients. The next
+challenge is the Mirror.
+
+```sh
+b=out/hp1-final
+s="$PWD/$b/Testing/HP2/hp1_campaign_resume/Artifacts"
+cmake -S . -B "$b" -DHP1_TEST_CAMPAIGN_CHECKPOINT="$s/checkpoint-49pf7303/checkpoint.json"
+~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+## Linking campaign checkpoints to New Game
+
+Tests/Hp1Chain.py runs the existing segments with one player and one
+data manifest. The first invocation starts at New Game. After each
+group it writes a receipt, reloads both saved files and records the
+previous receipt's SHA-256 digest. A later invocation accepts a linked
+receipt from the same test's artifact directory. The walk back to New
+Game checks the ordered stages, player, manifest, file hashes and
+predecessors. The focused check in chain-integrity-groups.log validated
+two genuine linked stages and rejected twelve invalid cases. A
+standalone probe or a checkpoint from another player cannot qualify
+this route. See Docs/OPERATIONS.md for the CMake setting.
+
+Logs in out/hp1-route/Testing/HP2/plan-baseline/Artifacts are named
+hp1_campaign_chain-2ccc8c57-NN.log. These runs used the Quadro T1000,
+640 × 480, 60 Hz, offline audio and separate Xvfb displays.
+
+- 01 reached the second challenge book and timed out on the tower
+  recovery at 1000 s. Total test time was 2000.62 s.
+- 02 completed recovery with the process-local glibc thresholds
+  described below. Platform contact exceeded the 36-unit bound at
+  step 8260. The first two distances were 37.51 and 37.63 in the
+  diagnostic replay. See startup-5cqxq9vr, 323.16 s.
+- 03 moved the approach four steps. The third contact missed by
+  0.73 units, and Harry missed the final ramp. See startup-yzq8noxk,
+  191.61 s.
+- 04 moved the approach one step with the same release time. Harry
+  completed all six platforms and reached the third book in
+  startup-tguhr7ti. The next replay missed the expected gnome targets
+  in startup-rxykr9k1. Total time was 348.26 s. The third book now
+  has its own receipt, retaining the fall and all six crossings.
+
+## Live gameplay and GPU uploads
+
+On the Intel UHD (Comet Lake GT2) under headless Gamescope, the first
+hp1_realtime_gameplay run on 2ccc8c57 failed in 66.88 s. Fullscreen
+forced the first window to 3840×2160. With a windowed desktop of that
+size the test used all its requested sizes but failed the 4K clock
+check after 311.98 s. The renderer was submitting a complete GPU scene
+for every unpresented simulation step during catch-up.
+
+Player dc1fffbf retains those draws until the next frame. A readback
+or a texture update first submits the pending draws. A new frame can
+replace an unread scene. Simulation, script drawing callbacks and audio
+still run each step. Explicit captures and ordinary replay frames keep
+their original submission path. HP2 has no deferred scene by default.
+
+The windowed hp1_realtime_gameplay run passed all eleven configurations
+in 140.85 s. The largest measured clock difference was 16.57 ms. These
+were concurrent runs on a virtual display. Frame rates describe this
+workload and machine, including contention with other processes.
+
+| Intel measurement | 2ccc8c57 | dc1fffbf |
+| --- | ---: | ---: |
+| 2560×1440 FPS | 31.59 | 53.13 |
+| 3840×2160 FPS | 3.70 | 23.53 |
+| 4K 1% low FPS | 3.46 | 19.19 |
+| 4K p99 frame time in ms | 286.65 | 50.95 |
+| 4K clock difference in ms | 90091.07 | 14.95 |
+
+See realtime-intel-2ccc8c57.json, realtime-intel-dc1fffbf.json and
+hp1_realtime_gameplay-intel-gs-*.log under
+out/hp1-display/Testing/HP2/plan-baseline/Artifacts. The host wrapper
+used HP1_DRIVER=intel, HP1_DISPLAY_MODE=gamescope,
+HP1_SCOPE_DIR=out/hp1-display, HP1_SCREEN=3840x2160 and HP1_WINDOWED=1.
+No measurement here certifies physical scanout, VRR or sustained 240 FPS.
+
+On the same display tree, the following CTests passed with dc1fffbf.
+Individual verbose logs end with -intel-gs-dc1fffbf.log.
+
+| Test | Seconds | Test | Seconds |
+| --- | ---: | --- | ---: |
+| hp1_deferred_scene_gpu | 23.84 | hp1_widescreen_projection | 40.09 |
+| hp1_slot_metadata | 42.93 | hp1_slot_palette | 32.69 |
+| hp1_save_roundtrip | 28.88 | hp1_savepoint | 110.45 |
+| hp1_save_timing | 28.58 | hp1_ui_alignment | 175.16 |
+| hp1_mouse_accuracy | 215.22 | hp1_jump_timing | 57.55 |
+| hp1_frame_independence | 35.13 | hp1_gameplay_timing | 86.37 |
+| hp1_wide_cutscene | 39.82 | hp1_wide_lesson | 52.05 |
+
+### Parameter uploads on Linux
+
+Two CPU profiles of a slow offscreen tower replay on NVIDIA showed
+85.51% and 94.81% of samples in the same libc byte-fill instruction.
+The first hp1_campaign_chain stopped at the 1000 s limit in
+Hp1Flipendo.fall_resume. Changing the process-local libc fill threshold
+let the same player complete the recovery. All four captured images
+available from the timeout matched byte for byte. The new profile then
+showed 30.43% of samples at a bulk copy instruction. These profiles
+identify the instructions, without attributing all of the samples to a
+single call site.
+
+One repeated fill came from clearing each unused parameter window on
+mapped staging memory. The Linux hp1-reference path in
+crates/hp2-wgpu/src/draw.rs now clears a fresh GPU buffer once and
+copies the occupied portions from a compact upload. Binding offsets,
+window sizes, zero tails and draw order are unchanged. In
+out/hp1-workstation, hp1_draw_arena_gpu passed four GPU tests in
+42.58 s, including the new readback of prefilled active and empty windows.
+hp1_deferred_scene_gpu passed in 0.61 s. The default-feature
+wgpu_background_capture_contracts passed in 6.22 s.
+
+On the Quadro T1000, wgpu_world_scale_gpu passed 17 of 18 tests.
+gpu_bloom_lifecycle_and_disabled_equivalence returned alpha 127 for
+a background pixel whose expected alpha was 128. An independent
+git archive of unmodified 1f8aa95 in out/hp1-hp2-ctrl reproduced the
+same test, pixel and count (65.33 s). The working tree passed all 18
+on Intel (7.11 s). The assertion remains unchanged. See the
+gpu-arena-01, hp1_deferred_scene_gpu-arena-01,
+wgpu_background_capture_contracts-arena-01, wgpu_world_scale_gpu-arena-01,
+wgpu-world-scale-1f8aa95-nvidia and wgpu-world-scale-worktree-intel logs
+under out/hp1-workstation/Testing/HP2/plan-baseline/Artifacts.
+
+Player 4e00f899 also splits writes to mapped staging memory into
+4 KiB chunks. The four hp1_draw_arena_gpu tests passed in 6.52 s,
+including an 8,448-byte payload crossing two boundaries. See
+gpu-arena-chunk-4e00f899.log. With dc1fffbf, hp1_broom_timing
+failed after 1035.83 s on the same early platform contact at step
+8260, before reaching the flight comparison.
+
+On Intel the eleven hp1_realtime_gameplay cases passed on 4e00f899
+in 138.94 s with a maximum clock difference below 16.62 ms.
+The 4K run measured 21.07 FPS with a 16.12 FPS 1% low. This test
+checks clock behavior under load. The higher requested presentation
+limits exceeded the throughput of this device in this run.
+See realtime-intel-4e00f899.json.
+
 ## Changed files
 
 ```text
@@ -9732,6 +9960,7 @@ Tests/Hp1BroomSchool.py
 Tests/Hp1Campaign.py
 Tests/Hp1CampaignMatch.py
 Tests/Hp1CaveReturn.py
+Tests/Hp1Chain.py
 Tests/Hp1Chase.py
 Tests/Hp1Chess.py
 Tests/Hp1ClassLayout.py
@@ -9892,5 +10121,7 @@ crates/hp2-platform/src/crash_reporter.rs
 crates/hp2-platform/src/crash_reporter/log.rs
 crates/hp2-platform/src/window_lifecycle.rs
 crates/hp2-render/src/scene_pipeline.rs
+crates/hp2-wgpu/Cargo.toml
+crates/hp2-wgpu/src/draw.rs
 crates/hp2-wgpu/src/lib.rs
 ```
