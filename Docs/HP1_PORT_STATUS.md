@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, then cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, then reached the [Fluffy save book and Devil's Snare](#fluffy-and-devils-snare-entrance) (`Lev5_Snare`). A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -9437,7 +9437,51 @@ paused `hp1_extended_smoke` run hit a pause-induced `process.timeout`
 on `Lev3_Lumos` (all 5 maps presented 120/120 frames, zero occluded;
 preserved in `out/hp1-elm/Testing/HP2/plan-baseline/Artifacts/desktop-coverage-control.log`).
 An unpaused rerun of `hp1_extended_smoke` passed in 99.83 s
-(`out/hp1-elm/Testing/HP2/plan-baseline/Artifacts/desktop-coverage-unpaused-control.log`).
+(`out/hp1-elm/Testing/HP2/plan-baseline/Artifacts/desktop-coverage-unpaused-control.log`),
+and the unpaused 41-map `hp1_desktop_sweep` passed in 579.03 s on the
+same stripped player (`41/41` maps with 120 frames presented, zero
+occluded, zero outdated and zero other failures).
+
+## Fluffy and Devil's Snare entrance
+
+`Tests/Hp1Fluffy.py` and `Tests/Hp1Resume.py` register two campaign
+segments on player `46d8fa71` (`out/hp1-arch`, Linux x86-64,
+experimental `data-hp1`, 640×480 at 60 Hz with offline audio):
+
+- `fluffy` -> `fluffy_book` from `checkpoint-gjgqk_in` passed
+  `hp1_campaign_resume` in **70.95 s** (`startup-1isolqzy`,
+  `out/hp1-arch/Testing/HP2/plan-baseline/Artifacts/fluffy-book-control.log`),
+  producing `checkpoint-o1v4hd9k/checkpoint.json` (`Save0.usa`
+  2,336,701 bytes, SHA-256 `8e87daf27b1d78641c6a5130460864ee690a91c2725f9dd74877be4e11fbbfa5`;
+  `GameSaveInfo0` 29 bytes, `(49, 3, 217, -1)` + `LEV5_FLUFFY`,
+  SHA-256 `7094f817f9a662ae40d1d88556f05feab2d4f9100382c789e63acb1194524692`).
+  All 18 samples and both saves matched probe `classnext236` byte for byte.
+
+The title-menu Fluffy fight probe `classnext237` (replaying the
+`R -> L -> M` order from manual-load probe `beet1451`) stayed in
+`save0.usa` and drew 12,828 frames instead of 12,830. Comparing
+`classnext237` and `classnext238` against `o1v4hd9k`'s `Save0.usa`
+showed no engine or save defect: the actual head timers are
+`FluffyHeadR0` (`ListenTime=11.0`, `SleepTime=20.0`), `FluffyHeadM0`
+(`ListenTime=7.0`, `SleepTime=9.0`) and `FluffyHeadL0`
+(`ListenTime=4.0`, `SleepTime=4.0`). Because `classnext237` entered
+with different idle animation phases than `beet1451`, `FluffyHeadL0`
+fell asleep earlier and woke while `FluffyHeadM0` was still listening.
+Switching to the intended `R -> M -> L` order in `classnext239` put
+all three heads into `all_asleep` by step 7,840 and traveled cleanly
+to `LEV5_SNARE.UNR`.
+
+- `fluffy_book` -> `snare` from `checkpoint-o1v4hd9k` passed
+  `hp1_campaign_resume` in **98.81 s** (`startup-rz6d5bwg`,
+  `out/hp1-arch/Testing/HP2/plan-baseline/Artifacts/fluffy-snare-control.log`),
+  producing `checkpoint-bzi_tkk3/checkpoint.json` (`Save0.usa`
+  487,880 bytes, SHA-256 `d8379b9e47b01c1b45354196b71c8ca3178c41e82f5922b555bbeea2819162c8`;
+  `GameSaveInfo0` 28 bytes, `(49, 3, 217, -1)` + `LEV5_SNARE`,
+  SHA-256 `4891a8658c3871de60b32e58bc0930e495a3217ed978e479e70a8bd57238f6bd`).
+  All 22 samples and both saves matched probe `classnext239` byte for
+  byte. All four ingredients and 217 points carried into `Lev5_Snare`
+  with zero stale `save0.` actors and `PlayerWalking` at
+  `(192, 561, -448)` (yaw 48,372).
 
 ## Changed files
 
@@ -9470,6 +9514,7 @@ Tests/Hp1FireCaves.py
 Tests/Hp1FireSeeds.py
 Tests/Hp1Flight.py
 Tests/Hp1Flipendo.py
+Tests/Hp1Fluffy.py
 Tests/Hp1Forest.py
 Tests/Hp1Fountain.py
 Tests/Hp1Gallery.py

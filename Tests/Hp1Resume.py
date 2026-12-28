@@ -84,6 +84,16 @@ def resume(binary, root, path):
 
         output = cloak_exit(binary, root, files)
         end = "fluffy"
+    elif stage == "fluffy":
+        from Hp1Fluffy import fluffy_book
+
+        output = fluffy_book(binary, root, files)
+        end = "fluffy_book"
+    elif stage == "fluffy_book":
+        from Hp1Fluffy import fluffy_fight
+
+        output = fluffy_fight(binary, root, files)
+        end = "snare"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())
