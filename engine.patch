@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..22dbcfd 100644
+index 7ddf7ca..3238db9 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -180,7 +180,7 @@ index 7ddf7ca..22dbcfd 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4203,528 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4203,537 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -210,6 +210,7 @@ index 7ddf7ca..22dbcfd 100644
 +set(HP1_TEST_CAMPAIGN_CHECKPOINT "" CACHE FILEPATH "Optional local HP1 campaign checkpoint.json")
 +set(HP1_REFERENCE_PLAYER "" CACHE FILEPATH "Opt-in HP1 interpreter build of hp2_game_rust")
 +option(HP1_BUILD_REFERENCE_PLAYER "Provide the separate Linux HP1 interpreter build target" OFF)
++set(HP1_PREVIEW_MAX_GLIBC "" CACHE STRING "Optional glibc symbol ceiling for the preview")
 +if(HP1_BUILD_REFERENCE_PLAYER)
 +    if(CMAKE_CROSSCOMPILING OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
 +        message(FATAL_ERROR "HP1_BUILD_REFERENCE_PLAYER requires a native Linux build")
@@ -231,11 +232,19 @@ index 7ddf7ca..22dbcfd 100644
 +        COMMENT "Building the experimental HP1 reference interpreter"
 +        VERBATIM
 +    )
++    set(HP1_PREVIEW_SYSROOT "" CACHE PATH "Optional Linux x86-64 multiarch SDK for the preview")
++    set(_hp1_preview_args)
++    if(HP1_PREVIEW_SYSROOT)
++        list(APPEND _hp1_preview_args "--sysroot=${HP1_PREVIEW_SYSROOT}")
++    endif()
++    if(HP1_PREVIEW_MAX_GLIBC)
++        list(APPEND _hp1_preview_args "--max-glibc=${HP1_PREVIEW_MAX_GLIBC}")
++    endif()
 +    add_custom_target(hp1_linux_preview
 +        COMMAND "${CMAKE_COMMAND}" -E env "CARGO_HOME=${HP2_CARGO_HOME}"
 +            "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/Build/package_hp1.py"
 +            "--cargo=${HP2_CARGO_EXECUTABLE}" "--target-dir=${CMAKE_BINARY_DIR}/preview-cargo"
-+            "--output=${CMAKE_BINARY_DIR}/hp1-preview"
++            "--output=${CMAKE_BINARY_DIR}/hp1-preview" ${_hp1_preview_args}
 +        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM USES_TERMINAL
 +    )
 +    if(NOT EXISTS "${HP1_REFERENCE_PLAYER}")
@@ -245,7 +254,7 @@ index 7ddf7ca..22dbcfd 100644
 +set(HP1_PREVIEW_ARCHIVE "" CACHE FILEPATH "Local HP1 Linux preview archive to verify")
 +if(HP1_PREVIEW_ARCHIVE)
 +    hp2_add_behavior_test(hp1_preview_package "${Python3_EXECUTABLE}" -B
-+        "${PROJECT_SOURCE_DIR}/Tests/Hp1Preview.py" "${HP1_PREVIEW_ARCHIVE}"
++        "${PROJECT_SOURCE_DIR}/Tests/Hp1Preview.py" "${HP1_PREVIEW_ARCHIVE}" "${HP1_PREVIEW_MAX_GLIBC}"
 +    )
 +    set_tests_properties(hp1_preview_package PROPERTIES LABELS "fast;data-none")
 +endif()
@@ -721,7 +730,7 @@ index 7ddf7ca..22dbcfd 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4949,7 @@ if(APPLE
+@@ -4367,7 +4958,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -1425,7 +1434,7 @@ index 8cb617f..cc1d1ce 100644
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..43ab5a6 100644
+index 924d0a4..a842b09 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
 @@ -1262,9 +1262,382 @@ Tests carry layer labels plus data-profile labels:
@@ -1812,7 +1821,7 @@ index 924d0a4..43ab5a6 100644
  
  Feature gates have four states: `experimental`, `runtime-verified`,
  `retail-verified`, `default-enabled`. Native text is `runtime-verified` with
-@@ -1280,6 +1653,37 @@ Label application to individual tests and gate metadata registration are being
+@@ -1280,6 +1653,64 @@ Label application to individual tests and gate metadata registration are being
  rolled out alongside this document; until they land in
  `Build/CMake/HP2Targets.cmake`, filter tests by name with `-R`, not by label.
  
@@ -1820,8 +1829,9 @@ index 924d0a4..43ab5a6 100644
 +
 +The optional Linux x86-64 archive contains the reference interpreter, a
 +launcher, a data checker and notices. It uses the host's graphics and
-+audio libraries. Build on the intended host. There is no HP1 shipping
-+catalog in this target. Use the printed archive path in the following
++audio libraries. Build on the intended host or select a target sysroot
++as described below. Install GNU readelf for the ELF checks. There is no
++HP1 shipping catalog in this target. Use the printed archive path in these
 +commands. Extract only a package you built locally. The filename digest
 +detects accidental changes and does not authenticate third-party builds.
 +
@@ -1846,6 +1856,32 @@ index 924d0a4..43ab5a6 100644
 +launch check requires the extracted `bin/hp1` and the matching archive.
 +It starts a clean profile through `play`, with no map or replay override.
 +The other player tests also work in the extracted build directory.
++
++#### Select a Linux ABI for the preview
++
++For an older target, set both options before building the archive. Supply
++a local, trusted x86-64 GNU/Linux sysroot with Debian multiarch paths
++under `usr/lib/x86_64-linux-gnu` and `lib/x86_64-linux-gnu`. Install libc
++development files, the dynamic loader, libgcc and the development files
++and shared libraries for X11, GTK 3, udev, PulseAudio and ALSA there.
++Development symlinks must resolve inside that tree. Use a fresh directory
++when updating an SDK. This option affects the final Rust link only.
++Build tools and dependency compilation still run on the host.
++
++```sh
++cmake -S . -B out/hp1-managed \
++  -DHP1_PREVIEW_SYSROOT=/absolute/path/to/sdk \
++  -DHP1_PREVIEW_MAX_GLIBC=2.35
++cmake --build out/hp1-managed --target hp1_linux_preview
++```
++
++Set the same ceiling when verifying in a separate build tree. The build
++and archive check reject RPATH and RUNPATH. With a ceiling they also
++reject newer glibc symbols and unrecognized glibc ABI tags. These checks
++cover the executable's direct version requirements. Test the extracted
++player with the intended libraries, graphics driver and audio backend
++before making a distribution compatibility claim. Pass both cache entries
++as empty strings to return to native linking.
 +
  ## Smoke tiers
  

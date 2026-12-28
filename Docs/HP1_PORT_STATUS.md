@@ -10233,6 +10233,39 @@ qualification remain open. The engine's upstream tree at 1f8aa95
 also lacks the generalized RetailExport producer and its required
 source inputs. No shipping catalog was generated.
 
+## Linux preview with glibc 2.35
+
+Two invocations of hp1_linux_preview produced these same SHA-256
+digests on the Arch host. The final link used an Ubuntu 22.04 x86-64
+sysroot. Its development files came from 14 packages checked against
+the signed Jammy archive. See **Select a Linux ABI for the preview**
+in the assembled engine's Docs/OPERATIONS.md.
+
+```text
+c14e31c1e1cbffb299dccd107508cebadee5e155023303835f260d3a55769aa1  hp1-linux-x86_64-preview-c14e31c1e1cbffb2.tar.gz
+9e24ac06bf1bb874633bfe587273e8a4df6495554f32880178c0d83a3cf1f617  bin/hp1
+```
+
+The original archive test passed in 2.05 s. During the addition of the
+version check, hp1_preview_package failed in 0.33 s because the loop over
+members overwrote the glibc limit with a byte count. Separating the two
+parameters fixed that. The new test passed in 1.82 s, including seven
+version cases, an ELF check and a byte-identical repack. The executable
+has no RPATH or RUNPATH and requires symbols through GLIBC_2.35. The
+same ceiling rejected the earlier Arch binary.
+
+The first runtime setup picked up host zlib and later X11 libraries.
+The loader exposed a RELR dependency in the host zlib. After adding
+the matching target zlib, hp1_data_admission exited with signal 11 in
+0.16 s. The dynamic X11 lookup could still reach Arch libraries. With
+the host library directory masked, the Jammy loader, glibc 2.35, GTK 3
+and their dependencies ran the extracted player. The host supplied
+the kernel, NVIDIA driver and virtual X server. In out/hp1-compat,
+hp1_data_admission, hp1_smoke, hp1_menu_input, hp1_save_roundtrip and
+hp1_audio passed in 0.22, 47.71, 43.87, 28.79 and 43.82 s respectively.
+This tests one library set. Physical displays, audio devices and a full
+distribution installation still need separate qualification.
+
 ## Changed files
 
 ```text

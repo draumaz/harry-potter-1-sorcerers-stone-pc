@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import subprocess
 import sys
 import tarfile
@@ -34,7 +35,45 @@ FILES = {
 }
 
 
-def build(target: Path, cargo: str) -> bytes:
+def linux_link(sysroot: Path) -> list[str]:
+    """Use the target distribution's development files at the final link only."""
+    usr = sysroot / "usr/lib/x86_64-linux-gnu"
+    lib = sysroot / "lib/x86_64-linux-gnu"
+    for name in ("Scrt1.o", "crti.o", "crtn.o", "libc.so", "libm.so", "libX11.so",
+                 "libgtk-3.so", "libudev.so", "libpulse.so", "libasound.so"):
+        path = usr / name
+        if not path.is_file() or not path.resolve().is_relative_to(sysroot):
+            raise ValueError(f"Missing or external sysroot input {name}")
+    return ["--", "-C", f"link-arg=--sysroot={sysroot}", "-C", f"link-arg=-B{usr}/",
+            "-L", f"native={usr}", "-L", f"native={lib}"]
+
+
+def check_versions(text: str, limit: str | None) -> str:
+    versions = re.findall(r"Name: GLIBC_(\S+)", text)
+    numeric = [v for v in versions if re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", v)]
+    if not numeric:
+        raise ValueError("No glibc version requirements found")
+    newest = max(tuple(map(int, v.split("."))) for v in numeric)
+    version = ".".join(map(str, newest))
+    if limit is not None:
+        if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", limit):
+            raise ValueError("Use a numeric GLIBC limit such as 2.35")
+        if len(numeric) != len(versions):
+            raise ValueError("Cannot verify a numeric limit with additional glibc ABI tags")
+        if newest > tuple(map(int, limit.split("."))):
+            raise ValueError(f"Player requires GLIBC_{version} above configured limit {limit}")
+    return version
+
+
+def glibc_version(binary: Path, limit: str | None) -> str:
+    text = subprocess.check_output(["readelf", "--wide", "--version-info", "--dynamic", str(binary)],
+                                   env=dict(os.environ, LC_ALL="C"), text=True)
+    if "(RPATH)" in text or "(RUNPATH)" in text:
+        raise ValueError("Player must use the host library search path")
+    return check_versions(text, limit)
+
+
+def build(target: Path, cargo: str, sysroot: Path | None, limit: str | None) -> bytes:
     """Request only the reference graph and check the actual compiler outputs."""
     if sys.platform != "linux" or platform.machine() != "x86_64":
         raise ValueError("The preview currently requires a native Linux x86-64 build")
@@ -49,10 +88,11 @@ def build(target: Path, cargo: str) -> bytes:
     )
     env["CARGO_PROFILE_RELEASE_STRIP"] = "symbols"
     env["CARGO_PROFILE_RELEASE_DEBUG"] = "0"
+    link = linux_link(sysroot) if sysroot else []
     result = subprocess.run(
-        [cargo, "build", "--release", "--offline", "--locked", "--no-default-features",
+        [cargo, "rustc" if link else "build", "--release", "--offline", "--locked", "--no-default-features",
          "--package=hp2-game", "--bin=hp2_game_rust", "--features=hp1-reference",
-         "--target-dir", str(target), "--message-format=json-render-diagnostics"],
+         "--target-dir", str(target), "--message-format=json-render-diagnostics", *link],
         cwd=ROOT, env=env, stdout=subprocess.PIPE, check=True,
     )
     binaries = []
@@ -74,6 +114,9 @@ def build(target: Path, cargo: str) -> bytes:
     for source in (ROOT, registry, target, Path.home()):
         if len(source.parts) > 2 and os.fsencode(source) + b"/" in data:
             raise ValueError("Local build paths remain in the executable")
+    if sysroot and os.fsencode(sysroot) + b"/" in data:
+        raise ValueError("Local sysroot path remains in the executable")
+    print("Highest required glibc symbol version", glibc_version(binaries[0], limit))
     return data
 
 
@@ -143,8 +186,11 @@ def main() -> None:
     parser.add_argument("--target-dir", type=Path, required=True, help="Private Cargo build cache")
     parser.add_argument("--output", type=Path, required=True, help="Directory for the local archive")
     parser.add_argument("--cargo", default="cargo")
+    parser.add_argument("--sysroot", type=Path, help="Optional x86-64 multiarch SDK for the final link")
+    parser.add_argument("--max-glibc", help="Reject a player importing newer glibc symbols")
     args = parser.parse_args()
-    player = build(args.target_dir.resolve(), args.cargo)
+    player = build(args.target_dir.resolve(), args.cargo,
+                   args.sysroot.resolve(strict=True) if args.sysroot else None, args.max_glibc)
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output) as scratch:
         new = Path(scratch) / "preview.tar.gz"

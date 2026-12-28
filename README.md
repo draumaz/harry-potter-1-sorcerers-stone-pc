@@ -180,7 +180,7 @@ To work offline, pass an existing local checkout containing the pinned commit as
 
 ## Run on Linux x86-64
 
-**Experimental build.** The [local preview](Docs/HP1_PORT_STATUS.md#local-linux-preview) packages the interpreter without game data. Build it on the system you plan to use. The tested Arch build requires glibc 2.44. The compiled shipping player and v1.0 release are still pending.
+**Experimental build.** The [local preview](Docs/HP1_PORT_STATUS.md#local-linux-preview) packages the interpreter without game data. The native Arch build requires glibc 2.44. A [separate build](Docs/HP1_PORT_STATUS.md#linux-preview-with-glibc-235) passed startup, menu, save and audio checks with glibc 2.35. The compiled shipping player and v1.0 release are still pending.
 
 Follow `Docs/BUILDING.md` in the assembled tree for toolchain and dependency setup. Stage your own English retail data locally in `HarryPotter1/Unreal/` following `Build/prepare_hp1_data.py`. Use the English `System/0/Default.ini` as `System/Default.ini`. The original game executable is unnecessary. Keep game data, manifests and verification artifacts private.
 

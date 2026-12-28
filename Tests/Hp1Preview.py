@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import tarfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Build"))
@@ -21,7 +22,28 @@ NAMES = {
 }
 
 
-def verify(path: Path) -> None:
+def verify_versions() -> None:
+    cases = [
+        ("Name: GLIBC_2.9  Name: GLIBC_2.35  Name: GLIBC_2.2.5", "2.35", "2.35"),
+        ("Name: GLIBC_2.2.5", "2.35", "2.2.5"),
+        ("Name: GLIBC_2.9  Name: GLIBC_2.10", "2.9", None),
+        ("Name: GLIBC_2.44", "2.35", None),
+        ("Name: GLIBC_2.35  Name: GLIBC_ABI_DT_RELR", "2.35", None),
+        ("Name: GLIBC_2.35", "2.35.0.0", None),
+        ("Name: GCC_4.2.0", "2.35", None),
+    ]
+    for text, limit, expected in cases:
+        try:
+            version = package.check_versions(text, limit)
+        except ValueError:
+            if expected is not None:
+                raise
+        else:
+            if version != expected:
+                raise ValueError(f"Unexpected glibc requirement {version} for {text!r}")
+
+
+def verify(path: Path, limit: str | None = None) -> None:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 128 * 1024 * 1024:
         raise ValueError("Expected a regular local archive under 128 MiB")
     digest = sha256(path.read_bytes()).hexdigest()
@@ -37,8 +59,8 @@ def verify(path: Path) -> None:
                     or member.uid or member.gid or member.mtime or member.uname or member.gname):
                 raise ValueError(f"Unexpected preview entry {member.name!r}")
             executable = name in {"play", "bin/hp1"}
-            limit = (96 if name == "bin/hp1" else 5) * 1024 * 1024
-            if member.mode != (0o755 if executable else 0o644) or not 0 < member.size <= limit:
+            max_bytes = (96 if name == "bin/hp1" else 5) * 1024 * 1024
+            if member.mode != (0o755 if executable else 0o644) or not 0 < member.size <= max_bytes:
                 raise ValueError(f"Unexpected mode or length for {name}")
             contents[name] = tar.extractfile(member).read()
     if contents.keys() != NAMES:
@@ -51,6 +73,11 @@ def verify(path: Path) -> None:
     if contents != package.payload(binary):
         raise ValueError("Unexpected source file, launcher, documentation or checksum")
     artifacts = Path(os.environ["HP2_ARTIFACT_DIR"])
+    verify_versions()
+    with tempfile.TemporaryDirectory(dir=artifacts) as temp:
+        elf = Path(temp) / "hp1"
+        elf.write_bytes(binary)
+        version = package.glibc_version(elf, limit)
     rebuilt = artifacts / f"repacked-{os.getpid()}.tar.gz"
     package.archive(rebuilt, contents)
     if sha256(rebuilt.read_bytes()).hexdigest() != digest:
@@ -58,9 +85,9 @@ def verify(path: Path) -> None:
     rebuilt.unlink()
     (artifacts / "preview.txt").write_text(
         f"{digest}  {path.name}\n{sha256(binary).hexdigest()}  bin/hp1\n"
-        f"{len(contents)} files, byte-identical repack\n", encoding="utf-8"
+        f"{len(contents)} files, byte-identical repack, highest numeric symbol GLIBC_{version}\n", encoding="utf-8"
     )
 
 
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]))
+    verify(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else None)
