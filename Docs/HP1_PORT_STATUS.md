@@ -7,7 +7,7 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`, and caught the [winged key](#flying-keys) into `Lev5_Chess`. The [Chess replay](#wizards-chess-and-the-final-chamber) reached the first book in `Lev5_Final`. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`, and caught the [winged key](#flying-keys) into `Lev5_Chess`. The [Chess replay](#wizards-chess-and-the-final-chamber) reached `Lev5_Final`. The [potion puzzle](#final-potion-puzzle) replay reached its second book. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -9639,6 +9639,75 @@ for t in pawn_native_move_fixtures native_script_state_latent_contracts \
     ctest --test-dir "$b" --no-tests=error -V -R "^${t}$" || exit 1
 done
 ```
+
+## Final potion puzzle
+
+Linux x86-64, experimental data-hp1, player 4cdb672b. From the occupied
+first slot in Lev5_Final, classnext275 hit a decoy and the original game
+reloaded the book. In classnext279 the targeting log named the correct
+bottle, but the projectile hit a nearer decoy. Moving along the table
+opened a clear line to the back row. The selected slot remained unchanged
+on the failed attempts.
+
+Tests/Hp1Final.py now checks five shuffles, five separate target locks
+and casts, the real bottle's DrinkingPotion state and all five decoys.
+Harry then walked around the table, passed the fire, watched the next
+sequence and reached the second book. The book disappeared between
+steps 11390 and 11410. The slot still held 49 beans, three stars,
+217 points and all four ingredients. Tests/Hp1Resume.py names that
+stage quirrell_book.
+
+```sh
+b=out/hp1-workstation
+a="$PWD/$b/Testing/HP2"
+cmake -S . -B "$b" -DHP1_REFERENCE_PLAYER="$PWD/$b/player-4cdb672b" \
+  -DHP1_TEST_CAMPAIGN_CHECKPOINT="$a/hp1_campaign_resume/Artifacts/checkpoint-0typ43zj/checkpoint.json"
+~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_resume$'
+```
+
+**Passed in 103.42 s.** Offline audio, 640 × 480, 60 Hz. The replay
+produced 13,786 offscreen draws. See startup-sz0yc7j0,
+checkpoint-vp7qozqo and plan-baseline/Artifacts/potion-puzzle.log.
+Both files matched classnext288 byte-for-byte. Save0.usa was 2,273,054
+bytes (SHA-256 prefix `daa3311fc658`) and GameSaveInfo0 retained its
+28 bytes (`06844e801211`).
+
+## Linux workstation graphics checks
+
+On player 4cdb672b the NVIDIA Quadro T1000 presented 120 frames each on
+startup, Entry and Lev_Tut1 under Xvfb. hp1_smoke passed in 45.69 s.
+On the Intel UHD Graphics (CML GT2), the same Xvfb display lacked DRI3.
+The first Intel smoke failed at Vulkan presentation setup in 2.95 s.
+An isolated Gamescope 3.17.4 headless compositor with Xwayland supplied
+the missing presentation support. No engine or test code changed.
+
+| Intel test under Gamescope | Result |
+| --- | --- |
+| hp1_smoke | 3 maps, 120 frames each, 12.54 s |
+| hp1_desktop_sweep | 41 maps, 120 frames each, 209.73 s |
+| hp1_high_refresh | Seven fixed callback rates from 30 through 240 Hz, uncapped and VSync, 51.97 s |
+
+All sweep tallies had zero occluded, outdated and failed frames.
+hp1_high_refresh checked requested caps and negotiated Immediate or Fifo
+presentation. It used a fixed timestep and a virtual 240 Hz display.
+Physical scanout and sustained frame rates still require separate tests.
+
+```sh
+~/.local/bin/game-headless -- ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_smoke$'
+b=out/hp1-display
+for t in hp1_smoke hp1_desktop_sweep hp1_high_refresh; do
+  size=1920x1080
+  if test "$t" = hp1_high_refresh; then size=1280x720; fi
+  HP1_SCREEN="$size" HP1_DRIVER=intel HP1_DISPLAY_MODE=gamescope HP1_SCOPE_DIR="$b" \
+    ~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R "^${t}$" || exit 1
+done
+```
+
+The display variables select this host's local wrapper. Both CMake trees
+used the same HP1_REFERENCE_PLAYER and HP1_TEST_DATA_ROOT with
+HP1_TEST_HIGH_REFRESH enabled. Logs under Testing/HP2/plan-baseline/Artifacts
+are host-smoke.log in the workstation tree, hp1_smoke-intel-4cdb672b.log
+and the three `*-intel-gs-4cdb672b.log` results in the display tree.
 
 ## Changed files
 

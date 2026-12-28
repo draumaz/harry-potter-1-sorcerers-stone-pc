@@ -33,6 +33,7 @@ def save_checkpoint(binary, root, stage, files, *, source=None):
     path = folder / "checkpoint.json"
     path.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(f"HP1 checkpoint after {stage} in {path}", flush=True)
+    return path
 
 
 def load_checkpoint(binary, root, path):
@@ -119,6 +120,11 @@ def resume(binary, root, path):
 
         output = potion_book(binary, root, files)
         end = "potion_book"
+    elif stage == "potion_book":
+        from Hp1Final import potion_puzzle
+
+        output = potion_puzzle(binary, root, files)
+        end = "quirrell_book"
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())

@@ -1319,7 +1319,7 @@ index 8cb617f..cc1d1ce 100644
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..b8bdeb9 100644
+index 924d0a4..e5978c9 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
 @@ -1262,9 +1262,324 @@ Tests carry layer labels plus data-profile labels:
@@ -1492,7 +1492,7 @@ index 924d0a4..b8bdeb9 100644
 +return_book checkpoint. After return_book it follows the ghost, crosses
 +the balcony and verifies the mirror checkpoint at the next book.
 +The remaining stages follow the same slot through mirror → fluffy →
-+fluffy_book → snare → flykeys → chess → chess_book → final → potion_book.
++fluffy_book → snare → flykeys → chess → chess_book → final → potion_book → quirrell_book.
 +Set HP1_TEST_CHESS_CHECKPOINT to the chess_book receipt for hp1_chess.
 +When comparing builds, set HP1_TEST_CHESS_PLAYER to the executable
 +that wrote that receipt. HP1_REFERENCE_PLAYER plays the segment. Each result

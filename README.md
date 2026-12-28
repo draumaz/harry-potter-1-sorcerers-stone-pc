@@ -6,7 +6,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ![60% of port milestones verified. Campaign runs reached all 29 maps.](Docs/progress.svg)
 
-**Wizard’s Chess is complete.** Harry reached the first save book in `Lev5_Final` on Linux. The last potion puzzle, the final encounters and the ending still need verification.
+**Wizard’s Chess and the final potion puzzle passed.** Harry reached the second save book in `Lev5_Final` on Linux. The encounters with Quirrell, the ending and credits still need verification.
 
 | How the run started | Furthest point reached |
 | --- | --- |
@@ -17,7 +17,7 @@ The lower bar counts each `Lev*.unr` map once when campaign play reaches it. Dir
 
 ### Latest campaign tests
 
-[The Chess replay](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) checks all four exchanges, the exit sequence and the new autosave. A fresh launch loaded that save and climbed the winding staircase. The first book preserved 49 beans, three stars, 217 points and all four ingredients.
+[The Chess replay](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) checks all four exchanges, the exit sequence and the new autosave. Two fresh launches loaded the autosave and the first book. The [potion replay](Docs/HP1_PORT_STATUS.md#final-potion-puzzle) verifies all five casts and the second book, which preserved 49 beans, three stars, 217 points and all four ingredients.
 
 <details>
 <summary>Port milestones and test results</summary>
@@ -139,8 +139,11 @@ The [historical test index](Docs/HP1_PORT_STATUS.md#named-hp1-tests) covers earl
 | [Devil’s Snare](Docs/HP1_PORT_STATUS.md#devils-snare) | Hit each head five times with Incendio and travel to Flying Keys. |
 | [Flying Keys](Docs/HP1_PORT_STATUS.md#flying-keys) | Catch the key in flight and save in Wizard’s Chess. |
 | [Wizard’s Chess](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) | Reload the book, clear all eight pieces, enter the final map and save at the top of the stairs. |
+| [Final potion puzzle](Docs/HP1_PORT_STATUS.md#final-potion-puzzle) | Follow the bottle through five shuffles, clear the fire and save before the broken walkway. |
 
 ### Rendering and timing
+
+[Workstation checks](Docs/HP1_PORT_STATUS.md#linux-workstation-graphics-checks) verified 120 presented frames on all 41 maps on Intel UHD Graphics and the three-map smoke test on the NVIDIA Quadro T1000. Both used virtual displays.
 
 The [local 24.6 MB Linux player](Docs/HP1_PORT_STATUS.md#local-linux-player) presented 120 frames in each of the 41 maps. This experimental build still requires your own game data and Linux libraries. The [movement benchmark](Docs/HP1_PORT_STATUS.md#local-player-frame-pacing) averaged 165 FPS with a 127.6 FPS 1% low at the 165 cap on a virtual 1080p display. The 240 cap averaged 172.7 FPS on this machine.
 
@@ -215,7 +218,7 @@ The long campaign tests start from New Game with a private save directory and in
 | `hp1_troll` | Nine jumps and the chase book, full run interrupted |
 | `hp1_second_match` | Bathroom fight, second Quidditch win and first patrol in `Lev4_Sneak`, full run interrupted |
 | `hp1_sneak` | First cloak patrol and book from New Game. [Interrupted](Docs/HP1_PORT_STATUS.md#interrupted-stealth-replay) on launch 31 of 64. |
-| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Includes the [Chess book](Docs/HP1_PORT_STATUS.md#chess-save-book) and first book in the final map. |
+| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Includes the [Chess book](Docs/HP1_PORT_STATUS.md#chess-save-book) and first two books in the final map. |
 | `hp1_bookshelf` | [Moving bookcase regression](Docs/HP1_PORT_STATUS.md#bookcase-collision) from the second cloak book |
 | `hp1_bookshelf_timing` | [The same five casts and two ledge climbs](Docs/HP1_PORT_STATUS.md#bookcase-timing) at 30, 60 and 240 Hz. Requires `HP1_TEST_HIGH_REFRESH=ON`. |
 | `hp1_library` | [Second to third cloak book](Docs/HP1_PORT_STATUS.md#third-cloak-book) through the library and tower door |
