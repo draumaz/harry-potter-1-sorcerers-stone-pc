@@ -8,17 +8,18 @@ from Hp1Incendio import incendio
 
 
 def star_book(binary, root, files):
-    # The gnomes approach from different sides of the passage. The third
-    # stun opens both panels. A second pair respond to the plant switch.
+    # Confirm the book 25 steps earlier so the first gnome finishes its
+    # attack before the turn. The third stun opens both panels. A second
+    # pair respond to the plant switch.
     gnomes = ("idle 48\nhold Left 85\nidle 18\naxis MouseY -4\nidle 19\nhold LeftMouse 49\nidle 81\n"
-              "hold Right 6\nidle 11\naxis MouseY -4\nidle 12\nhold LeftMouse 36\nidle 141\n"
-              "hold Left 6\nidle 13\nhold Up 123\nidle 6\nhold Right 44\nidle 6\naxis MouseY -8\n"
-              "idle 6\nhold LeftMouse 31\nidle 307\n")
-    plants = ("hold Right 42\nidle 24\nhold Up 224\nidle 524\nhold Left 15\nidle 20\naxis MouseY 4\n"
+              "hold Right 6\nidle 11\naxis MouseY -4\nidle 12\nhold LeftMouse 36\nidle 157\n"
+              "hold Left 6\nidle 13\nhold Up 132\nidle 2\nhold Right 38\nidle 2\naxis MouseY -8\n"
+              "idle 2\nhold LeftMouse 20\nidle 311\n")
+    plants = ("hold Right 49\nidle 6\nhold Up 235\nidle 524\nhold Left 15\nidle 20\naxis MouseY 4\n"
               "idle 21\nhold LeftMouse 76\nidle 386\n")
-    # Cross the star, climb the ramp and walk around the tree to the book.
-    tree = ("hold Left 31\nidle 21\nhold Up 192\nidle 36\nhold Left 4\nidle 17\nhold Up 246\nidle 240\n"
-            "hold Left 18\nidle 20\nhold Up 84\nidle 20\nhold Right 18\nidle 17\nhold Up 126\nidle 23\n"
+    # Wait out the thorn hit, cross the star, climb the ramp and round the tree.
+    tree = ("hold Left 32\nidle 20\nhold Up 110\nidle 131\nhold Left 3\nidle 5\nhold Up 257\nidle 229\n"
+            "hold Left 15\nidle 23\nhold Up 84\nidle 20\nhold Right 15\nidle 20\nhold Up 126\nidle 23\n"
             "hold Right 18\nidle 24\nhold Up 67\nidle 20\nhold Left 11\nidle 23\nhold Up 53\nidle 390\n")
     offset = 2124
     targets = ("Tut1Gnome0", "tut1gnome2", "tut1gnome1")
@@ -38,7 +39,7 @@ def star_book(binary, root, files):
         [offset + t for t in (126, 432, 580, 963, 1143, 1633, 2130, 2290, 2400,
                               2950, 3010, 3377, 3684, 3873, 3910)],
         offset + 4410, (*targets, "spellTrigger0"), (0, 1, 145, -1),
-        pawn="Harry save0.Harry3", map_metadata=b"\x0bLEV2_INC_A\0")
+        pawn="Harry save0.Harry3", map_metadata=b"\x0bLEV2_INC_A\0", confirm_delay=135)
     for tick, actors in samples.items():
         step = tick - offset
         if step in states and actors["save0.Harry3"]["state"] != states[step]:
@@ -64,9 +65,9 @@ def star_book(binary, root, files):
 def flying_pests(binary, root, files):
     # Unlock the two gates in sequence. Cast at the Doxies as they approach,
     # then turn onto the side path leading to the next book.
-    route = ("idle 22\naxis MouseY 5\nidle 20\nhold LeftMouse 66\nidle 377\nhold Left 5\nidle 20\n"
+    route = ("idle 22\naxis MouseY 5\nidle 20\nhold LeftMouse 65\nidle 378\nhold Left 5\nidle 20\n"
              "hold Up 99\nidle 43\nhold Left 45\nidle 18\nhold Up 51\nidle 45\naxis MouseY 10\nidle 25\n"
-             "hold LeftMouse 70\nidle 129\naxis MouseY -5\nidle 19\nhold LeftMouse 48\nidle 158\n"
+             "hold LeftMouse 68\nidle 131\naxis MouseY -5\nidle 19\nhold LeftMouse 48\nidle 158\n"
              "axis MouseY 2\nidle 19\nhold LeftMouse 48\nidle 164\nhold Up 243\nidle 18\nhold Right 43\n"
              "idle 17\nhold Up 109\nidle 361\n")
     offset = 2124

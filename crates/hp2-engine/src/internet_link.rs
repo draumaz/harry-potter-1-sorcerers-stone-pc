@@ -1,4 +1,5 @@
-//! HP1 IpDrv.InternetLink address, FURL and manual UDP operations.
+//! HP1 IpDrv.InternetLink address, DNS, FURL and manual UDP operations.
+pub(crate) mod resolve;
 use crate::core_owner::EngineState;
 use crate::url_owner::{UrlOwner, read_fstring};
 use hp2_abi::engine::generated::{FURL, UObject, UStruct};
@@ -18,6 +19,7 @@ use std::{
 };
 
 pub static NATIVES: &[FrameFreeNativeSpec] = &[
+    spec("Resolve", resolve::resolve),
     spec("GetLocalIP", local),
     spec("StringToIpAddr", parse),
     spec("IpAddrToString", format_address),
@@ -169,6 +171,7 @@ const fn udp(name: &'static str, handler: FrameFreeNative) -> FrameFreeNativeSpe
 
 pub(crate) fn release(a: CoreAccess<'_>, o: *mut UObject) {
     if let Some(owner) = a.owner_context::<EngineState>() {
+        owner.hp1_resolver.borrow_mut().cancel(o as usize);
         owner.hp1_udp.borrow_mut().remove(&(o as usize));
     }
 }

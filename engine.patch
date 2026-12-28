@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..3238db9 100644
+index 7ddf7ca..6fe107e 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -180,7 +180,7 @@ index 7ddf7ca..3238db9 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4203,537 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4203,556 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -204,6 +204,8 @@ index 7ddf7ca..3238db9 100644
 +set(HP1_TEST_CHESS_CHECKPOINT "" CACHE FILEPATH "Local HP1 Chess book checkpoint.json")
 +set(HP1_TEST_CHESS_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the Chess book")
 +set(HP1_TEST_CHAIN_CHECKPOINT "" CACHE FILEPATH "Optional receipt from hp1_campaign_chain in this build")
++set(HP1_TEST_PEER_CHAIN "" CACHE FILEPATH "Same-stage receipt in a second build for save comparison")
++set(HP1_TEST_PEER_PLAYER "" CACHE FILEPATH "Executable used to produce HP1_TEST_PEER_CHAIN")
 +set(HP1_TEST_BROOM_CHAIN "" CACHE FILEPATH "Optional broom_school receipt for linked flight comparisons")
 +set(HP1_TEST_MATCH_CHAIN "" CACHE FILEPATH "Optional cave_return receipt for linked match comparisons")
 +set(HP1_TEST_ENDING_CHECKPOINT "" CACHE FILEPATH "Optional mirror_book receipt for the uninterrupted ending")
@@ -491,6 +493,14 @@ index 7ddf7ca..3238db9 100644
 +        "${HP1_TEST_DATA_ROOT}" ${HP1_TEST_CHAIN_CHECKPOINT}
 +    )
 +    set_tests_properties(hp1_campaign_chain PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 64800)
++    if(HP1_TEST_CHAIN_CHECKPOINT AND HP1_TEST_PEER_CHAIN AND HP1_TEST_PEER_PLAYER)
++        hp2_add_behavior_test(hp1_chain_compare "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1Chain.py" "${HP1_REFERENCE_PLAYER}"
++            "${HP1_TEST_DATA_ROOT}" "${HP1_TEST_CHAIN_CHECKPOINT}" "${HP1_TEST_PEER_PLAYER}"
++            "${HP1_TEST_PEER_CHAIN}" --compare-saves
++        )
++        set_tests_properties(hp1_chain_compare PROPERTIES LABELS "integration;data-hp1" TIMEOUT 300)
++    endif()
 +    if(HP1_TEST_MIRROR_CHECKPOINT)
 +        hp2_add_behavior_test(hp1_weights "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Weights.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}"
@@ -671,6 +681,15 @@ index 7ddf7ca..3238db9 100644
 +        )
 +        set_tests_properties(${_hp1_test} PROPERTIES LABELS "integration;data-hp1")
 +    endforeach()
++    hp2_add_behavior_test(hp1_link_resolver "${CMAKE_COMMAND}" -E env
++        "CARGO_HOME=${HP2_CARGO_HOME}"
++        "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/hp1_link_resolver/Cargo"
++        "${HP2_CARGO_EXECUTABLE}" test --locked --offline
++        "--manifest-path=${PROJECT_SOURCE_DIR}/Cargo.toml"
++        --package=hp2-engine --features=hp1-reference
++        --lib internet_link::resolve::
++    )
++    set_tests_properties(hp1_link_resolver PROPERTIES LABELS "fast;data-none")
 +    hp2_add_behavior_test(hp1_web_includes "${CMAKE_COMMAND}" -E env
 +        "CARGO_HOME=${HP2_CARGO_HOME}"
 +        "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/Testing/HP2/hp1_web_includes/Cargo"
@@ -730,7 +749,7 @@ index 7ddf7ca..3238db9 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4958,7 @@ if(APPLE
+@@ -4367,7 +4977,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -1434,10 +1453,10 @@ index 8cb617f..cc1d1ce 100644
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..a842b09 100644
+index 924d0a4..1290317 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,382 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,395 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1652,6 +1671,19 @@ index 924d0a4..a842b09 100644
 +verification record. An individual stage or a partial chain cannot establish
 +completion.
 +
++For two independent runs, `hp1_chain_compare` reads both histories and
++compares the slot metadata and world bytes at each stop. Select the same
++stage in each build. Each player must match its own receipts. Both use
++the same data root. The comparison does not launch a game or write to
++either history.
++
++```sh
++cmake -S . -B "$b" -DHP1_TEST_CHAIN_CHECKPOINT="$local_checkpoint" \
++  -DHP1_TEST_PEER_CHAIN="$other_checkpoint" -DHP1_TEST_PEER_PLAYER="$other_player"
++ctest --test-dir "$b" --no-tests=error -V -R '^hp1_chain_compare$'
++cmake -S . -B "$b" -DHP1_TEST_PEER_CHAIN= -DHP1_TEST_PEER_PLAYER=
++```
++
 +With HP1_TEST_HIGH_REFRESH enabled on Linux, a linked receipt can also
 +start a timing comparison. Set HP1_TEST_BROOM_CHAIN to the broom_school
 +receipt to register `hp1_chain_broom_timing` and `hp1_chain_broom_aspect`.
@@ -1821,7 +1853,7 @@ index 924d0a4..a842b09 100644
  
  Feature gates have four states: `experimental`, `runtime-verified`,
  `retail-verified`, `default-enabled`. Native text is `runtime-verified` with
-@@ -1280,6 +1653,64 @@ Label application to individual tests and gate metadata registration are being
+@@ -1280,6 +1666,64 @@ Label application to individual tests and gate metadata registration are being
  rolled out alongside this document; until they land in
  `Build/CMake/HP2Targets.cmake`, filter tests by name with `-R`, not by label.
  
@@ -3589,6 +3621,22 @@ index 2a22933..826ba16 100644
          let channel = owner::create_channel(access, object.cast(), class, kind, bone, transient, protected)?;
          call.set_object(CallValue::Return, 0, channel.cast())
      }
+diff --git a/crates/hp2-engine/src/actor_tick_owner.rs b/crates/hp2-engine/src/actor_tick_owner.rs
+index 1e4eb47..ab6e59b 100644
+--- a/crates/hp2-engine/src/actor_tick_owner.rs
++++ b/crates/hp2-engine/src/actor_tick_owner.rs
+@@ -123,6 +123,11 @@ unsafe fn actor_policy(
+         ops.skip_reason.as_ptr().cast()
+     };
+     crate::live_trace_owner::global_tick_end_dispatch(access, token, outcome);
++    #[cfg(feature = "hp1-metadata")]
++    if access.is_hp1() && result.as_ref().is_ok_and(|v| *v != 0) {
++        // SAFETY: the resolver checks the actor is still live before dispatch.
++        unsafe { crate::internet_link::resolve::tick(access, actor)?; }
++    }
+     result
+ }
+ 
 diff --git a/crates/hp2-engine/src/audio.rs b/crates/hp2-engine/src/audio.rs
 index 2974df6..6a8fe47 100644
 --- a/crates/hp2-engine/src/audio.rs
@@ -3904,10 +3952,10 @@ index c6e9cf2..0c7b506 100644
      }
  }
 diff --git a/crates/hp2-engine/src/core_owner.rs b/crates/hp2-engine/src/core_owner.rs
-index 0da1690..1f4a2c3 100644
+index 0da1690..08af254 100644
 --- a/crates/hp2-engine/src/core_owner.rs
 +++ b/crates/hp2-engine/src/core_owner.rs
-@@ -170,6 +170,28 @@ pub(crate) struct EngineState {
+@@ -170,6 +170,30 @@ pub(crate) struct EngineState {
      pub(crate) bitmap_client: Cell<Option<NonNull<UClient>>>,
      pub(crate) texture_lod_cache: Cell<Option<[i32; 8]>>,
      pub(crate) stock_fps_menu: RefCell<crate::stock_fps_menu::State>,
@@ -3930,13 +3978,15 @@ index 0da1690..1f4a2c3 100644
 +    #[cfg(feature = "hp1-metadata")]
 +    pub(crate) hp1_web: RefCell<crate::hp1_web::WebObjects>,
 +    #[cfg(feature = "hp1-metadata")]
++    pub(crate) hp1_resolver: RefCell<crate::internet_link::resolve::Resolver>,
++    #[cfg(feature = "hp1-metadata")]
 +    pub(crate) hp1_udp: RefCell<std::collections::HashMap<usize, std::net::UdpSocket>>,
 +    #[cfg(feature = "hp1-metadata")]
 +    pub(crate) hp1_sound_tails: RefCell<std::collections::HashMap<usize, [u8; 28]>>,
      pub(crate) sound_audio: Cell<Option<AudioBinding>>,
      pub(crate) platform: Rc<crate::platform_owner::PlatformOwnerState>,
      pub(crate) audio_resources: Rc<crate::audio_owner::AudioOwnerState>,
-@@ -201,7 +223,42 @@ pub(crate) struct EngineState {
+@@ -201,7 +225,42 @@ pub(crate) struct EngineState {
      pub(crate) memory: hp2_core::mem_owner::MemStackOwner,
  }
  
@@ -3979,7 +4029,7 @@ index 0da1690..1f4a2c3 100644
      fn new(fire_trace_observer: Option<FireTraceObserver>, flipendo_tuning: crate::gameplay::flipendo::FlipendoTuning) -> RuntimeResult<Self> {
          Ok(Self {
              flipendo_tuning,
-@@ -215,6 +272,28 @@ impl EngineState {
+@@ -215,6 +274,30 @@ impl EngineState {
              bitmap_client: Cell::new(None),
              texture_lod_cache: Cell::new(None),
              stock_fps_menu: RefCell::new(crate::stock_fps_menu::State::default()),
@@ -3987,6 +4037,8 @@ index 0da1690..1f4a2c3 100644
 +            brush_build: RefCell::default(),
 +            #[cfg(feature = "hp1-metadata")]
 +            hp1_web: RefCell::default(),
++            #[cfg(feature = "hp1-metadata")]
++            hp1_resolver: RefCell::default(),
 +            #[cfg(feature = "hp1-metadata")]
 +            hp1_udp: RefCell::default(),
 +            #[cfg(feature = "hp1-metadata")]
@@ -4008,7 +4060,7 @@ index 0da1690..1f4a2c3 100644
              sound_audio: Cell::new(None),
              platform: Rc::new(crate::platform_owner::PlatformOwnerState::default()),
              audio_resources: Rc::default(),
-@@ -345,6 +424,21 @@ static NATIVE_CLASSES: &[NativeClassSpec] = &[
+@@ -345,6 +428,21 @@ static NATIVE_CLASSES: &[NativeClassSpec] = &[
      crate::level_summary::NATIVE_CLASSES[0],
  ];
  
@@ -4030,7 +4082,7 @@ index 0da1690..1f4a2c3 100644
  /// Owns Core and the implemented canonical Engine resource/metadata classes.
  ///
  /// This is an object/package owner, not a world, renderer or editor runtime.
-@@ -362,6 +456,10 @@ enum ScriptMode {
+@@ -362,6 +460,10 @@ enum ScriptMode {
      #[cfg(any(test, feature = "script-reference"))]
      Reference,
      MetadataOnly,
@@ -4041,7 +4093,7 @@ index 0da1690..1f4a2c3 100644
      #[cfg(any(test, feature = "script-reference"))]
      SyntheticFixtures,
  }
-@@ -433,6 +531,18 @@ impl EngineOwner {
+@@ -433,6 +535,18 @@ impl EngineOwner {
          Self::initialize(options, observer, ScriptMode::RetailBytecode, tuning)
      }
  
@@ -4060,7 +4112,7 @@ index 0da1690..1f4a2c3 100644
      /// Initializes canonical metadata with script execution forbidden through teardown.
      ///
      /// # Errors
-@@ -491,6 +601,10 @@ impl EngineOwner {
+@@ -491,6 +605,10 @@ impl EngineOwner {
                  }
                  #[cfg(any(test, feature = "script-reference"))]
                  ScriptMode::Reference => CoreOwner::new_for_script_reference(options, NATIVE_CLASSES, Some(Box::new(context)))?,
@@ -4071,7 +4123,7 @@ index 0da1690..1f4a2c3 100644
                  ScriptMode::MetadataOnly => CoreOwner::with_native_classes_and_context_for_metadata(options, NATIVE_CLASSES, context)?,
                  #[cfg(any(test, feature = "script-reference"))]
                  ScriptMode::SyntheticFixtures => CoreOwner::new_for_script_fixtures(options, NATIVE_CLASSES, Some(Box::new(context)))?,
-@@ -505,6 +619,12 @@ impl EngineOwner {
+@@ -505,6 +623,12 @@ impl EngineOwner {
          for catalog in crate::engine_vm_native::ENGINE_FRAME_FREE_CATALOGS {
              access.register_frame_free_natives(catalog)?;
          }
@@ -4084,7 +4136,7 @@ index 0da1690..1f4a2c3 100644
          access.register_frame_free_references(&crate::engine_vm_native::ENGINE_FRAME_FREE_REFERENCES)?;
          access.system()?;
          Ok(Self { core })
-@@ -515,6 +635,20 @@ impl EngineOwner {
+@@ -515,6 +639,20 @@ impl EngineOwner {
          self.core.access()
      }
  

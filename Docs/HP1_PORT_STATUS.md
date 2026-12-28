@@ -10266,6 +10266,187 @@ hp1_audio passed in 0.22, 47.71, 43.87, 28.79 and 43.82 s respectively.
 This tests one library set. Physical displays, audio devices and a full
 distribution installation still need separate qualification.
 
+## Two New Game runs through Incendio
+
+The second route used the extracted fe6a1cd8 interpreter on Intel.
+The first used 2ccc8c57 on NVIDIA. Each started from an empty profile
+and used the 60 Hz campaign test. In out/hp1-route, hp1_chain_compare
+passed in 2.59 s. It followed the two histories to New Game, checked
+both player identities and the retail manifest, and compared all 26
+files through the greenhouse. Separate negative checks rejected reuse
+of one build tree, the wrong executable and a different final stage.
+
+Both runs first stopped at the Incendio book. The NVIDIA continuation
+through the lower hall, snail gates and garden failed at 412.32 s.
+Intel reached the same failure in 2240.37 s from New Game. Both needed
+13093 frames for the lesson and delivered 13092. A thorn landed early,
+leaving a turn active and steering the player into a wall. One probe
+aligned the thorn hits but failed the earlier cutscene state at step
+8530. Advancing the third and fourth drawings by 3 and 47 steps,
+waiting out the remaining class and moving the turn inside the first
+hit preserved all 28 samples. The 60 Hz continuations passed the grades,
+door angles, two plant replacements, switch and book checks. Both
+Incendio slot files matched the successful probe and the other run.
+
+The following gnome encounter caused another load of the same slot
+in both builds. The NVIDIA run stopped at 159.32 s and the Intel run
+at 159.54 s. Each expected 6536 frames and got 6540.
+
+Confirming the slot 25 menu steps sooner gave the first gnome time to
+attack and Harry time to recover before the turn. The total input
+length and sample times are unchanged. The revised inputs stun all
+three in order, open both pairs of panels, take a thorn hit, collect
+the star and reach the book. Both files match the isolated approach.
+The next book initially failed at tick 2542 on both builds. The first
+gate was a simulation step late and the second was two steps late.
+The two continuations stopped after 113.22 s and 99.85 s. Shortening
+the two holds while keeping subsequent inputs at the same times
+restored both door rotations. Both runs then passed all the Doxie
+attack, removal and book checks.
+
+The first tree approach ended in a fall and reload. NVIDIA and Intel
+each drew 4539 frames against 4535 expected. The continuations stopped
+in 81.77 and 92.45 s.
+
+hp1_chain_compare passed through the Incendio book in 2.38 s and
+again through the third greenhouse book in 2.69 s. All 32 files matched
+through the first 16 stages, with a separate chain of receipts on each
+build. The comparison reports stay under hp1_chain_compare/Artifacts.
+See Docs/OPERATIONS.md for the three checkpoint options.
+
+## InternetLink name lookup
+
+The HP1 profile registers InternetLink.Resolve. It accepts an IPv4
+literal or queues a name on a single bounded worker. The worker holds
+no engine objects. A live actor consumes one result at tick completion.
+Destroying an actor removes the receiver even when a lookup is still
+pending. Nothing treats a saved integer as an OS or worker handle.
+
+In out/hp1-workstation the new data-none hp1_link_resolver passed three
+cases in 23.40 s. The tests cover the loopback host name, literal and
+invalid inputs, duplicate requests, queue pressure and reuse of a
+cancelled receiver's slot. The data-hp1 hp1_internet_link test passed in
+14.60 s. It checks the retail Resolve, Resolved and ResolveFailed
+declarations, calls the registered native and destroys the test actor.
+The queue is tested separately from dispatch into a retail script.
+
+The data-hp1 native inventory passed in 19.27 s and hp1_class_bind in
+18.90 s. In the hp1_binding_reconciliation run, the audit, inventory,
+map and auxiliary fixtures passed in 2.23, 5.24, 23.70 and 15.72 s.
+Reconciliation passed in 46.73 s and still reports 1501 bound entries,
+104 in four failed packages and 25 outside the script root. The first
+blocking function is still InternetLink.Validate. The new binding has
+no fallback response for that challenge.
+
+Four data-none contracts passed on the same checkout. In order,
+class_registration_contracts, actor_script_vm_native_owner_contracts,
+object_lifecycle_contracts and network_archive_contracts took 0.11,
+41.14, 0.10 and 0.28 s. The data-retail
+native_script_frame_free_engine_native_contracts test failed after
+65.48 s. It could not copy the missing HP2 System directory into its
+private test root. No other game data was substituted.
+
+The loopback hp1_udp_link regression passed in 4.92 s. The HP1 receiver
+now drops pending lookups and its UDP socket on destruction. No test
+contacted a remote game service.
+
+## Wider checks on the glibc 2.35 build
+
+In out/hp1-compat, the extracted 9e24ac06 interpreter completed these
+data-hp1 checks with the same Linux library setup. The title and level
+tests check decoded audio. They do not verify physical speaker output.
+
+| Test | Seconds |
+| --- | ---: |
+| hp1_timeline_sweep, all 41 maps at 240 frames each | 401.51 |
+| hp1_widescreen_projection | 35.00 |
+| hp1_ui_alignment | 177.40 |
+| hp1_mouse_accuracy | 218.35 |
+| hp1_save_isolation | 21.64 |
+| hp1_slot_metadata | 44.11 |
+| hp1_slot_palette | 30.52 |
+| hp1_level_audio | 16.11 |
+| hp1_title_music | 36.01 |
+| hp1_flight | 30.53 |
+| hp1_quidditch | 7.79 |
+| hp1_cutscene | 7.21 |
+| hp1_wand | 30.40 |
+| hp1_spell | 20.04 |
+| hp1_pawn_visibility | 30.37 |
+| hp1_alohomora | 208.84 |
+
+## Quadro T1000 presentation
+
+The 4e00f899 interpreter ran hp1_high_refresh at 1280×720 on the
+virtual X11 displays in out/hp1-display. The scene was Lev3_DungeonB.
+Each row uses 179 callback intervals after 60 warm-up frames. The
+simulation delta was fixed. The checks cover the requested cap and
+the selected Immediate or Fifo mode. They make no guarantee about the
+frame rate the hardware can sustain.
+
+The first Gamescope CTest passed in 52.58 s but the compositor exited
+with status 139 after the test. An empty session reproduced that failure.
+A local debugger traced the signal to compositor teardown at an address
+previously occupied by the NVIDIA EGL core. Xvfb passed with a clean
+exit in 79.47 s, with much lower throughput. The third run kept the
+Vulkan loader and NVIDIA EGL provider loaded in Gamescope only. It passed
+in 54.30 s with a clean exit. The player retained its normal library
+selection. The driver was 620.85.02. The workaround stays local to this
+test machine.
+
+| Requested FPS | Xvfb | Gamescope with exit failure | Gamescope clean exit | Clean run 1% low |
+| --- | ---: | ---: | ---: | ---: |
+| 30 | 30.00 | 30.00 | 30.00 | 29.75 |
+| 60 | 49.58 | 60.00 | 60.00 | 58.77 |
+| 90 | 47.39 | 90.00 | 90.02 | 87.93 |
+| 120 | 42.09 | 120.00 | 120.00 | 118.45 |
+| 144 | 41.79 | 144.00 | 142.67 | 78.36 |
+| 165 | 41.91 | 165.00 | 165.00 | 150.98 |
+| 240 | 42.15 | 239.97 | 240.00 | 237.81 |
+| Uncapped | 44.94 | 468.95 | 490.71 | 228.11 |
+| VSync | 55.77 | 239.90 | 240.01 | 204.58 |
+
+The 144 FPS case showed a large slow-frame tail. The test shared CPU
+time with Intel offscreen probes. These virtual display samples cannot
+verify physical scanout, input latency or tear-free operation.
+
+### Live movement with the NVIDIA driver
+
+The same workstation ran hp1_realtime_gameplay in a window on a
+3840×2160 Gamescope desktop. CTest and the wrapper passed in 75.48 s.
+The test used the live clock and checked movement, scene dimensions,
+field of view, each requested presentation mode, the number of presented
+frames, the 60 Hz simulation grid and its drift against elapsed time.
+The 11 short runs used the same dungeon scene. The maximum drift was
+15.58 ms.
+
+The last column counts extra offscreen simulation frames. The renderer
+shares that counter with occluded frames. The check derives the exact
+extra count from the level clock and rejects any discrepancy. All
+expected frames presented. The logs reported no outdated frames or
+other failures. FPS here measures callback intervals on the virtual
+desktop. The measurements exclude the first 60 frames of each run.
+
+| Viewport | Limit | FPS | 1% low | Max drift (ms) | Presented | Extra |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1920×1080 | 30 | 30.00 | 29.81 | 0.18 | 240 | 254 |
+| 1920×1080 | 60 | 60.00 | 59.41 | 0.18 | 240 | 9 |
+| 1920×1080 | 90 | 90.00 | 88.59 | 11.31 | 270 | 9 |
+| 1920×1080 | 120 | 120.01 | 118.03 | 8.34 | 360 | 9 |
+| 1920×1080 | 144 | 143.99 | 134.90 | 9.90 | 432 | 10 |
+| 1920×1080 | 165 | 165.00 | 149.14 | 9.25 | 495 | 10 |
+| 1920×1080 | 240 | 240.00 | 182.58 | 12.52 | 720 | 10 |
+| 1920×1080 | Uncapped | 322.50 | 167.83 | 15.58 | 720 | 11 |
+| 1920×1080 | VSync | 239.63 | 144.26 | 8.72 | 720 | 11 |
+| 2560×1440 | Uncapped | 294.79 | 160.36 | 9.70 | 720 | 17 |
+| 3840×2160 | Uncapped | 269.87 | 149.02 | 15.33 | 720 | 33 |
+
+The reports are in hp1_high_refresh/Artifacts/cadence.json and
+hp1_realtime_gameplay/Artifacts/realtime.json under the display build's
+Testing/HP2 directory. Per-run copies and logs are in
+plan-baseline/Artifacts, using the nvidia-gs-egl-4e00f899 suffix and
+an additional -windowed for live movement.
+
 ## Changed files
 
 ```text
@@ -10385,6 +10566,7 @@ crates/hp2-engine/src/actor_audio_vm_native.rs
 crates/hp2-engine/src/actor_owner.rs
 crates/hp2-engine/src/actor_physics_owner.rs
 crates/hp2-engine/src/actor_script_vm_native.rs
+crates/hp2-engine/src/actor_tick_owner.rs
 crates/hp2-engine/src/audio.rs
 crates/hp2-engine/src/audio_core_host.rs
 crates/hp2-engine/src/audio_core_host_sound.rs
@@ -10407,6 +10589,7 @@ crates/hp2-engine/src/game_travel_owner.rs
 crates/hp2-engine/src/hp1_web.rs
 crates/hp2-engine/src/hp1_web/include.rs
 crates/hp2-engine/src/internet_link.rs
+crates/hp2-engine/src/internet_link/resolve.rs
 crates/hp2-engine/src/latent_poll_tests.rs
 crates/hp2-engine/src/level_lifecycle_owner.rs
 crates/hp2-engine/src/level_move_owner.rs

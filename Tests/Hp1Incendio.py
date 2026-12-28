@@ -24,12 +24,14 @@ def incendio_drag():
 
 def lesson_book(binary, root, files):
     # Each press starts the trace. Only held steps have relative motion.
+    # Start the last two traces earlier and wait out the same class exit.
     drag = incendio_drag()
     lesson = "".join(f"idle {delay}\nhold LeftMouse {len(drag) + 1}\n"
-                     for delay in (1350, 1270, 1250, 1250))
+                     for delay in (1350, 1270, 1247, 1206))
     # Wait through the class exit, wilt the two bushes, hit the switch,
     # then run through the two open panels and turn into the book passage.
-    passage = ("idle 2805\nhold LeftMouse 17\nidle 148\nhold Right 9\nidle 24\nhold LeftMouse 19\n"
+    # The first hit absorbs the turn, leaving the second plant in view.
+    passage = ("idle 2852\nhold LeftMouse 17\nidle 110\nhold Right 9\nidle 62\nhold LeftMouse 19\n"
                "idle 158\nhold Left 5\nidle 22\naxis MouseY 5\nidle 23\nhold LeftMouse 68\nidle 110\n"
                "hold Left 35\nidle 20\nhold Up 320\nidle 6\nhold Left 40\nidle 3\nhold Up 314\n"
                "idle 420\n")

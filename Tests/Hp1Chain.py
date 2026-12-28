@@ -1,5 +1,6 @@
 """Check each campaign save in order, with a verifiable path back to New Game."""
 
+import filecmp
 import hashlib
 import json
 import os
@@ -157,6 +158,7 @@ def verify_history(folder, path, stages, identity):
         raise ValueError("Use a checkpoint in this build's hp1_campaign_chain artifacts")
     receipts = {digest(p): p for p in folder.glob("checkpoint-*/checkpoint.json")}
     previous = digest(path)
+    verified = {}
     for expected in reversed(stages):
         if previous not in receipts:
             raise ValueError(f"Missing receipt for {expected}")
@@ -166,9 +168,40 @@ def verify_history(folder, path, stages, identity):
         if (record["stage"] != expected or record["files"] != Hp1Resume.hashes(slot)
                 or any(record[key] != value for key, value in identity.items())):
             raise ValueError(f"Invalid {expected} checkpoint in {checkpoint}")
+        verified[expected] = checkpoint.parent
         previous = record["source"]
     if previous is not None:
         raise ValueError("New Game has an unexpected predecessor")
+    return verified
+
+
+def compare_saves(binary, root, path, peer_binary, peer_path):
+    """Read both chains independently with their own executable identities."""
+    artifacts = Path(os.environ["HP2_ARTIFACT_DIR"]).resolve()
+    local = artifacts.parents[1] / "hp1_campaign_chain" / "Artifacts"
+    path, peer_path = path.resolve(), peer_path.resolve()
+    peer = peer_path.parents[1]
+    if peer.name != "Artifacts" or peer.parent.name != "hp1_campaign_chain" or local.samefile(peer):
+        raise ValueError("Use a second build's hp1_campaign_chain artifacts")
+    last = json.loads(path.read_bytes())["stage"]
+    route = [group[0] for group in ROUTE]
+    stages = route[:route.index(last) + 1]
+    first = Hp1Resume.identity(binary, root)
+    second = Hp1Resume.identity(peer_binary, root)
+    if first["manifest"] != second["manifest"]:
+        raise ValueError("The data manifest changed during comparison")
+    left = verify_history(local, path, stages, first)
+    right = verify_history(peer, peer_path, stages, second)
+    report = [f'player {first["player"]}', f'peer {second["player"]}', f'manifest {first["manifest"]}']
+    for stage in stages:
+        for name in Hp1Resume.SLOT:
+            a, b = left[stage] / name, right[stage] / name
+            if a.samefile(b) or not filecmp.cmp(a, b, shallow=False):
+                raise ValueError(f"Expected separate, byte-identical {name} files at {stage}")
+            report.append(f"{stage} {name} {a.stat().st_size} {digest(a)}")
+    log = artifacts / f"comparison-{digest(path)[:12]}-{digest(peer_path)[:12]}.txt"
+    log.write_text("\n".join(report) + "\n", encoding="utf-8")
+    print(f"Compared both slot files at {len(stages)} stages from New Game through {last}")
 
 
 def read_chain(binary, root, path, folder):
@@ -221,7 +254,9 @@ def campaign(binary, root, path=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 5:
+    if len(sys.argv) == 7 and sys.argv[-1] == "--compare-saves":
+        compare_saves(*map(Path, sys.argv[1:6]))
+    elif len(sys.argv) == 5:
         compare(*map(Path, sys.argv[1:4]), sys.argv[4])
     else:
         campaign(*map(Path, sys.argv[1:]))

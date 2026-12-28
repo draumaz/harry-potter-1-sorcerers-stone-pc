@@ -76,6 +76,11 @@ const LENGTH: Field = Field {
 fn fields(name: &str) -> &'static [Field] {
     match name {
         "IsDataPending" => &[BOOL],
+        "Resolve" => &[Field {
+            identity: "Domain",
+            property_flags: 0x400880,
+            ..STRING
+        }],
         "BindPort" => &[
             Field {
                 identity: "Port",
@@ -231,6 +236,33 @@ pub(super) fn verify() {
         .iter()
         .filter(|s| s.class_name == "IpDrv.InternetLink" && s.function_name != "IsDataPending")
     {
+        if spec.function_name == "Resolve" {
+            super::calls::check_chain(&pkg, "InternetLink", "Resolved", &[DST]);
+            super::calls::check_chain(&pkg, "InternetLink", "ResolveFailed", &[]);
+            // SAFETY: the rooted test actor is live until conditional_destroy.
+            unsafe {
+                let actor = a
+                    .construct_object(
+                        a.native_class("Engine.Actor").unwrap(),
+                        a.transient_package(),
+                        0,
+                        0,
+                        ptr::null_mut(),
+                    )
+                    .unwrap();
+                assert!(!actor.is_null());
+                a.add_root(actor);
+                verify_call(a, &pkg, "Resolve", |c| {
+                    c.set_string(Argument(0), 0, &wide("127.0.0.1")).unwrap();
+                    assert!((spec.handler)(a, ptr::null_mut(), c).is_err());
+                    (spec.handler)(a, actor, c).unwrap();
+                });
+                a.remove_root(actor);
+                a.conditional_destroy(actor).unwrap();
+            }
+            writeln!(report, "Resolve queue and event declarations passed").unwrap();
+            continue;
+        }
         // SAFETY: these five functions do not dereference the receiver.
         let invoke =
             |c: &mut NativeCall<'_>| unsafe { (spec.handler)(a, ptr::null_mut(), c).unwrap() };
