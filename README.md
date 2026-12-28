@@ -4,7 +4,7 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ## Port progress
 
-![60% of port milestones verified. All 30 campaign maps reached. 16 of 73 saves matched across two builds.](Docs/progress.svg)
+![60% of port milestones verified. All 30 campaign maps reached. 23 of 73 saves matched across two builds.](Docs/progress.svg)
 
 **The ending and credits run on Linux.** From the last book, Harry won the Mirror fight, saved in the office with 277 points, rolled the credits and returned to the title screen in one launch. A second test reloaded that save and verified the credits again. Verification of the whole route from New Game is still in progress.
 
@@ -15,11 +15,11 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 The map bar counts 29 `Lev*.unr` maps and `Snapes_Office.unr`, which the game loads after the last storybook. Each map counts once. Direct launches don’t count. The upper bar credits the campaign only after a verified playthrough from New Game through the ending.
 
-The final bar tracks [two runs from New Game](Docs/HP1_PORT_STATUS.md#two-new-game-runs-through-incendio). The Intel and NVIDIA builds have produced byte-identical world and slot files at **16 of 73 saves**. The credits come after the last save.
+The final bar tracks [two runs from New Game](Docs/HP1_PORT_STATUS.md#the-tree-greenhouse-and-chase-takeoff-from-new-game). The Intel and NVIDIA builds have produced byte-identical world and slot files at **23 of 73 saves**. The credits come after the last save.
 
 ### Latest campaign tests
 
-The [linked replay](Docs/HP1_PORT_STATUS.md#courtyard-and-lower-hall-from-new-game) cleared the courtyard, returned all four firecrackers in the lower hall and reached the book beyond the snail gates. Both files in the first grounds save matched an independent run byte-for-byte.
+Both builds cleared the tree and greenhouse, won the [broom chase](Docs/HP1_PORT_STATUS.md#the-tree-greenhouse-and-chase-takeoff-from-new-game) and returned to the grounds. A third replay produced the same save after the chase.
 
 The [Mirror replay](Docs/HP1_PORT_STATUS.md#from-the-mirror-to-the-endgame-folio) checks four falling columns, four reflected hits and ten narration clips. Both files in the office save matched a separate run byte for byte. The [office reload](Docs/HP1_PORT_STATUS.md#office-reload-and-credits) checks a full credits cycle and keeps the save intact.
 
@@ -43,7 +43,7 @@ The upper bar counts ten equally weighted milestones. The campaign earns its mil
 
 ### Still open
 
-- [ ] **Native bindings** — Finish the network bindings. [UWeb request tests](Docs/HP1_PORT_STATUS.md#web-request-bindings-and-class-default-storage) pass. Full loading of all four network packages still stops at `IpDrv.InternetLink.Validate`.
+- [ ] **Native bindings** — [Linux TCP and UDP loopback tests](Docs/HP1_PORT_STATUS.md#linux-tcp-and-receive-events) and [UWeb requests](Docs/HP1_PORT_STATUS.md#web-request-bindings-and-class-default-storage) pass. Full loading of all four network packages still stops at `IpDrv.InternetLink.Validate`.
 - [ ] **Campaign** — Verify the full route from New Game through the credits.
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.

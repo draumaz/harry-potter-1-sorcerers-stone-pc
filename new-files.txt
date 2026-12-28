@@ -74,9 +74,14 @@ crates/hp2-engine/src/brush_builder.rs
 crates/hp2-engine/src/hp1_web.rs
 crates/hp2-engine/src/hp1_web/include.rs
 crates/hp2-engine/src/internet_link.rs
+crates/hp2-engine/src/internet_link/events.rs
 crates/hp2-engine/src/internet_link/resolve.rs
+crates/hp2-engine/src/internet_link/tcp.rs
+crates/hp2-engine/src/internet_link/tcp/peers.rs
+crates/hp2-engine/src/internet_link/tcp/socket.rs
 crates/hp2-engine/src/particle_fx_owner/preview.rs
 crates/hp2-engine/tests/hp1_native_inventory.rs
 crates/hp2-engine/tests/hp1_native_inventory/calls.rs
 crates/hp2-engine/tests/hp1_native_inventory/internet_link.rs
+crates/hp2-engine/tests/hp1_native_inventory/internet_link/tcp.rs
 crates/hp2-engine/tests/hp1_native_inventory/web.rs

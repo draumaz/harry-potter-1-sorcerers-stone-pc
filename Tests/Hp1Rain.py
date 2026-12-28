@@ -10,11 +10,12 @@ from Hp1Herbology import herbology
 def tree_book(binary, root, files):
     # Climb onto the bridge, round the sign and follow the spiral stairs.
     # Carry the second gap by pressing Jump during the forward run.
-    route = ("idle 36\nhold Up 239\nidle 38\nhold Right 43\nidle 21\nhold Up 74\nidle 28\nhold Left 27\n"
-             "idle 22\nhold Up 65\nidle 30\nhold Left 18\nidle 23\nhold Up 72\nidle 30\nhold Left 19\n"
-             "idle 19\nhold Up 114\nidle 41\nhold Left 43\nidle 25\nhold Up 135\nidle 25\nhold Up 18\n"
-             "idle 21\nhold Left 40\nidle 24\nhold Up 117\nidle 31\nhold Right 40\nidle 22\n"
-             "hold Up 177\nidle 433\n")
+    route = ("idle 36\naxis MouseX -7\nhold Up 237\nidle 39\nhold Right 43\nidle 21\nhold Up 73\n"
+             "idle 29\nhold Left 27\nidle 22\nhold Up 65\nidle 30\nhold Left 18\nidle 23\n"
+             "hold Up 72\nidle 30\nhold Left 19\nidle 19\nhold Up 114\nidle 41\nhold Left 43\n"
+             "idle 26\nhold Up 135\nidle 24\nhold Up 18\nidle 21\nhold Left 40\nidle 24\n"
+             "hold Up 115\nidle 33\nhold Right 40\nidle 3\nhold Up 2\nidle 15\nhold Up 178\n"
+             "idle 433\n")
     offset = 2124
     doors = {126: (16384, 49152), 661: (6564, 58972), 700: (0, 0)}
     heights = {126: 76, 418: 42, 491: 69, 661: 110, 788: 213, 977: 168, 1053: 212,
@@ -50,19 +51,20 @@ def courtyard(binary, root, files):
     # Clear the four gnomes. Lift, walk and release each block in turn,
     # then return to the wall switch and leave through the paired doors.
     route = ("idle 32\nhold Up 154\nidle 21\nhold Left 42\nidle 21\nhold LeftMouse 74\nidle 61\n"
-             "hold Right 29\nidle 17\nhold LeftMouse 51\nidle 23\nhold Left 24\nidle 8\naxis MouseY -3\n"
-             "idle 11\nhold LeftMouse 38\nidle 61\nhold Left 10\nidle 11\naxis MouseY -5\nidle 11\n"
-             "hold LeftMouse 42\nidle 264\nhold Right 47\nidle 28\nhold Up 302\nidle 65\n"
-             "axis MouseY -8\nidle 16\nhold LeftMouse 164\nidle 185\nhold Up 62\nidle 52\n"
-             "press LeftMouse\nidle 194\nhold Left 17\nidle 21\naxis MouseY -6\nidle 23\n"
-             "hold LeftMouse 164\nidle 185\nhold Right 11\nidle 12\nhold Up 70\nidle 55\n"
-             "press LeftMouse\nidle 233\nhold Left 32\nidle 26\nhold Up 46\nidle 35\nhold Right 33\n"
-             "idle 21\naxis MouseY -7\nidle 24\nhold LeftMouse 173\nidle 191\nhold Right 8\nidle 15\n"
-             "hold Up 77\nidle 59\npress LeftMouse\nidle 577\nhold Right 49\nidle 21\nhold Up 49\n"
-             "idle 24\nhold Right 43\nidle 18\nhold Up 162\nidle 28\nhold Right 42\nidle 23\n"
-             "hold Up 152\nidle 29\nhold Right 43\nidle 16\naxis MouseY 8\nidle 19\nhold LeftMouse 69\n"
-             "idle 1375\nhold Left 43\nidle 21\nhold Up 168\nidle 28\nhold Right 43\nidle 24\n"
-             "hold Up 241\nidle 528\n")
+             "hold Right 29\nidle 17\nhold LeftMouse 51\nidle 23\nhold Left 24\nidle 8\n"
+             "axis MouseY -3\nidle 11\nhold LeftMouse 38\nidle 61\nhold Left 10\nidle 11\n"
+             "axis MouseY -5\nidle 11\nhold LeftMouse 42\nidle 264\nhold Right 47\nidle 27\n"
+             "axis MouseX -0.4\nhold Up 302\nidle 65\naxis MouseY -8\nidle 16\nhold LeftMouse 164\n"
+             "idle 185\nhold Up 62\nidle 52\npress LeftMouse\nidle 194\nhold Left 17\nidle 21\n"
+             "axis MouseY -6\nidle 23\nhold LeftMouse 164\nidle 185\nhold Right 15\nidle 24\n"
+             "hold Up 70\nidle 39\npress LeftMouse\nidle 233\nhold Left 33\nidle 24\n"
+             "axis MouseX -3.8\nhold Up 46\nidle 35\nhold Right 33\nidle 21\naxis MouseY -7\n"
+             "idle 24\nhold LeftMouse 173\nidle 191\nhold Right 8\nidle 15\nhold Up 77\nidle 59\n"
+             "press LeftMouse\nidle 577\nhold Right 49\nidle 21\nhold Up 49\nidle 24\nhold Right 43\n"
+             "idle 18\nhold Up 162\nidle 28\nhold Right 42\nidle 23\nhold Up 152\nidle 29\n"
+             "hold Right 43\nidle 16\naxis MouseY 8\nidle 19\nhold LeftMouse 69\nidle 1375\n"
+             "hold Left 43\nidle 21\nhold Up 168\nidle 28\nhold Right 43\nidle 22\nhold Up 243\n"
+             "idle 528\n")
     offset = 2124
     strikes = {610: 5, 788: 8, 840: 7, 955: 6}
     stunned = {729: 5, 866: 8, 955: 7, 1071: 6}
@@ -85,7 +87,7 @@ def courtyard(binary, root, files):
         [offset + t for t in (610, 1071, 1210, 1975, 2173, 2753, 3003, 3663, 4193, 5239,
                               5409, 5848, 7019, 7149, 7195, 7813)],
         offset + 7816, targets, (0, 3, 145, -1), pawn="Harry save0.Harry3",
-        progress_frames=6, map_metadata=b"\x0bLEV2_INC_B\0")
+        progress_frames=6, confirm_delay=130, map_metadata=b"\x0bLEV2_INC_B\0")
     for tick, actors in samples.items():
         step = tick - offset
         if step in arrival:

@@ -10447,6 +10447,114 @@ Testing/HP2 directory. Per-run copies and logs are in
 plan-baseline/Artifacts, using the nvidia-gs-egl-4e00f899 suffix and
 an additional -windowed for live movement.
 
+## The tree, greenhouse and chase takeoff from New Game
+
+An earlier report records the fall on the spiral. A small correction
+before the bridge, a shorter crossing and a two-step forward tap before
+the last run now reach the fourth book. Both hp1_campaign_chain runs
+preserved the original 22 samples including the two climbs, the
+entrance rotations and both pickups. The NVIDIA and Intel saves
+matched a separate approach. In out/hp1-route, hp1_chain_compare
+verified both files at all 17 stages in 2.52 s.
+
+The courtyard first hit the fourth gnome twice. The third remained
+active, the gate stayed closed and the player reloaded the old save.
+The NVIDIA and Intel runs stopped on the unchanged file after 146.04
+and 147.68 s. Moving the slot confirmation 30 steps earlier preserved
+the control start and put the four targets in range in order. The first
+probe through the exit missed the second block by nine units on X.
+Delaying the push after the turn brought that block to its original
+piston coordinates. Both continuations passed the four hit and stun
+pairs, all three exact block placements, the gate and switch rotations,
+the star and level change. Both files matched the separate probe.
+
+Both runs continued through the two plant encounters, six bushes,
+climbing shaft, maze, fountain and broom takeoff. The subsequent chase
+reached victory and the grounds on both builds, but failed the earlier
+separation check at tick 3434. The observed vector was (-3, -16, -1)
+and the test requires (-1, 0, -1). Those continuations ended at
+491.16 and 495.63 s. hp1_chain_compare passed 44 independent files
+in 2.73 s through takeoff. The two builds use the same interpreter
+and data manifest as the [Incendio runs](#two-new-game-runs-through-incendio).
+
+Delaying the first turn, moving the second one earlier and tapping
+right then left near the bend brought the first separation back to
+(-1, 0, -1). The first corrected approach missed the bump window.
+Three steps of right steering after the close pass put the brooms
+back in range. Both builds passed chase_win with the original bump,
+spin, victory, catch separation (4, 1, -32) and return checks.
+The 857,034-byte world and 33-byte slot record matched a third replay.
+
+With the runs still active, the data-only comparison below checked
+both histories and all 46 files through chase. The last two SHA-256
+prefixes were 42c0c28d5262 and 79579dbb74af. The full report is in
+out/hp1-route/Testing/HP2/hp1_chain_compare/Artifacts. The gameplay
+logs are hp1_campaign_chain-2ccc8c57-16.log and
+hp1_campaign_chain-fe6a1cd8-intel-07.log in the respective
+Testing/HP2/plan-baseline/Artifacts directories.
+
+```sh
+python3 -B Tests/Hp1Chain.py "$player" "$root" "$chase_receipt" "$peer" "$peer_chase_receipt" --compare-saves
+```
+
+Use a private HP2_ARTIFACT_DIR for this comparison. Each receipt
+is the checkpoint.json from the corresponding run. Reproduce the
+gameplay with the same settings as the Incendio runs and set
+HP1_TEST_CHAIN_CHECKPOINT to the takeoff receipt in each build.
+
+## Linux TCP and receive events
+
+The HP1 Linux profile now registers all nine TcpLink methods. A bound
+nonblocking socket keeps its local port across the choice of Listen or
+Open. The engine owns the sockets, pending writes and partial lines
+until closure or actor destruction. The actor tick drops its socket
+table borrow before calling a receive handler or spawning a child.
+No saved script integer can supply a descriptor.
+
+In out/hp1-workstation the first manual hp1_tcp_link passed in 26.24 s.
+The first build with event handling stopped at two untyped pointer casts
+in the accept path (E0282, 2.99 s). Passing the typed pointers to the
+object registry fixed compilation. The same loopback test then passed
+in 16.40 s. After adding checks for all three incoming packet
+declarations to both tests, hp1_tcp_link and hp1_udp_link passed in
+12.96 and 4.93 s. These tests check the retail declaration chains, invoke
+the handlers on private rooted actors and exchange real loopback data.
+The TCP test checks port reservation, collisions, connection state,
+partial binary reads, string conversion, line endings, shutdown and
+reuse of the listener port after actor destruction.
+
+In hp1_link_events, all three stream tests passed in 35.23 s including
+the build. They cover a split CRLF, two lines followed by a mode switch,
+769 bytes in bounded binary events and a queued write before EOF.
+hp1_link_resolver passed in 0.25 s and hp1_internet_link in 4.82 s.
+No test contacted an external server.
+
+Only InternetLink.Validate lacks a direct IpDrv function match. The
+inventory and base class checks passed in 31.16 and 15.01 s.
+hp1_map_class_bind and hp1_auxiliary_class_bind passed in 21.42 and
+14.18 s. hp1_binding_reconciliation passed in 49.99 s after all four
+required fixtures. It still records 1501 bound declarations, 104 in the
+four packages blocked on Validate and 25 outside the script root.
+Dispatch into live network scripts and AcceptClass spawning remain
+unverified. The two campaign players predate the TCP work.
+
+The data-none controls network_archive_contracts, spawn_owner,
+object_lifecycle_contracts, native_script_state_latent_contracts and
+engine_physic_dispatch_contracts passed in 0.11, 12.91, 0.10, 30.31
+and 0.66 s respectively.
+
+Run data-only checks one by one in the configured tree. Use a host
+that permits loopback for the two socket tests. The corresponding
+logs are under Testing/HP2/plan-baseline/Artifacts with the suffix
+-signals-01.log.
+
+```sh
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_tcp_link$'
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_udp_link$'
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_link_events$'
+ctest --test-dir out/hp1-workstation --no-tests=error -V -R '^hp1_binding_reconciliation$'
+```
+
 ## Changed files
 
 ```text
@@ -10589,7 +10697,11 @@ crates/hp2-engine/src/game_travel_owner.rs
 crates/hp2-engine/src/hp1_web.rs
 crates/hp2-engine/src/hp1_web/include.rs
 crates/hp2-engine/src/internet_link.rs
+crates/hp2-engine/src/internet_link/events.rs
 crates/hp2-engine/src/internet_link/resolve.rs
+crates/hp2-engine/src/internet_link/tcp.rs
+crates/hp2-engine/src/internet_link/tcp/peers.rs
+crates/hp2-engine/src/internet_link/tcp/socket.rs
 crates/hp2-engine/src/latent_poll_tests.rs
 crates/hp2-engine/src/level_lifecycle_owner.rs
 crates/hp2-engine/src/level_move_owner.rs
@@ -10632,6 +10744,7 @@ crates/hp2-engine/tests/console_ini_transactional_runtime.rs
 crates/hp2-engine/tests/hp1_native_inventory.rs
 crates/hp2-engine/tests/hp1_native_inventory/calls.rs
 crates/hp2-engine/tests/hp1_native_inventory/internet_link.rs
+crates/hp2-engine/tests/hp1_native_inventory/internet_link/tcp.rs
 crates/hp2-engine/tests/hp1_native_inventory/web.rs
 crates/hp2-game/Cargo.toml
 crates/hp2-game/src/boot_services.rs

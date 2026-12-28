@@ -469,3 +469,10 @@ fn hp1_editor_brush() {
 fn hp1_udp_link() {
     internet_link::verify_udp();
 }
+
+#[cfg(all(feature = "hp1-reference", target_os = "linux"))]
+#[test]
+#[ignore = "requires HP1 retail IpDrv.u and local TCP loopback"]
+fn hp1_tcp_link() {
+    internet_link::tcp::verify();
+}

@@ -12,6 +12,10 @@ use hp2_core::{
 use hp2_engine::internet_link::NATIVES;
 use std::{fs::File, io::Write, ptr};
 
+#[cfg(target_os = "linux")]
+#[path = "internet_link/tcp.rs"]
+pub(super) mod tcp;
+
 const STRING: Field = Field {
     identity: "",
     kind: "Core.StrProperty",
@@ -213,6 +217,29 @@ fn fields(name: &str) -> &'static [Field] {
     }
 }
 
+fn check_events(pkg: &OwnedPackage, class: &str) {
+    let mut base = Vec::new();
+    if class == "UdpLink" {
+        base.push(DST);
+    }
+    let offset = base.len() * 8;
+    for (event, arg) in [("ReceivedText", "Text"), ("ReceivedLine", "Line")] {
+        let mut params = base.clone();
+        params.push(Field {
+            identity: arg,
+            offset,
+            ..STRING
+        });
+        super::calls::check_chain(pkg, class, event, &params);
+    }
+    base.push(Field { offset, ..SIZE });
+    base.push(Field {
+        offset: offset + 4,
+        ..BUFFER
+    });
+    super::calls::check_chain(pkg, class, "ReceivedBinary", &base);
+}
+
 fn verify_call(
     a: CoreAccess<'_>,
     pkg: &OwnedPackage,
@@ -356,6 +383,7 @@ pub(super) fn verify_udp() {
     let (owner, artifacts) = super::reference_owner_with_args("-MULTIHOME=127.0.0.1");
     let a = owner.access();
     let pkg = OwnedPackage::open(a.data_root().join("System/IpDrv.u")).unwrap();
+    check_events(&pkg, "UdpLink");
     let class = a.native_class("Engine.Actor").unwrap();
     // SAFETY: this test's private owner has no linked actor instances yet.
     // The two slots reuse distinct, otherwise unused, i32 fields.

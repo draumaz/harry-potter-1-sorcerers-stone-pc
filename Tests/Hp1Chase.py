@@ -52,13 +52,16 @@ def takeoff(binary, root, files):
 
 
 def chase_win(binary, root, files):
-    # Hold acceleration through the turns. The final Ctrl press
-    # lands in the referee's bump window.
+    # Hold acceleration through the turns. Trim the approach with two
+    # opposite taps, then turn right after the close pass to line up
+    # the bump. The final Ctrl press lands in the referee's window.
     offset = 2124
     steering = {
-        615: {"A"}, 782: {"A", "Left"}, 795: {"A"}, 838: {"A", "Up"}, 846: {"A"},
-        939: {"A", "Right"}, 964: {"A"}, 1047: {"A", "Left"}, 1057: {"A"},
-        1137: {"A", "Right"}, 1180: {"A"}, 1490: {"A", "Up", "Left"}, 1503: {"A"},
+        615: {"A"}, 786: {"A", "Left"}, 799: {"A"}, 838: {"A", "Up"}, 846: {"A"},
+        939: {"A", "Right"}, 964: {"A"}, 1044: {"A", "Left"}, 1054: {"A"},
+        1134: {"A", "Right"}, 1135: {"A"}, 1137: {"A", "Right"}, 1179: {"A"},
+        1250: {"A", "Right"}, 1251: {"A"}, 1254: {"A", "Left"}, 1255: {"A"},
+        1352: {"A", "Right"}, 1355: {"A"}, 1490: {"A", "Up", "Left"}, 1503: {"A"},
         1557: {"A", "Left"}, 1571: {"A"}, 1698: {"A", "Ctrl"}, 1710: {"A"}, 1732: set(),
     }
     keys = {offset + step: held for step, held in steering.items()}
