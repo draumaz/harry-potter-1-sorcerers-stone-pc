@@ -3,9 +3,8 @@
 use hp2_core::{
     core_access::CoreAccess,
     package_archive::OwnedPackage,
-    script_binding::{ScriptFieldDescriptor as Field, ScriptSignature},
+    script_binding::ScriptFieldDescriptor as Field,
     script_call::{
-        CallStorage,
         CallValue::{Argument, Return},
         NativeCall,
     },
@@ -209,64 +208,6 @@ fn fields(name: &str) -> &'static [Field] {
     }
 }
 
-fn check_chain(pkg: &OwnedPackage, name: &str, fields: &[Field]) {
-    let text = |index| {
-        pkg.name_text(index)
-            .unwrap()
-            .iter()
-            .map(|&c| char::from_u32(c).unwrap())
-            .collect::<String>()
-    };
-    let find = |class: &str, name: &str| {
-        pkg.exports()
-            .iter()
-            .position(|e| {
-                text(e.object_name) == name
-                    && e.package_index > 0
-                    && text(pkg.exports()[e.package_index as usize - 1].object_name) == class
-            })
-            .unwrap()
-    };
-    let spec = NATIVES.iter().find(|s| s.function_name == name).unwrap();
-    let function = find(spec.class_name.strip_prefix("IpDrv.").unwrap(), name);
-    let mut header = pkg.export_archive(function).unwrap();
-    // End of tagged properties, super field, next field and script text.
-    for _ in 0..4 {
-        header.read_compact_index().unwrap();
-    }
-    let mut next = header.read_compact_index().unwrap();
-    for field in fields {
-        let i = usize::try_from(next - 1).unwrap();
-        let e = pkg.exports()[i];
-        assert_eq!(e.package_index, function as i32 + 1);
-        assert_eq!(text(e.object_name), field.identity);
-        assert_eq!(
-            text(pkg.imports()[(-e.class_index - 1) as usize].object_name),
-            field.kind.strip_prefix("Core.").unwrap()
-        );
-        let mut data = pkg.export_archive(i).unwrap();
-        for _ in 0..2 {
-            data.read_compact_index().unwrap();
-        }
-        next = data.read_compact_index().unwrap();
-        assert_eq!(data.read_i32().unwrap(), field.array_dim as i32);
-        assert_eq!(
-            u64::from(data.read_u32().unwrap()),
-            field.property_flags,
-            "{name}.{}",
-            field.identity
-        );
-        if field.type_identity.is_some() {
-            data.read_compact_index().unwrap();
-            assert_eq!(
-                data.read_compact_index().unwrap(),
-                find("InternetLink", "IpAddr") as i32 + 1
-            );
-        }
-    }
-    assert_eq!(next, 0);
-}
-
 fn verify_call(
     a: CoreAccess<'_>,
     pkg: &OwnedPackage,
@@ -274,35 +215,10 @@ fn verify_call(
     run: impl FnOnce(&mut NativeCall<'_>),
 ) {
     let fields = fields(name);
-    check_chain(pkg, name, fields);
-    let last = fields.last().unwrap();
-    let ret = last.identity == "ReturnValue";
-    let size = last.offset + last.element_size;
-    let sig = ScriptSignature {
-        properties_size: size,
-        properties_align: 8,
-        parms_size: size as u16,
-        num_parms: fields.len() as u8,
-        return_value_offset: if ret { last.offset as u16 } else { u16::MAX },
-        function_flags: 0x400,
-        fields,
-    };
-    let mut frame = [0u64; 34];
-    let storage = CallStorage {
-        address: frame.as_mut_ptr().cast(),
-        len: size_of_val(&frame),
-    };
-    let presence = vec![true; fields.len() - usize::from(ret)];
-    // SAFETY: aligned zeroed POD and empty strings live until after the call.
-    let mut call = unsafe { NativeCall::new(&sig, storage, None, &presence, &[]).unwrap() };
-    run(&mut call);
-    for f in fields.iter().filter(|f| f.kind == STRING.kind) {
-        // SAFETY: unique strings in this frame, no external result.
-        unsafe {
-            a.destroy_owned_fstring(storage.address.add(f.offset).cast())
-                .unwrap();
-        }
-    }
+    let spec = NATIVES.iter().find(|s| s.function_name == name).unwrap();
+    let class = spec.class_name.strip_prefix("IpDrv.").unwrap();
+    super::calls::check_chain(pkg, class, name, fields);
+    super::calls::frame(a, fields, run);
 }
 
 pub(super) fn verify() {

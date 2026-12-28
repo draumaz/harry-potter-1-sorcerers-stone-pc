@@ -675,8 +675,13 @@ def third_book(binary, root):
     return {p.name: p.read_bytes() for p in (slot, info)}
 
 
-def first_platform_inputs():
-    return ("hold Right 57\nidle 17\nhold Up 152\nidle 20\nhold Right 62\nidle 241\nhold Right 39\n"
+def first_platform_inputs(*, from_slot=False):
+    # The courtyard book restores the heading Harry had on contact.
+    # Approach the block from the west-facing save or the original
+    # north-facing direct map save. Both reach it at the same tick.
+    walk = ("hold Right 13\nidle 61\nhold Up 159\nidle 13\n" if from_slot else
+            "hold Right 57\nidle 17\nhold Up 152\nidle 20\n")
+    return (walk + "hold Right 62\nidle 241\nhold Right 39\n"
             "idle 20\naxis MouseY -15\nidle 25\nhold LeftMouse 186\nidle 238\nhold Down 44\nidle 20\n"
             "hold Left 143\nidle 73\nhold Up 32\nidle 65\npress LeftMouse\nidle 384\nhold Right 71\n"
             "idle 18\nhold Up 101\nidle 20\nhold Left 31\nidle 18\nhold Up 97\nidle 8\nhold Right 36\n"

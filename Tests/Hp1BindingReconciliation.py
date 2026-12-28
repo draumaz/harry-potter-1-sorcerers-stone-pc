@@ -56,7 +56,7 @@ def reconcile(worker):
         "System/IpDrv.u": "InternetLink.Validate",
         "System/IpServer.u": "InternetLink.Validate",
         "System/UBrowser.u": "InternetLink.Validate",
-        "System/UWeb.u": "WebResponse.Subst",
+        "System/UWeb.u": "InternetLink.Validate",
     }
     blockers = {name: f"Core native function has no Rust binding: {method}"
                 for name, method in expected.items()}

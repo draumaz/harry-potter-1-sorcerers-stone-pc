@@ -47,7 +47,8 @@ def across_courtyard(binary, root, files):
                 "hold Right 42\nidle 24\nhold Up 40\nidle 25\nhold Left 42\nidle 20\nhold Up 87\n"
                 "idle 20\nhold Right 34\nidle 35\naxis MouseY -7\nidle 24\nhold LeftMouse 200\n"
                 "idle 312\nhold Left 46\nidle 121\npress LeftMouse\nidle 350\nhold Left 16\nidle 26\n"
-                "hold Up 130\nidle 368\nhold Up 81\nidle 927\nhold Up 362\nidle 1020\nhold Right 73\n"
+                "hold Up 50\nhold Right 1\nhold Up 77\nidle 368\nhold Up 81\nidle 927\n"
+                "hold Up 362\nidle 1020\nhold Right 73\n"
                 "idle 23\nhold Up 185\nidle 3620\n")
     offset = 2124
     keys = {}
@@ -63,7 +64,7 @@ def across_courtyard(binary, root, files):
     steps = [*first, *second, *arrival]
     targets = ["WingardiumBlock0", *([None] * 30), "WingardiumBlock5", *([None] * 21)]
     work, saved, samples = from_menu(
-        binary, root, files, first_platform_inputs() + crossing,
+        binary, root, files, first_platform_inputs(from_slot=True) + crossing,
         [2250, 2305, *(offset + t for t in steps)],
         [offset + t for t in (204, 1828, 3088, 3455, 3592, 4840, 5390, 6148, 6520, 7070,
                               7140, 7190, 7290, 7435, 8790, 8900, 9200, 12120)],

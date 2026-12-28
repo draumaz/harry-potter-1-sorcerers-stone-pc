@@ -1,3 +1,4 @@
+Build/package_hp1.py
 Docs/HP1_PORT_STATUS.md
 Tests/Hp1Admission.py
 Tests/Hp1Bark.py
@@ -39,6 +40,8 @@ Tests/Hp1Mirror.py
 Tests/Hp1Mucus.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Potions.py
+Tests/Hp1Preview.py
+Tests/Hp1PreviewLaunch.py
 Tests/Hp1Rain.py
 Tests/Hp1Resume.py
 Tests/Hp1Return.py
@@ -68,7 +71,11 @@ crates/hp2-core/tests/snapshot_forwarding.rs
 crates/hp2-engine/src/actcol/sparse.rs
 crates/hp2-engine/src/audio_owner/hp1.rs
 crates/hp2-engine/src/brush_builder.rs
+crates/hp2-engine/src/hp1_web.rs
+crates/hp2-engine/src/hp1_web/include.rs
 crates/hp2-engine/src/internet_link.rs
 crates/hp2-engine/src/particle_fx_owner/preview.rs
 crates/hp2-engine/tests/hp1_native_inventory.rs
+crates/hp2-engine/tests/hp1_native_inventory/calls.rs
 crates/hp2-engine/tests/hp1_native_inventory/internet_link.rs
+crates/hp2-engine/tests/hp1_native_inventory/web.rs

@@ -17,6 +17,8 @@ The lower bar counts 29 `Lev*.unr` maps and `Snapes_Office.unr`, which the game 
 
 ### Latest campaign tests
 
+The [linked replay](Docs/HP1_PORT_STATUS.md#courtyard-and-lower-hall-from-new-game) cleared the courtyard, returned all four firecrackers in the lower hall and reached the book beyond the snail gates. Both files in the first grounds save matched an independent run byte-for-byte.
+
 The [Mirror replay](Docs/HP1_PORT_STATUS.md#from-the-mirror-to-the-endgame-folio) checks four falling columns, four reflected hits and ten narration clips. Both files in the office save matched a separate run byte for byte. The [office reload](Docs/HP1_PORT_STATUS.md#office-reload-and-credits) checks a full credits cycle and keeps the save intact.
 
 The [block chamber replay](Docs/HP1_PORT_STATUS.md#quirrell-and-the-third-book) reached the same book twice from the previous save. Both files matched byte for byte. A [linked campaign test](Docs/HP1_PORT_STATUS.md#linking-campaign-checkpoints-to-new-game) now checks every save back to New Game, including the player and data versions.
@@ -39,7 +41,7 @@ The upper bar counts ten equally weighted milestones. The campaign earns its mil
 
 ### Still open
 
-- [ ] **Native bindings** — Resolve the remaining networking and web functions. The full layout check currently stops at `IpDrv.InternetLink.Validate`.
+- [ ] **Native bindings** — Finish the network bindings. [UWeb request tests](Docs/HP1_PORT_STATUS.md#web-request-bindings-and-class-default-storage) pass. Full loading of all four network packages still stops at `IpDrv.InternetLink.Validate`.
 - [ ] **Campaign** — Verify the full route from New Game through the credits.
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
@@ -178,6 +180,8 @@ To work offline, pass an existing local checkout containing the pinned commit as
 
 ## Run on Linux x86-64
 
+**Experimental build.** The [local preview](Docs/HP1_PORT_STATUS.md#local-linux-preview) packages the interpreter without game data. Build it on the system you plan to use. The tested Arch build requires glibc 2.44. The compiled shipping player and v1.0 release are still pending.
+
 Follow `Docs/BUILDING.md` in the assembled tree for toolchain and dependency setup. Stage your own English retail data locally in `HarryPotter1/Unreal/` following `Build/prepare_hp1_data.py`. Use the English `System/0/Default.ini` as `System/Default.ini`. The original game executable is unnecessary. Keep game data, manifests and verification artifacts private.
 
 ```sh
@@ -189,6 +193,9 @@ cmake -S . -B out/hp1-managed
 ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 env -u WAYLAND_DISPLAY out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal" -window
 ```
+
+For a local archive, run `cmake --build out/hp1-managed --target hp1_linux_preview`. Follow **Build a local HP1 preview** in the assembled tree's `Docs/OPERATIONS.md` to verify and extract it. From the extracted directory, run `./play /absolute/path/to/Unreal`. Use a separate `XDG_DATA_HOME` to test with a clean profile.
+
 
 The long campaign tests start from New Game with a private save directory and include the earlier sections. The checkpoint tests use local saves and require the player that created them. See [the tower test](Docs/HP1_PORT_STATUS.md#tower-and-return) and `Docs/OPERATIONS.md` in the assembled tree for setup.
 

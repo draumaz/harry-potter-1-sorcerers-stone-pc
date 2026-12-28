@@ -10112,12 +10112,134 @@ name followed by -intel-gs-4e00f899.log.
 | hp1_title_music | 35.17 | hp1_wand | 31.33 |
 | hp1_wide_effects | 34.29 | hp1_wingardium_timing | 613.67 |
 
+## Web request bindings and class default storage
+
+Linux x86-64, experimental interpreter. The package declarations for
+WebRequest and WebResponse now have native object owners. The handlers
+cover repeated form keys and their counts, indexed lookup, Base64 text,
+response substitutions and local template and binary includes. Values
+are kept in the engine owner and removed when their object is destroyed.
+Neither class starts a listener. Include files stay under the local Web
+directory and their input and expanded output are limited to 8 MiB each.
+
+The first class bind passed in 29.92 s. The first reconciliation failed
+after 48.94 s with an invalid free while relinking UWeb class defaults.
+The constructor chain already described the larger reflected class. The
+old native buffer ended before the new fields. Property teardown now
+validates the byte extent, destroys complete old values, skips fields
+entirely beyond the old defaults and rejects partial or overflowing
+extents. The isolated UWeb probe now returns the missing InternetLink
+binding instead of crashing.
+
+| Named CTest | Result |
+| --- | --- |
+| core_default_storage_contracts | Pass, 15.39 s. The first build had a type mismatch in the destructor result. |
+| class_lifecycle_contracts, property_construction_contracts, object_lifecycle_contracts | Pass, 3.57, 0.35, 0.38 s |
+| object_construction_contracts, class_metadata_contracts, class_storage_kernel_contracts | Pass, 0.46, 0.47, 0.12 s |
+| native_script_binding_lifetime_contracts | Blocked, 33.85 s. The separate HP2 retail System directory is absent. |
+| hp1_web_includes | Pass, 47.59 s. The first unit-test build omitted the catalog used by the engine's other test modules. Two tests ran after using the existing engine library test feature set. |
+| hp1_web_requests | Pass, 33.51 s. Nine US parameter chains checked, request and substitution handlers exercised on live objects. |
+| hp1_internet_link, hp1_udp_link | Pass, 14.36 and 4.41 s. Sandbox bind failed with EPERM in 5.13 s before host loopback verification. |
+| hp1_class_bind | Pass, 22.90 s |
+| hp1_rust_package_audit, hp1_native_inventory, hp1_map_class_bind, hp1_auxiliary_class_bind | Pass, 1.99, 16.62, 23.67, 21.09 s |
+| hp1_binding_reconciliation | Pass, 63.23 s. See Testing/HP2/hp1_binding_reconciliation/Artifacts/bindings.tsv. |
+
+Reconciliation still reports 1,501 bound rows, 104 in packages that
+failed to load and 25 outside the script root. IpDrv, IpServer, UBrowser
+and UWeb all stop at InternetLink.Validate. The full-layout gate remains
+open. The tests exercise local path and size checks, single-pass template
+expansion, input handling and teardown. They do not verify response
+delivery through a loaded UWeb application or prove retail ordering of
+repeated form values. The reference player still builds separately with
+its default features disabled.
+
+## Courtyard and lower hall from New Game
+
+The linked 60 Hz run on 2ccc8c57 reached the third school book, then
+missed the first block on the west-facing approach. Run 07 stopped after
+223.87 s in startup-vu0zkdpe with 14,265 draws instead of 14,270. The
+next inputs reached both platforms, but the second block was 12.134765
+units off on Y. A short steering correction put it 7.067 units off on Y
+and 5.101 on X, inside the existing 12-unit limit. A separate 30 Hz probe
+stopped at the map change with 10,980 draws instead of 10,975. That probe
+does not qualify courtyard timing at 30 Hz.
+
+Run 08 passed the courtyard in startup-e9jc13o4 and wrote
+checkpoint-969wlber. It stopped after 211.08 s in startup-b1t12r1f,
+where the player missed the expected Hit state at step 3317. Entering
+16 steps earlier and waiting those 16 steps before the cast kept the
+subsequent checks aligned. Run 09 passed the encounter and descent in
+startup-jmcfzkbs and wrote checkpoint-rv15n4lp. The old duel inputs
+then missed a pickup. The player died and the slot stayed unchanged
+in startup-jpn3u7bj. The run stopped after 178.02 s.
+
+Classnext451 caught all four firecrackers. Classnext452 continued
+through the doors. The revised approach, backsteps and throws retain all
+the original sample times, projectile states, enemy hits, player damage,
+transition, score and save checks. Run 10 of hp1_campaign_chain passed
+the duel in startup-8nv81jir. Both files in checkpoint-_61lhx5i matched
+classnext452 byte for byte, including the 2,470,333-byte world. The
+eleven grounds targets, doors, stuns and book also passed in
+startup-h_m8aqu5, producing checkpoint-8w7tjag6. These are intermediate
+campaign results. Receipts and named logs are under out/hp1-route in
+Testing/HP2/hp1_campaign_chain and Testing/HP2/plan-baseline.
+
+## Broom timing on Intel
+
+After the early platform correction, hp1_broom_timing passed in
+2,786.02 s on 4e00f899. The 30, 60, 90, 120, 144, 165 and 240 Hz cases
+each ran 14,600 simulation steps with 7,458,300 random calls. They
+matched the 21 timed checks, random stream and both save files and
+passed the aligned image checks. The measurements in
+out/hp1-display/Testing/HP2/hp1_broom_timing/Artifacts/broom-timing.json
+describe fixed replay rates. They do not measure physical presentation.
+
+## Local Linux preview
+
+The first stripped workstation binary (83c4623f) still contained local
+paths. In out/hp1-preview it passed hp1_data_admission, hp1_smoke,
+hp1_save_isolation, hp1_menu_input, hp1_slot_metadata, hp1_slot_palette,
+hp1_save_roundtrip, hp1_audio, hp1_level_audio and hp1_title_music in
+0.16, 46.97, 17.56, 43.86, 44.04, 34.31, 29.92, 44.02, 15.71 and
+35.62 s respectively.
+
+The opt-in hp1_linux_preview target now builds a separate, stripped,
+path-remapped interpreter. Cargo must report the HP1 feature and a single
+player with no compiled catalog. Only named files enter the archive.
+The package has no game data or saves and needs local US English data.
+The test archive and all inputs stay private. The launcher uses the
+ordinary player and data admission path. The native HP2 build, install
+component, script inputs and default features are unchanged.
+
+The first local archive had these SHA-256 digests.
+
+```text
+868276dd6081da0acbd5a18c453fc8d30c2eed5ed876ce763289a97fe066d696  hp1-linux-x86_64-preview-868276dd6081da0a.tar.gz
+fe6a1cd84f901ed67819b3d15ca8d4c373b7d50c20e2b614122734d6ece508f6  bin/hp1
+```
+
+The data-none hp1_preview_package test passed in 1.63 s. It checked
+all 16 entries and repacked identical bytes. The included data checker
+verified 297 local files. With the extracted player, hp1_data_admission,
+hp1_smoke, hp1_save_roundtrip, hp1_menu_input and hp1_audio passed in
+0.14, 46.74, 31.89, 43.32 and 44.19 s. The separate hp1_preview_launch
+test started the packaged launcher with spaces in its paths, generated
+fresh HP.ini and User.ini files and drew 180 Startup frames without
+a replay, passing in 23.06 s.
+
+This is a development artifact. The Arch ELF imports versioned symbols
+through GLIBC_2.44. An older Linux ABI, full campaign and release
+qualification remain open. The engine's upstream tree at 1f8aa95
+also lacks the generalized RetailExport producer and its required
+source inputs. No shipping catalog was generated.
+
 ## Changed files
 
 ```text
 Build/CMake/HP2Targets.cmake
 Build/feature-gates.json
 Build/hp2_state.py
+Build/package_hp1.py
 Build/run_wgpu_smoke.py
 Build/smoke_maps.py
 Build/spell_interaction_audit.py
@@ -10166,6 +10288,8 @@ Tests/Hp1Mirror.py
 Tests/Hp1Mucus.py
 Tests/Hp1PackageAudit.py
 Tests/Hp1Potions.py
+Tests/Hp1Preview.py
+Tests/Hp1PreviewLaunch.py
 Tests/Hp1Rain.py
 Tests/Hp1Resume.py
 Tests/Hp1Return.py
@@ -10201,6 +10325,7 @@ crates/hp2-codecs/tests/hp1_layer2.rs
 crates/hp2-core/Cargo.toml
 crates/hp2-core/src/core_access.rs
 crates/hp2-core/src/core_config.rs
+crates/hp2-core/src/core_construction.rs
 crates/hp2-core/src/core_loader.rs
 crates/hp2-core/src/core_metadata.rs
 crates/hp2-core/src/core_property.rs
@@ -10246,6 +10371,8 @@ crates/hp2-engine/src/game_load_map_owner.rs
 crates/hp2-engine/src/game_save_owner.rs
 crates/hp2-engine/src/game_tick_owner.rs
 crates/hp2-engine/src/game_travel_owner.rs
+crates/hp2-engine/src/hp1_web.rs
+crates/hp2-engine/src/hp1_web/include.rs
 crates/hp2-engine/src/internet_link.rs
 crates/hp2-engine/src/latent_poll_tests.rs
 crates/hp2-engine/src/level_lifecycle_owner.rs
@@ -10287,7 +10414,9 @@ crates/hp2-engine/tests/console_ini_retail_numeric_enum.rs
 crates/hp2-engine/tests/console_ini_retail_restart.rs
 crates/hp2-engine/tests/console_ini_transactional_runtime.rs
 crates/hp2-engine/tests/hp1_native_inventory.rs
+crates/hp2-engine/tests/hp1_native_inventory/calls.rs
 crates/hp2-engine/tests/hp1_native_inventory/internet_link.rs
+crates/hp2-engine/tests/hp1_native_inventory/web.rs
 crates/hp2-game/Cargo.toml
 crates/hp2-game/src/boot_services.rs
 crates/hp2-game/src/main.rs

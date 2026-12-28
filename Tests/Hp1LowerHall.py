@@ -10,7 +10,7 @@ from Hp1SchoolExit import school_exit
 def hall_book(binary, root, files):
     # Approach the encounter, wait for each attack and aim at the next
     # station. The middle cast misses and the player takes a second hit.
-    approach = ("idle 295\nhold Up 388\nidle 850\nhold Up 353\nidle 370\naxis MouseY -6\nidle 13\n"
+    approach = ("idle 295\nhold Up 388\nidle 834\nhold Up 353\nidle 386\naxis MouseY -6\nidle 13\n"
                 "hold LeftMouse 65\nidle 279\naxis MouseY -6\nidle 13\nhold LeftMouse 65\nidle 200\n"
                 "axis MouseY -7\nidle 13\nhold LeftMouse 53\nidle 251\naxis MouseY -8\nidle 13\n"
                 "hold LeftMouse 65\nidle 201\naxis MouseY -6\nidle 13\nhold LeftMouse 65\n")
@@ -63,9 +63,9 @@ def hall_book(binary, root, files):
 def hall_exit(binary, root, files):
     # Step back between catches and throw with Space. The first return misses.
     # Turn away from the steps after the fight and leave through the front doors.
-    returns = ("idle 227\nhold Left 43\nidle 30\nhold Up 394\nidle 1490\nhold Down 31\nidle 53\n"
-               "hold Up 30\nhold Left 11\nidle 75\npress Space\nidle 90\nhold Up 15\nidle 16\n"
-               "press Space\nidle 136\nhold Down 27\nidle 47\nhold Up 31\nidle 16\npress Space\n"
+    returns = ("idle 222\nhold Left 43\nidle 30\nhold Up 394\nidle 1495\nhold Down 31\nidle 45\n"
+               "hold Up 27\nhold Left 11\nidle 86\npress Space\nidle 86\nhold Up 15\nidle 16\n"
+               "press Space\nidle 140\nhold Down 24\nidle 38\nhold Up 28\nidle 31\npress Space\n"
                "idle 22\nhold Down 27\nidle 39\nhold Up 26\nidle 13\npress Space\nidle 980\n"
                "hold Right 86\nidle 27\nhold Up 153\nidle 3990\n")
     offset = 2124

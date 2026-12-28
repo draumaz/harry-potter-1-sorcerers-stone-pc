@@ -27,6 +27,7 @@ fn has_native(name: &str, ordinal: u16) -> bool {
             .flat_map(|catalog| catalog.iter())
             .chain(hp2_engine::brush_builder::NATIVES.iter())
             .chain(hp2_engine::internet_link::NATIVES.iter())
+            .chain(hp2_engine::hp1_web::NATIVES.iter())
             .any(|spec| {
                 spec.class_name.eq_ignore_ascii_case(class)
                     && spec.function_name.eq_ignore_ascii_case(function)
@@ -366,6 +367,20 @@ fn reference_owner_with_args(args: &str) -> (EngineOwner, PathBuf) {
     })
     .unwrap();
     (owner, artifacts)
+}
+
+#[cfg(feature = "hp1-reference")]
+#[path = "hp1_native_inventory/calls.rs"]
+mod calls;
+#[cfg(feature = "hp1-reference")]
+#[path = "hp1_native_inventory/web.rs"]
+mod web;
+
+#[cfg(feature = "hp1-reference")]
+#[test]
+#[ignore = "requires HP1 retail UWeb.u"]
+fn hp1_web_requests() {
+    web::verify();
 }
 
 #[cfg(feature = "hp1-reference")]
