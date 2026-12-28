@@ -13,16 +13,16 @@ def third_book(binary, root, files):
     approach = ("hold Up 161\nidle 8\nhold Left 45\nidle 6\nhold Up 40\nidle 6\nhold Right 95\n"
                 "idle 6\naxis MouseY -6\nidle 97\nhold LeftMouse 189\nidle 352\nhold Down 84\n"
                 "idle 30\nhold Right 181\nidle 74\npress LeftMouse\nidle 366\nhold Left 48\nidle 12\n"
-                "hold Up 500\nidle 202\nhold Left 34\nidle 15\nhold Up 37\nidle 18\nhold Right 41\n"
-                "idle 18\nhold Up 153\nidle 25\nhold Right 43\nidle 20\nhold Up 70\nidle 40\n"
-                "hold Left 43\nidle 25\nhold Up 103\nidle 764\n")
+                "hold Up 500\nidle 12\nhold Right 8\nidle 13\nhold Up 123\nidle 25\n"
+                "hold Right 43\nidle 670\nhold Up 85\nidle 627\n")
     offset = 2124
     steps = [234, 975, 1545, 2628, 3369, 4167, 4851, 5022, 5136, 7416, 7815, 7986,
              8043, 8677, 8720, 8784, 9170, 9525, 9600, 9987, 10430]
     targets = ["GridMover1", "spellTrigger20", "GridMover0", "GridMover0", "spellTrigger6",
                "WingardiumBlock13", *([None] * 43), "WingardiumBlock10", *([None] * 31)]
     work, saved, samples = from_menu(
-        binary, root, files, grate_inputs() + approach, [2250, 2305, *(offset + t for t in steps)],
+        binary, root, files, grate_inputs(from_slot=True) + approach,
+        [2250, 2305, *(offset + t for t in steps)],
         [offset + t for t in (1545, 3369, 4167, 5022, 7416, 7986, 8043, 8720, 8784, 9600, 9987)],
         offset + 10440, targets, (0, 2, 85, -1),
         map_metadata=b"\x09LEV_TUT3\0", pawn="Harry save0.Harry1")

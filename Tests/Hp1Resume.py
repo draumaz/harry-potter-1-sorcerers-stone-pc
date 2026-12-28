@@ -130,6 +130,16 @@ def resume(binary, root, path):
 
         output = block_chamber(binary, root, files)
         end = "mirror_book"
+    elif stage == "mirror_book":
+        from Hp1Ending import office_save
+
+        output = office_save(binary, root, files)
+        end = "office"
+    elif stage == "office":
+        from Hp1Ending import credits
+
+        # The credits return to the title. They do not create a new slot.
+        return credits(binary, root, files)
     else:
         raise ValueError(f"No HP1 segment registered after {stage}")
     save_checkpoint(binary, root, end, output, source=hashlib.sha256(path.read_bytes()).hexdigest())

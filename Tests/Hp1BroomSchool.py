@@ -185,14 +185,21 @@ def compare_flights(binary, root, files, cases, report):
         (work.parent / report).write_text(json.dumps(results, indent=2) + "\n")
 
 
+def compare_lesson(binary, root, files, mode):
+    if mode == "--timing":
+        cases = [(640, 60), *((640, r) for r in RATES if r != 60)]
+        compare_flights(binary, root, files, cases, "broom-timing.json")
+    elif mode == "--aspect":
+        cases = [(w, 60) for w in (640, 1120, 854, 768, 1706)]
+        compare_flights(binary, root, files, cases, "broom-aspect.json")
+    else:
+        raise ValueError(f"Unknown comparison {mode}")
+
+
 if __name__ == "__main__":
     binary, root = map(Path, sys.argv[1:3])
-    if sys.argv[3:] == ["--timing"]:
-        cases = [(640, 60), *((640, r) for r in RATES if r != 60)]
-        compare_flights(binary, root, through_challenge(binary, root), cases, "broom-timing.json")
-    elif sys.argv[3:] == ["--aspect"]:
-        cases = [(w, 60) for w in (640, 1120, 854, 768, 1706)]
-        compare_flights(binary, root, through_challenge(binary, root), cases, "broom-aspect.json")
+    if sys.argv[3:] in (["--timing"], ["--aspect"]):
+        compare_lesson(binary, root, through_challenge(binary, root), sys.argv[3])
     elif len(sys.argv) == 3:
         broom_school(binary, root, through_challenge(binary, root))
     else:

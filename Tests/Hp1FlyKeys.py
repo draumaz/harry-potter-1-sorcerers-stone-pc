@@ -34,7 +34,7 @@ def fly_keys():
     }
 
 
-def check_chess_save(work):
+def check_chess_save(work, *, points=217):
     from smoke_maps import _read_package
     from spell_interaction_audit import active_exports, overrides
 
@@ -46,8 +46,8 @@ def check_chess_save(work):
     expected = {
         ("numBeans", 0): 49,
         ("numStars", 0): 3,
-        ("numHousePointsHarry", 0): 217,
-        ("numHousePointsGryffindor", 0): 217,
+        ("numHousePointsHarry", 0): points,
+        ("numHousePointsGryffindor", 0): points,
         ("bHasMoly", 0): True,
         ("bHasBark", 0): True,
         ("bHasMucus", 0): True,

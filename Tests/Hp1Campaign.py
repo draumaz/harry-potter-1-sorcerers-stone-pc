@@ -572,17 +572,31 @@ def challenge_save(binary, root):
             raise RuntimeError(f"Failed to descend the stairs after restoring in {work}")
 
 
-def grate_inputs():
+def grate_inputs(*, from_slot=False):
+    # On the title load, pass the gnome while it is hiding. Aim down
+    # slightly to lock onto the far block and keep the near one for
+    # the second pedestal. A standalone map load has a later attack.
+    if from_slot:
+        approach = ("idle 230\nhold Left 35\nidle 18\nhold Up 56\nhold Left 1\nhold Up 41\n"
+                    "idle 25\nhold Left 72\nidle 299\naxis MouseY -2\nidle 26\n")
+        turn = "hold Right 72\nidle 20\n"
+        wait = "idle 338\n"
+    else:
+        approach = ("idle 510\nhold Left 37\nidle 18\nhold Up 87\nidle 25\nhold Left 77\n"
+                    "idle 50\n")
+        turn = "hold Right 73\nidle 19\n"
+        wait = "hold LeftMouse 169\nidle 168\n"
+
     return ("hold Right 46\nidle 22\nhold Up 315\nidle 16\nhold Right 3\nhold Up 112\nidle 25\n"
             "hold Right 16\nidle 14\nhold LeftMouse 61\nidle 260\nhold Right 3\nidle 10\nhold Up 22\n"
             "idle 25\naxis MouseY 3\nidle 23\nhold LeftMouse 68\nidle 590\nhold Right 82\nidle 17\n"
             "hold Up 24\nidle 20\nhold Right 42\nidle 16\nhold Up 46\nidle 23\nhold Right 1\nidle 26\n"
             "hold LeftMouse 60\nidle 235\nhold Left 5\nidle 23\nhold LeftMouse 62\nidle 533\n"
-            "hold LeftMouse 63\nidle 510\nhold Left 37\nidle 18\nhold Up 87\nidle 25\nhold Left 77\n"
-            "idle 50\nhold LeftMouse 52\nidle 558\nhold Down 85\nidle 30\nhold Left 187\nidle 80\n"
-            "press LeftMouse\nidle 545\nhold Right 73\nidle 19\nhold Left 21\nidle 15\nhold Up 148\n"
+            "hold LeftMouse 63\n" + approach
+            + "hold LeftMouse 52\nidle 558\nhold Down 85\nidle 30\nhold Left 187\nidle 80\n"
+            "press LeftMouse\nidle 545\n" + turn + "hold Left 21\nidle 15\nhold Up 148\n"
             "idle 25\nhold Right 28\nidle 15\nhold Up 121\nidle 35\nhold Right 51\nidle 53\n"
-            "axis MouseY -5\nidle 23\nhold LeftMouse 169\nidle 168\nhold Left 5\nidle 31\n")
+            "axis MouseY -5\nidle 23\n" + wait + "hold Left 5\nidle 31\n")
 
 
 def check_grates(work, step, actors, world):

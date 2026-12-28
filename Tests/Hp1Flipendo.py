@@ -255,14 +255,15 @@ def third_book(binary, root, files):
 def finish_challenge(binary, root, files):
     # Stun the three gnomes, take a fifth star, and exit through the
     # double doors. The story sequence leads directly into broom school.
-    route = ("hold Up 187\nidle 1110\nhold Up 70\nidle 2\nhold Left 55\nidle 8\naxis MouseY -12\n"
-             "idle 8\nhold LeftMouse 33\nidle 210\nhold Left 77\nidle 22\nhold Up 109\nidle 118\n"
-             "hold Right 40\nidle 4\naxis MouseY -21\nidle 9\nhold LeftMouse 15\nidle 105\n"
-             "hold Up 54\nidle 9\nhold Right 88\nidle 116\nhold Up 70\nidle 16\nhold Left 27\n"
-             "idle 5\naxis MouseY -28\nidle 10\nhold LeftMouse 19\nidle 381\nhold Left 58\n"
-             "idle 18\nhold Up 55\nidle 32\nhold Right 43\nidle 23\nhold Up 213\nidle 119\n"
-             "hold Right 86\nidle 22\nhold Up 130\nidle 30\nhold Left 43\nidle 20\n"
-             "hold Up 279\nidle 4140\n")
+    route = (
+        "hold Up 187\nidle 1110\nhold Up 70\nidle 2\nhold Left 55\nidle 8\naxis MouseY -12\n"
+        "idle 8\nhold LeftMouse 33\nidle 223\nhold Left 75\nidle 22\nhold Up 91\nidle 174\n"
+        "hold Right 30\nidle 5\naxis MouseY -13\nidle 6\nhold LeftMouse 21\nidle 78\n"
+        "hold Right 11\nidle 5\nhold Up 20\nidle 9\nhold Right 64\nidle 69\nhold Up 25\nidle 15\n"
+        "hold Right 22\nidle 125\naxis MouseY -12\nidle 8\nhold LeftMouse 22\nidle 499\n"
+        "hold Up 8\nidle 41\nhold Left 43\nidle 19\nhold Up 210\nidle 121\nhold Right 86\n"
+        "idle 22\nhold Up 130\nidle 30\nhold Left 43\nidle 20\nhold Up 279\nidle 4140\n"
+    )
     steps = [2250, 2965, 3805, 3985, 4285, 4705, 4945, 5090, 5310, 5745, 5900,
              6410, 6880, 7585, 8605, 8785, 9160, 10348, 10421, 10567]
     work, saved, samples = from_menu(

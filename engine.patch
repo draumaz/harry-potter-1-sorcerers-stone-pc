@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..4792558 100644
+index 7ddf7ca..6d8e5df 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,6 @@
@@ -165,7 +165,7 @@ index 7ddf7ca..4792558 100644
              "--output=${CMAKE_BINARY_DIR}/goldens/hp1-package-audit.json"
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
          COMMENT "Regenerating machine-local goldens from the configured test data root")
-@@ -4126,23 +4195,470 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
+@@ -4126,23 +4195,498 @@ hp2_add_behavior_test(prototype_archive_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/PrototypeArchiveTests.py"
  )
  
@@ -189,6 +189,9 @@ index 7ddf7ca..4792558 100644
 +set(HP1_TEST_CHESS_CHECKPOINT "" CACHE FILEPATH "Local HP1 Chess book checkpoint.json")
 +set(HP1_TEST_CHESS_PLAYER "" CACHE FILEPATH "Optional earlier player that produced the Chess book")
 +set(HP1_TEST_CHAIN_CHECKPOINT "" CACHE FILEPATH "Optional receipt from hp1_campaign_chain in this build")
++set(HP1_TEST_BROOM_CHAIN "" CACHE FILEPATH "Optional broom_school receipt for linked flight comparisons")
++set(HP1_TEST_MATCH_CHAIN "" CACHE FILEPATH "Optional cave_return receipt for linked match comparisons")
++set(HP1_TEST_ENDING_CHECKPOINT "" CACHE FILEPATH "Optional mirror_book receipt for the uninterrupted ending")
 +set(HP1_TEST_CAMPAIGN_CHECKPOINT "" CACHE FILEPATH "Optional local HP1 campaign checkpoint.json")
 +set(HP1_REFERENCE_PLAYER "" CACHE FILEPATH "Opt-in HP1 interpreter build of hp2_game_rust")
 +option(HP1_BUILD_REFERENCE_PLAYER "Provide the separate Linux HP1 interpreter build target" OFF)
@@ -271,6 +274,24 @@ index 7ddf7ca..4792558 100644
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1CampaignMatch.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --timing
 +        )
 +        set_tests_properties(hp1_campaign_timing PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 45000)
++        if(HP1_TEST_BROOM_CHAIN)
++            foreach(_mode IN ITEMS timing aspect)
++                hp2_add_behavior_test(hp1_chain_broom_${_mode} "${Python3_EXECUTABLE}" -B
++                    "${PROJECT_SOURCE_DIR}/Tests/Hp1Chain.py" "${HP1_REFERENCE_PLAYER}"
++                    "${HP1_TEST_DATA_ROOT}" "${HP1_TEST_BROOM_CHAIN}" --${_mode}
++                )
++                set_tests_properties(hp1_chain_broom_${_mode} PROPERTIES
++                    LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 10800)
++            endforeach()
++        endif()
++        if(HP1_TEST_MATCH_CHAIN)
++            hp2_add_behavior_test(hp1_chain_match_timing "${Python3_EXECUTABLE}" -B
++                "${PROJECT_SOURCE_DIR}/Tests/Hp1Chain.py" "${HP1_REFERENCE_PLAYER}"
++                "${HP1_TEST_DATA_ROOT}" "${HP1_TEST_MATCH_CHAIN}" --match
++            )
++            set_tests_properties(hp1_chain_match_timing PROPERTIES
++                LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 14400)
++        endif()
 +        hp2_add_behavior_test(hp1_timeline_sweep "${Python3_EXECUTABLE}"
 +            "${PROJECT_SOURCE_DIR}/Build/run_wgpu_smoke.py"
 +            "--build-dir=${CMAKE_BINARY_DIR}" "--engine-bin=${HP1_REFERENCE_PLAYER}"
@@ -475,6 +496,13 @@ index 7ddf7ca..4792558 100644
 +        )
 +        set_tests_properties(hp1_campaign_resume PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 7200)
 +    endif()
++    if(HP1_TEST_ENDING_CHECKPOINT)
++        hp2_add_behavior_test(hp1_campaign_ending "${Python3_EXECUTABLE}" -B
++            "${PROJECT_SOURCE_DIR}/Tests/Hp1Ending.py" "${HP1_REFERENCE_PLAYER}"
++            "${HP1_TEST_DATA_ROOT}" "${HP1_TEST_ENDING_CHECKPOINT}"
++        )
++        set_tests_properties(hp1_campaign_ending PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 3600)
++    endif()
 +    hp2_add_behavior_test(hp1_target_timing "${Python3_EXECUTABLE}" -B
 +        "${PROJECT_SOURCE_DIR}/Tests/Hp1Menu.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" --target_timing
 +    )
@@ -648,7 +676,7 @@ index 7ddf7ca..4792558 100644
  endif()
  hp2_add_behavior_test(save_format_contract "${Python3_EXECUTABLE}"
      "${PROJECT_SOURCE_DIR}/Tests/SaveFormatTests.py"
-@@ -4367,7 +4883,7 @@ if(APPLE
+@@ -4367,7 +4911,7 @@ if(APPLE
  endif()
  
  # Label taxonomy: layer labels (fast|integration|smoke|visual|manual) plus a
@@ -658,10 +686,10 @@ index 7ddf7ca..4792558 100644
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d..61a8d7f 100644
+index 8404d9d..0381b4f 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,66 @@
+@@ -2,6 +2,68 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -669,6 +697,8 @@ index 8404d9d..61a8d7f 100644
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
++        "Linux data-hp1 hp1_campaign_ending completed the Mirror, storybook, office, credits and title return in one process. A separate office reload passed hp1_campaign_resume without changing the slot.",
++        "Linux data-hp1 hp1_campaign_resume verified four column hits, four reflected hits, ten narration clips and the office autosave with 277 points. Both files matched the 30 Hz exploratory replay.",
 +        "Linux data-hp1 hp1_campaign_resume passed five potion shuffles, the four jumps and the block chamber to the third Lev5_Final book. Both saved files matched a separate replay.",
 +        "Linux data-hp1 hp1_realtime_gameplay passed all eleven Intel virtual-display cases through 3840x2160 with less than 17 ms clock difference.",
 +        "Linux data-hp1 hp1_surface_lighting checked door, gravel and grass textures in two Lev2_Inc_A views at 640x480 and 1120x480.",
@@ -1347,10 +1377,10 @@ index 8cb617f..cc1d1ce 100644
 +| Saves | `hp1_save_isolation` rejected missing slots and repair. `hp1_savepoint` crossed two more locked doors and restored the standalone slot 99 checkpoint with the locks and book consumed. `hp1_challenge_save` advanced that slot at savepoint8 after opening a gate and collecting a star. A third process reloaded the updated world and descended the stairs. `hp1_courtyard` advanced to savepoint9, reloaded the new state, activated a wall switch and crossed the moving platform to the next star. `hp1_mover_resume` matched both panels of a moving door through a manual save and reload. `hp1_slot_metadata` read a synthetic sidecar and bitmap. `hp1_slot_palette` verified a synthetic 128×128 indexed thumbnail and level-wide case-insensitive lookup across five viewport sizes. `hp1_save_roundtrip` restored 516 actors in Lev_Tut2 and loaded the world in a fresh process. Existing cache files survived unchanged and cold loads created no HP2 save cache. `hp1_save_timing` compared all 516 actor records at four checkpoints across 30, 60 and 240 Hz, including the login roll transition. | Original Windows saves, missing retail thumbnail files and inter-level continuity |
 +| Admission | `hp1_data_admission` rejects missing, mixed and duplicate roots | Other editions outside verified profile |
 diff --git a/Docs/OPERATIONS.md b/Docs/OPERATIONS.md
-index 924d0a4..94d8042 100644
+index 924d0a4..45c1f2e 100644
 --- a/Docs/OPERATIONS.md
 +++ b/Docs/OPERATIONS.md
-@@ -1262,9 +1262,345 @@ Tests carry layer labels plus data-profile labels:
+@@ -1262,9 +1262,372 @@ Tests carry layer labels plus data-profile labels:
  | `smoke` | launches the installed app against real maps |
  | `visual` | captures frames for human comparison (planned) |
  | `manual` | requires operator interaction (planned) |
@@ -1520,7 +1550,23 @@ index 924d0a4..94d8042 100644
 +return_book checkpoint. After return_book it follows the ghost, crosses
 +the balcony and verifies the mirror checkpoint at the next book.
 +The remaining stages follow the same slot through mirror → fluffy →
-+fluffy_book → snare → flykeys → chess → chess_book → final → potion_book → quirrell_book → mirror_book.
++fluffy_book → snare → flykeys → chess → chess_book → final → potion_book → quirrell_book → mirror_book → office.
++From office the test reloads the save, lets the credits scroll through
++a full cycle and returns to the title. There is no subsequent save.
++
++To verify the fight and the entire ending in one process, use the
++mirror_book receipt from the same player. The test follows the final
++transition through Snapes_Office, waits for the folio, starts the scroll
++and checks the return to the title. It requires Pillow for the frame
++comparisons. Run CTest through the host display wrapper where required.
++
++```sh
++cmake -S . -B "$b" -DHP1_TEST_ENDING_CHECKPOINT="$mirror_book"
++ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_ending$'
++```
++
++Clear HP1_TEST_ENDING_CHECKPOINT to remove the optional ending test.
++
 +Set HP1_TEST_CHESS_CHECKPOINT to the chess_book receipt for hp1_chess.
 +When comparing builds, set HP1_TEST_CHESS_PLAYER to the executable
 +that wrote that receipt. HP1_REFERENCE_PLAYER plays the segment. Each result
@@ -1548,6 +1594,17 @@ index 924d0a4..94d8042 100644
 +wrapper. Keep the printed artifact paths and any resumed runs with the
 +verification record. An individual stage or a partial chain cannot establish
 +completion.
++
++With HP1_TEST_HIGH_REFRESH enabled on Linux, a linked receipt can also
++start a timing comparison. Set HP1_TEST_BROOM_CHAIN to the broom_school
++receipt to register `hp1_chain_broom_timing` and `hp1_chain_broom_aspect`.
++Set HP1_TEST_MATCH_CHAIN to the cave_return receipt for
++`hp1_chain_match_timing`. Use the same build directory and player as the
++chain. Each comparison checks its starting stage and the full history
++before passing the slot to the ordinary flight or match checks. Reports
++go in the comparison test's own artifacts. Clear both settings after
++rebuilding. The original `hp1_broom_timing`, `hp1_broom_aspect` and
++`hp1_campaign_timing` tests still start from New Game.
 +
 +To compare bookcase collision across reference builds, use the stacks
 +checkpoint. Set HP1_TEST_STACKS_PLAYER to the exact earlier binary if

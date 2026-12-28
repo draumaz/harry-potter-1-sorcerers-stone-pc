@@ -7,7 +7,21 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and verified recovery after defeat. Separate campaign saves passed the [moving bookcase](#bookcase-collision), [library](#third-cloak-book) and [tower](#tower-and-return). The title slot reached the [fifth cloak book](#fifth-cloak-book) in Lev4_Sneak2 with all four ingredients, cleared the [weight room and cloak exit](#table-collision-and-cloak-exit) into Lev5_fluffy, cleared [Fluffy](#fluffy-and-devils-snare-entrance) into `Lev5_Snare`, cleared [Devil's Snare](#devils-snare) into `Lev5_FlyKeys`, and caught the [winged key](#flying-keys) into `Lev5_Chess`. The [Chess replay](#wizards-chess-and-the-final-chamber) reached `Lev5_Final`. The [potion puzzle](#final-potion-puzzle) replay reached its second book. The [first Quirrell encounter](#quirrell-and-the-third-book) led to the third book. The [linked run](#linking-campaign-checkpoints-to-new-game) checks every predecessor back to New Game. A [smaller local Linux build](#local-linux-player) presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing) cover 1080p through 4K. The campaign remains in progress.
+[New Game](#stones-from-new-game) reached the fourth dungeon book and
+verified recovery after defeat. Separate campaign saves progressed
+through [stealth](#tower-and-return), [Fluffy](#fluffy-and-devils-snare-entrance),
+[Devil's Snare](#devils-snare), [Flying Keys](#flying-keys) and
+[Chess](#wizards-chess-and-the-final-chamber). After the [potion puzzle](#final-potion-puzzle)
+and [block chamber](#quirrell-and-the-third-book), the [Mirror fight](#from-the-mirror-to-the-endgame-folio)
+ended with the storybook and an autosave in Snapes_Office. The
+[office reload](#office-reload-and-credits) played the scene again,
+scrolled the credits and returned to the title screen.
+
+The [linked run](#linked-campaign-through-the-levitation-lesson)
+checks each predecessor back to New Game. Full qualification remains
+in progress. A [smaller local Linux build](#local-linux-player)
+presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing)
+cover 1080p through 4K.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -9937,6 +9951,167 @@ checks clock behavior under load. The higher requested presentation
 limits exceeded the throughput of this device in this run.
 See realtime-intel-4e00f899.json.
 
+## From the Mirror to the endgame folio
+
+The last save book in Lev5_Final loads through the occupied slot.
+Four column hits are followed by four tracking spells and four direct
+volleys. Tests/Hp1Ending.py checks each column wobbling, falling and
+disappearing. It checks the tracking projectiles in flight and gone,
+the four reflected impacts, Harry's positions, the Mirror rotations
+and Quirrell's transition into stateDead. The log must contain all
+43 targeting events, including the lost locks. Seven projectiles
+reflected in the successful run. Four struck the opponent.
+
+The fight took place at 640 × 480 with offline audio. The ending
+storybook played ten narration clips on this save. The game then
+travelled to Snapes_Office and saved automatically. This additional
+campaign map has no Lev prefix. The house award raised the score
+from 217 to 277. The save retained 49 beans, three stars and all
+four ingredients. This route does not collect every card.
+
+The earlier player died on the first tracking spell. Moving while
+the opponent changed position, running away from the tracking spell
+and returning behind the glass before the volley let Harry survive.
+The first successful exploratory fight, classnext392 on 4e00f899,
+entered the storybook. The 30 Hz extension classnext395 reached the
+folio. It recorded 30,727 draws where the probe expected 30,725.
+The extra two draws came from the office transition. As with the other
+map changes the 60 Hz test checks all three progress draws, including
+the initial slot load. A sample at simulation step 8200 matched the
+60 Hz exploratory run in actors, animation, camera and audio.
+
+On 2ccc8c57 in out/hp1-final the first hp1_campaign_resume attempt
+stopped after 23,400 simulation steps relative to the load. It
+failed in 225.94 s at the missing folio check (startup-gw6crojs).
+The fight, narration, office cutscene positions and both save files
+matched the probes. The previous capture at 24,500 showed the folio.
+The extended test keeps the same inputs and adds that capture before
+stopping at 24,600. The input timeline follows the selected slot with
+11,163 steps of movement, waiting and casting.
+
+
+The extended hp1_campaign_resume passed in 342.20 s
+(startup-q7xtvlh1, checkpoint-gegsnee7). The office world was
+1,102,692 bytes with SHA-256 prefix 8a434ea194d3. The 31-byte slot
+record had prefix f1bab93a24d9. Both matched classnext395 byte for
+byte. The handoff verifier accepted this checkpoint along with
+32 others and ten player identities.
+
+## Office reload and credits
+
+From the new office save, hp1_campaign_resume passed in 186.57 s
+(startup-yx6f0mp9). The office scene played again. Escape from
+the folio started the credits. The test compared the heading at
+four positions, including its first return after a complete roll.
+Thirteen samples through the body of the credits contained distinct
+text. Escape returned to the main menu. The slot was unchanged.
+The named run used 60 Hz, 640 × 480 and offline audio. The earlier
+classnext396 ran the same scene from the separate classnext395 save.
+
+The first hp1_campaign_ending selection raced configuration and
+found no test. The first actual uninterrupted run on 2ccc8c57 in
+out/hp1-credits reached the main menu and failed in 422.27 s
+(startup-9f86cuw6). The heading at relative step 640 was one row
+lower than it was after a reload. Pixel comparisons at steps 300,
+640, 1030 and 13900 found it at rows 420, 250, 55 and 441. After a
+reload the rows were 420, 249, 55 and 440. Each comparison uses
+the opening heading captured in the same run. The test keeps exact
+rows and requires the full 280 × 17 luminance sample to match.
+
+When the wait for the fully opened folio also moved Escape later by
+1,000 steps, the heading reappeared at row 440. Run 03 failed the old
+441 expectation in 400.24 s (startup-bhhrk8k3). The revised comparison
+keeps 420, 250, 55 and 440 for this timing. The sample numbers are
+relative to the test's capture base, 192 steps before the key press.
+
+**hp1_campaign_ending passed in 328.98 s** on the next independent
+run (startup-hj0pmx35, hp1_campaign_ending-2ccc8c57-04.log).
+This single launch loaded the Mirror book, won the fight, played the
+storybook, saved in the office and completed a full credits cycle
+before returning to the title screen. All 42,437 offscreen draws were
+accounted for. Both office files matched checkpoint-gegsnee7. Neither
+ending test starts at New Game.
+
+To reproduce, use a locally verified mirror_book receipt with the same
+HP1_REFERENCE_PLAYER and HP1_TEST_DATA_ROOT. Configure
+HP1_TEST_ENDING_CHECKPOINT with that receipt's checkpoint.json. Select
+only hp1_campaign_ending. For separate processes, configure
+HP1_TEST_CAMPAIGN_CHECKPOINT with the same receipt, select
+hp1_campaign_resume, then repeat with the resulting office receipt.
+See Docs/OPERATIONS.md for commands. Keep all saves and images private.
+
+## Linked campaign through the levitation lesson
+
+The 2ccc8c57 New Game chain continued in out/hp1-route. In
+hp1_campaign_chain-2ccc8c57-05.log, the fall and all six platforms
+passed, yielding checkpoint-xxj0f6pr. The third book world matched
+the previous successful crossing byte for byte. The gnome room
+opened and Harry reached the flight lesson. The test failed in
+280.81 s at the inventory check. Two gnomes had taken both beans,
+leaving zero on the save where the route requires one.
+
+The revised angle let Harry pick up one of the dropped beans and
+interrupt the second attack. A later spell locked onto a vase before
+the final adjustment. The checked route retains the hit, all three
+stuns, both opening door angles, the fifth star, story poses, start
+of the flight trial and the first two changes of hoop. Run 06 passed
+that room (startup-48lcpjnh, checkpoint-7gbk7lk3), all 82 hoops
+(startup-dv6x_jri, checkpoint-durk5hiy), the locks and levitation
+lesson (startup-qus43zbw, startup-kom6oc9s, checkpoint-aq5lao_g).
+
+The next two grates opened. The first levitation spell missed its
+block, and no book was written in startup-2phjo3z5. The frame tally
+was 12,565 against 12,566 required, stopping run 06 in 613.40 s.
+A comparison of the 80 ordered gameplay segments before and after
+splitting later groups at individual books found identical function
+order. The new grouping records 73 receipts and checks the final
+credit roll separately, without manufacturing a save on return to
+the title. See more-save-groups.log in the workstation test logs.
+
+
+A different route out of the second grate passed the gnome while it
+hid. A small pitch change selected the far block first. The nearer
+block then landed on the other plate. The first two-block probe to
+reach the book on this player (classnext409) registered an extra
+target and collected the book before the required 9,600-step sample.
+Waiting instead of making that cast kept the target sequence intact.
+Exiting the gnome room immediately and turning towards the book in
+the courtyard avoided repeated hits in the doorway. The direct map
+version of grate_inputs still emits exactly its original input stream.
+
+Run 07 completed that stage in startup-6ahfroaj, producing
+checkpoint-7_0u80o5. All 12,566 offscreen draws, 81 targeting
+events, two block positions, plate heights, star and book lifetimes,
+inventory and recovery checks passed before the driver opened the
+new save for the courtyard. This is an intermediate result.
+
+## Intel timeline, controls and sound
+
+These CTests passed with player 4e00f899 on Intel UHD under headless
+Gamescope. The timeline sweep reported 240 presented frames per map
+for 41 maps, 9,840 in total. All 41 records reported zero occluded,
+outdated or other failed frames. The audio tests use offline output.
+See out/hp1-display/Testing/HP2/plan-baseline/Artifacts, with the test
+name followed by -intel-gs-4e00f899.log.
+
+| Test | Seconds | Test | Seconds |
+| --- | ---: | --- | ---: |
+| hp1_alohomora_timing | 296.19 | hp1_audio | 43.41 |
+| hp1_audio_sweep | 140.92 | hp1_audio_timing | 25.97 |
+| hp1_cutscene | 8.31 | hp1_data_admission | 0.48 |
+| hp1_dxt1_gpu | 285.51 | hp1_flight | 30.13 |
+| hp1_high_refresh | 52.16 | hp1_lesson_target | 195.50 |
+| hp1_level_audio | 15.33 | hp1_match_aspect | 154.55 |
+| hp1_match_timing | 235.18 | hp1_menu_input | 42.79 |
+| hp1_mover_resume | 61.06 | hp1_pawn_visibility | 32.28 |
+| hp1_quidditch | 8.32 | hp1_release_aim | 67.55 |
+| hp1_render_rng | 42.13 | hp1_save_isolation | 17.97 |
+| hp1_spell | 23.17 | hp1_spell_lesson | 163.53 |
+| hp1_spell_projection | 49.17 | hp1_surface_lighting | 10.06 |
+| hp1_target_timing | 363.06 | hp1_timeline_sweep | 265.52 |
+| hp1_title_music | 35.17 | hp1_wand | 31.33 |
+| hp1_wide_effects | 34.29 | hp1_wingardium_timing | 613.67 |
+
 ## Changed files
 
 ```text
@@ -9966,6 +10141,7 @@ Tests/Hp1Chess.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Dittany.py
+Tests/Hp1Ending.py
 Tests/Hp1Final.py
 Tests/Hp1FireCaves.py
 Tests/Hp1FireSeeds.py

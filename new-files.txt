@@ -14,6 +14,7 @@ Tests/Hp1Chess.py
 Tests/Hp1ClassLayout.py
 Tests/Hp1Display.py
 Tests/Hp1Dittany.py
+Tests/Hp1Ending.py
 Tests/Hp1Final.py
 Tests/Hp1FireCaves.py
 Tests/Hp1FireSeeds.py

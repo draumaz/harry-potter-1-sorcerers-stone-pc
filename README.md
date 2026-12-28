@@ -4,18 +4,20 @@ This repository contains the HP1 porting changes for [cefege’s shared Rust eng
 
 ## Port progress
 
-![60% of port milestones verified. Campaign runs reached all 29 maps.](Docs/progress.svg)
+![60% of port milestones verified. Campaign runs reached all 30 maps.](Docs/progress.svg)
 
-**Harry reached the Mirror on Linux.** The first encounter with Quirrell passed, including the broken walkway, both blocks and the third save book in `Lev5_Final`. The Mirror fight, ending and credits still need verification.
+**The ending and credits run on Linux.** From the last book, Harry won the Mirror fight, saved in the office with 277 points, rolled the credits and returned to the title screen in one launch. A second test reloaded that save and verified the credits again. Verification of the whole route from New Game is still in progress.
 
 | How the run started | Furthest point reached |
 | --- | --- |
 | [New Game](Docs/HP1_PORT_STATUS.md#stones-from-new-game) | **18 maps.** The longest verified run reached the fourth dungeon book and recovered from defeat across 51 launches. |
-| [Campaign checkpoints](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) | **11 more maps.** The same slot progressed through the troll, the second Quidditch match, both stealth levels and the chambers beyond Fluffy. |
+| [Campaign checkpoints](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) | **12 more maps.** The same slot progressed through the troll, the second Quidditch match, both stealth levels, the chambers beyond Fluffy and the final office. |
 
-The lower bar counts each `Lev*.unr` map once when campaign play reaches it. Direct launches don’t count. The upper bar credits the campaign only after a verified playthrough from New Game through the ending.
+The lower bar counts 29 `Lev*.unr` maps and `Snapes_Office.unr`, which the game loads after the last storybook. Each map counts once. Direct launches don’t count. The upper bar credits the campaign only after a verified playthrough from New Game through the ending.
 
 ### Latest campaign tests
+
+The [Mirror replay](Docs/HP1_PORT_STATUS.md#from-the-mirror-to-the-endgame-folio) checks four falling columns, four reflected hits and ten narration clips. Both files in the office save matched a separate run byte for byte. The [office reload](Docs/HP1_PORT_STATUS.md#office-reload-and-credits) checks a full credits cycle and keeps the save intact.
 
 The [block chamber replay](Docs/HP1_PORT_STATUS.md#quirrell-and-the-third-book) reached the same book twice from the previous save. Both files matched byte for byte. A [linked campaign test](Docs/HP1_PORT_STATUS.md#linking-campaign-checkpoints-to-new-game) now checks every save back to New Game, including the player and data versions.
 
@@ -38,7 +40,7 @@ The upper bar counts ten equally weighted milestones. The campaign earns its mil
 ### Still open
 
 - [ ] **Native bindings** — Resolve the remaining networking and web functions. The full layout check currently stops at `IpDrv.InternetLink.Validate`.
-- [ ] **Campaign** — Complete the final chamber and verify the full route from New Game through the credits.
+- [ ] **Campaign** — Verify the full route from New Game through the credits.
 - [ ] **Original saves** — Check compatibility with saves created by the retail Windows game.
 - [ ] **Release build** — Compile HP1 scripts for the shipping player, verify physical high-refresh output and finish HP2 regression testing.
 
@@ -143,6 +145,8 @@ The [historical test index](Docs/HP1_PORT_STATUS.md#named-hp1-tests) covers earl
 | [Wizard’s Chess](Docs/HP1_PORT_STATUS.md#wizards-chess-and-the-final-chamber) | Reload the book, clear all eight pieces, enter the final map and save at the top of the stairs. |
 | [Final potion puzzle](Docs/HP1_PORT_STATUS.md#final-potion-puzzle) | Follow the bottle through five shuffles, clear the fire and save before the broken walkway. |
 | [Quirrell](Docs/HP1_PORT_STATUS.md#quirrell-and-the-third-book) | Jump four gaps, move two blocks under fire, climb to the ledge, collect three frogs and save before the Mirror. |
+| [Mirror and ending](Docs/HP1_PORT_STATUS.md#from-the-mirror-to-the-endgame-folio) | Bring down four columns, dodge four tracking spells and reflect four hits. The storybook leads to an autosave in `Snapes_Office`. |
+| [Credits](Docs/HP1_PORT_STATUS.md#office-reload-and-credits) | Reload the office, open the credits from the folio, wait for the first heading to reappear and return to the title screen. |
 
 ### Rendering and timing
 
@@ -221,7 +225,8 @@ The long campaign tests start from New Game with a private save directory and in
 | `hp1_troll` | Nine jumps and the chase book, full run interrupted |
 | `hp1_second_match` | Bathroom fight, second Quidditch win and first patrol in `Lev4_Sneak`, full run interrupted |
 | `hp1_sneak` | First cloak patrol and book from New Game. [Interrupted](Docs/HP1_PORT_STATUS.md#interrupted-stealth-replay) on launch 31 of 64. |
-| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Includes the [Chess book](Docs/HP1_PORT_STATUS.md#chess-save-book) and three books in the final map. |
+| `hp1_campaign_resume` | [Run one segment](Docs/HP1_PORT_STATUS.md#first-cloak-patrol) from a local checkpoint. Includes the [Chess book](Docs/HP1_PORT_STATUS.md#chess-save-book), three books in the final chamber, the office save and credits. |
+| `hp1_campaign_ending` | [Fight through the ending and return to the title](Docs/HP1_PORT_STATUS.md#office-reload-and-credits) from the Mirror book in one launch. |
 | `hp1_campaign_chain` | [Follow the campaign from New Game](Docs/HP1_PORT_STATUS.md#linking-campaign-checkpoints-to-new-game) with a verified history of saves. Full qualification is in progress. |
 | `hp1_bookshelf` | [Moving bookcase regression](Docs/HP1_PORT_STATUS.md#bookcase-collision) from the second cloak book |
 | `hp1_bookshelf_timing` | [The same five casts and two ledge climbs](Docs/HP1_PORT_STATUS.md#bookcase-timing) at 30, 60 and 240 Hz. Requires `HP1_TEST_HIGH_REFRESH=ON`. |

@@ -16,6 +16,7 @@ import Hp1CaveReturn
 import Hp1Chase
 import Hp1Chess
 import Hp1Dittany
+import Hp1Ending
 import Hp1Final
 import Hp1FireCaves
 import Hp1FireSeeds
@@ -77,34 +78,52 @@ ROUTE = (
     ("broom_school", Hp1Flipendo.finish_challenge),
     ("school", Hp1BroomSchool.broom_school),
     ("levitation", Hp1SchoolBooks.locks, Hp1SchoolBooks.levitation),
-    ("school_exit", Hp1SchoolExit.third_book, Hp1SchoolExit.across_courtyard),
-    ("lower_hall", Hp1LowerHall.hall_book, Hp1LowerHall.hall_exit),
+    ("third_school_book", Hp1SchoolExit.third_book),
+    ("school_exit", Hp1SchoolExit.across_courtyard),
+    ("hall_book", Hp1LowerHall.hall_book),
+    ("lower_hall", Hp1LowerHall.hall_exit),
     ("grounds", Hp1Grounds.snail_gates),
     ("greenhouse", Hp1Greenhouse.through_garden),
     ("incendio", Hp1Incendio.lesson_book),
-    ("herbology", Hp1Herbology.star_book, Hp1Herbology.flying_pests),
-    ("rain", Hp1Rain.tree_book, Hp1Rain.courtyard),
-    ("vines", Hp1Vines.vine_book, Hp1Vines.upper_book),
+    ("greenhouse_book", Hp1Herbology.star_book),
+    ("herbology", Hp1Herbology.flying_pests),
+    ("tree_book", Hp1Rain.tree_book),
+    ("rain", Hp1Rain.courtyard),
+    ("vine_book", Hp1Vines.vine_book),
+    ("vines", Hp1Vines.upper_book),
     ("fountain", Hp1Fountain.grounds_return),
-    ("chase", Hp1Chase.takeoff, Hp1Chase.chase_win),
-    ("forest", Hp1Forest.leave_grounds, Hp1Forest.climb_logs),
-    ("bridges", Hp1Bridges.second_book, Hp1Bridges.forest_exit),
-    ("fire_caves", Hp1FireCaves.first_book, Hp1FireCaves.second_book),
-    ("fire_seeds", Hp1FireSeeds.third_book, Hp1FireSeeds.fourth_book),
-    ("cave_return", Hp1CaveReturn.fifth_book, Hp1CaveReturn.cave_exit),
+    ("takeoff", Hp1Chase.takeoff),
+    ("chase", Hp1Chase.chase_win),
+    ("forest_entry", Hp1Forest.leave_grounds),
+    ("forest", Hp1Forest.climb_logs),
+    ("forest_book", Hp1Bridges.second_book),
+    ("bridges", Hp1Bridges.forest_exit),
+    ("first_cave_book", Hp1FireCaves.first_book),
+    ("fire_caves", Hp1FireCaves.second_book),
+    ("third_cave_book", Hp1FireSeeds.third_book),
+    ("fire_seeds", Hp1FireSeeds.fourth_book),
+    ("fifth_cave_book", Hp1CaveReturn.fifth_book),
+    ("cave_return", Hp1CaveReturn.cave_exit),
     ("first_match", Hp1CampaignMatch.win_match),
-    ("lumos", Hp1Lumos.stair_book, Hp1Lumos.learn_lumos),
-    ("gargoyles", Hp1Gargoyles.first_book, Hp1Gargoyles.second_book,
-     Hp1Gargoyles.encounter_loss, Hp1Gargoyles.third_book),
-    ("lumos_exit", Hp1LumosExit.fourth_book, Hp1LumosExit.final_crossing,
-     Hp1LumosExit.dungeon_entrance),
-    ("potions", Hp1Potions.trapdoor, Hp1Potions.block_room),
-    ("stones", Hp1Stones.third_book, Hp1Stones.fourth_book, Hp1Stones.baron_loss),
+    ("stair_book", Hp1Lumos.stair_book),
+    ("lumos", Hp1Lumos.learn_lumos),
+    ("first_lumos_book", Hp1Gargoyles.first_book),
+    ("second_lumos_book", Hp1Gargoyles.second_book),
+    ("gargoyles", Hp1Gargoyles.encounter_loss, Hp1Gargoyles.third_book),
+    ("fourth_lumos_book", Hp1LumosExit.fourth_book),
+    ("last_lumos_book", Hp1LumosExit.final_crossing),
+    ("lumos_exit", Hp1LumosExit.dungeon_entrance),
+    ("trapdoor", Hp1Potions.trapdoor),
+    ("potions", Hp1Potions.block_room),
+    ("third_dungeon_book", Hp1Stones.third_book),
+    ("stones", Hp1Stones.fourth_book, Hp1Stones.baron_loss),
     ("bark", Hp1Bark.second_ingredient),
-    ("wall", Hp1Wall.wall_book, Hp1Wall.upper_book),
+    ("wall_book", Hp1Wall.wall_book),
+    ("wall", Hp1Wall.upper_book),
     ("mucus", Hp1Mucus.third_ingredient),
     ("gallery", Hp1Gallery.missed_platform, Hp1Gallery.gallery_book),
-    ("dittany", Hp1Dittany.fourth_ingredient, Hp1Dittany.enter_chase),
+    ("fourth_ingredient", Hp1Dittany.fourth_ingredient),
+    ("dittany", Hp1Dittany.enter_chase),
     ("troll", Hp1Troll.chase_book),
     ("bathroom", Hp1Bathroom.bathroom_fight),
     ("second_match", Hp1SecondMatch.second_win),
@@ -124,6 +143,7 @@ ROUTE = (
     ("potion_book", Hp1Final.potion_book),
     ("quirrell_book", Hp1Final.potion_puzzle),
     ("mirror_book", Hp1Final.block_chamber),
+    ("office", Hp1Ending.office_save),
 )
 
 
@@ -151,20 +171,39 @@ def verify_history(folder, path, stages, identity):
         raise ValueError("New Game has an unexpected predecessor")
 
 
-def recover(binary, root, path):
-    folder = Path(os.environ["HP2_ARTIFACT_DIR"]).resolve()
+def read_chain(binary, root, path, folder):
     path = path.resolve()
     stage, files = Hp1Resume.load_checkpoint(binary, root, path)
     stages = [group[0] for group in ROUTE]
     start = stages.index(stage) + 1
-    if start == len(stages):
+    if start == len(stages) and stage != "office":
         raise ValueError("The supplied chain has no remaining segments")
     verify_history(folder, path, stages[:start], Hp1Resume.identity(binary, root))
     return start, files, digest(path)
 
 
+def recover(binary, root, path):
+    return read_chain(binary, root, path, Path(os.environ["HP2_ARTIFACT_DIR"]).resolve())
+
+
+def compare(binary, root, path, mode):
+    # Only read the campaign test's verified saves. Write comparison runs
+    # and reports into the separately registered test's own artifacts.
+    folder = Path(os.environ["HP2_ARTIFACT_DIR"]).resolve().parents[1]
+    start, files, _ = read_chain(binary, root, path, folder / "hp1_campaign_chain" / "Artifacts")
+    stage = ROUTE[start - 1][0]
+    print(f"Validated {start} stages from New Game through {stage}", flush=True)
+    if stage == "broom_school" and mode in ("--timing", "--aspect"):
+        Hp1BroomSchool.compare_lesson(binary, root, files, mode)
+    elif stage == "cave_return" and mode == "--match":
+        Hp1CampaignMatch.compare_matches(binary, root, files)
+    else:
+        raise ValueError(f"Invalid comparison {mode} at {stage}")
+
+
 def campaign(binary, root, path=None):
     start, files, source = recover(binary, root, path) if path else (0, None, None)
+    receipt = path
     for stage, *segments in ROUTE[start:]:
         for segment in segments:
             print(f"HP1 chain to {stage} via {segment.__module__}.{segment.__name__}", flush=True)
@@ -177,8 +216,12 @@ def campaign(binary, root, path=None):
     stages = [group[0] for group in ROUTE]
     verify_history(Path(os.environ["HP2_ARTIFACT_DIR"]).resolve(), receipt.resolve(), stages,
                    Hp1Resume.identity(binary, root))
-    print(f"HP1 campaign verified from New Game through {stages[-1]} in {len(stages)} stages")
+    Hp1Ending.credits(binary, root, files)
+    print(f"HP1 campaign verified from New Game through {len(stages)} saves and the credits")
 
 
 if __name__ == "__main__":
-    campaign(*map(Path, sys.argv[1:]))
+    if len(sys.argv) == 5:
+        compare(*map(Path, sys.argv[1:4]), sys.argv[4])
+    else:
+        campaign(*map(Path, sys.argv[1:]))
