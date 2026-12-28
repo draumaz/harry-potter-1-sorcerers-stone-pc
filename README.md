@@ -2,7 +2,9 @@
 
 A native Linux x86-64 port of *Harry Potter and the Sorcerer's Stone* (2001, US PC retail) built on [cefege's shared Rust Unreal Engine 1 reimplementation](https://github.com/cefege/harry-potter-2-chamber-of-secrets-pc/tree/1f8aa95d0a8dde62eb58de628815d3a07df80428).
 
-It runs the original retail game packages directly on modern Linux with Vulkan rendering, native audio, true Hor+ widescreen/ultrawide support, and high-refresh presentation—without Wine, Proton, Direct3D 7 wrappers, or legacy Windows DRM.
+**The Linux interpreter preview now plays from New Game through the credits.** The native player reads your original retail packages directly, renders with Vulkan and supports widescreen displays. It runs without Wine or Proton.
+
+The [v1.0.0 target](#release-checklist) is offline single-player on Linux x86-64. The native player runs the scripts from your own disc. Start a new game or use saves created by this port. Back up your saves before testing.
 
 > **Bring your own game data.** No copyrighted game assets, disc images, executables, or saved games are included in this repository. You need your own copy of the US English PC release.
 
@@ -12,44 +14,47 @@ It runs the original retail game packages directly on modern Linux with Vulkan r
 
 | Area | Original 2001 Windows PC Release | Native Linux Rust Port |
 | --- | --- | --- |
-| **Platform & DRM** | 32-bit Windows 98/XP binary, Direct3D 7 / software renderer, SafeDisc disc check | Native 64-bit Linux x86-64 Rust executable with Vulkan (`wgpu`), compatible back to glibc 2.35 (Ubuntu 22.04+ / Arch) |
-| **Widescreen & 4K** | 4:3 only (stretched or cropped on modern monitors) | True **Hor+ projection** verified across 4:3, 16:9, 21:9, and 32:9 up to **3840×2160 (4K)**; aspect-preserved HUD, menus, subtitles, and cutscenes; accurate mouse and spell targeting at every aspect ratio |
-| **High Refresh Rate** | Frame-rate-coupled UE1 loop; physics, doors, broom flight, and cutscenes break at high FPS | **Fixed 60 Hz simulation** decoupled from rendering, verified across 30–240 Hz; defaults to **borderless fullscreen** at native desktop resolution and monitor refresh rate |
-| **Performance** | Legacy single-threaded D3D7 path | Modern Vulkan renderer with hardware-friendly mipmaps and texture upload caching; measured **200+ FPS in Quidditch** and **500+ FPS in dungeons** at 1080p (**155–300 FPS at 4K**) on a laptop NVIDIA Quadro T1000 Max-Q |
-| **Audio** | Legacy DirectSound / Galaxy 3D audio | Native Rust audio engine over **PulseAudio / ALSA** with HRTF spatial audio (SADIE H14) and built-in MPEG Layer II music + UE1 sound decoding |
-| **Input** | Legacy DirectInput mouse/keyboard | Native **X11 (`xinput2`) and Wayland (`zwp_relative_pointer_v1`)** relative mouse support, plus modern gamepad support (`gilrs` + SDL GameControllerDB) |
-| **Saves & Reliability** | Writes into install directory; prone to actor bloat and crashes on modern OSes | Clean XDG per-user data and save layout (`~/.local/share/harry-potter-1/User/Save`); fixes save-file actor bloat (such as expired forest snail trails causing stack overflows), mid-motion door save drift, and numerous UE1 stability bugs |
-| **Installation** | 2001 InstallShield wizard | Single-command SHA-256-verified disc importer (`./play --install-data`) that copies only the 269 required US retail data files and leaves the Windows binary behind |
+| **Platform** | 32-bit Windows executable | Native 64-bit Linux executable with Vulkan (`wgpu`). The tested portable build uses glibc 2.35. |
+| **Widescreen** | 4:3 layout | Hor+ widens the view while preserving vertical framing. Checks cover 4:3, 16:10, 16:9, 21:9 and 32:9, including HUD and mouse alignment. |
+| **Frame pacing** | Legacy UE1 timing | Fixed 60 Hz simulation with separate presentation. Tests cover 30–240 FPS, uncapped rendering and VSync. The player defaults to borderless fullscreen at desktop resolution. |
+| **Rendering** | Legacy Direct3D 7 or software rendering | Cached texture uploads and mipmaps. [Live measurements](#performance) cover 1080p through 4K. |
+| **Audio** | DirectSound / Galaxy | Native Linux audio, spatial mixing and decoding of the game's MPEG Layer II streams. |
+| **Input** | Windows keyboard and mouse | Linux relative mouse input and corrected pointer and spell coordinates in wide viewports. The shared engine also includes gamepad support. |
+| **Saves** | Local installation | Per-user save slots, separate from installed data. Tests cover slot switching, moving doors, death and reload. |
+| **Installation** | InstallShield | The local installer verifies and copies 269 US English retail files. The Windows executable stays on the disc. |
 
 ---
 
 ## Quick Start (Packaged Linux Preview)
 
-If you have built or extracted the local Linux archive (`hp1-linux-x86_64-preview`), mount your US English PC disc (the folder containing `System`, `Maps`, and `Music`) and run:
+[Build the preview](#building-from-source) and extract it into a new directory. Mount your US English PC disc and locate the folder containing `System`, `Maps` and `Music`. In the extracted `hp1-linux-x86_64-preview` directory, run
 
 ```sh
+sha256sum -c SHA256SUMS
 ./play --install-data "/path/to/disc"
 ./play --check-data
 ./play
 ```
 
-- `--install-data` copies and SHA-256-verifies all 269 required retail files (including the English configuration template from `System/0`) into `$XDG_DATA_HOME/harry-potter-1/Unreal` (default `~/.local/share/harry-potter-1/Unreal`). It never overwrites an existing directory.
-- Run `./play -window` to launch in windowed mode, or `./play "/path/to/Unreal"` to point at an already-prepared data directory.
-- Saves and user configuration are stored cleanly under `$XDG_DATA_HOME/harry-potter-1/User` (`~/.local/share/harry-potter-1/User`). Use a separate `XDG_DATA_HOME` for an isolated test profile.
-- Verify the package files anytime with `sha256sum -c SHA256SUMS`.
+Install once. The installer refuses to overwrite an existing directory. For later launches run `./play` or `./play -window`. You can also use `./play "/path/to/Unreal"` with a separately prepared data directory.
 
-### System Requirements
+The default location is `~/.local/share/harry-potter-1/`, or `$XDG_DATA_HOME/harry-potter-1/` when an absolute data home is set. The disc files go in `Unreal/`, saves in `User/Save/`, and preferences in `User/HP.ini` and `User/User.ini`.
 
-- **OS:** Linux x86-64 (glibc 2.35 or newer; verified on Arch Linux and Ubuntu 22.04 Jammy runtime)
-- **GPU:** Vulkan-capable GPU (verified on NVIDIA and Intel UHD Graphics)
-- **Display & System Libraries:** X11 or Xwayland (with native Wayland pointer support), GTK 3, `libX11`, `libudev`, PulseAudio / ALSA
-- **Data:** User-supplied US English retail PC copy of *Harry Potter and the Sorcerer's Stone* (Python 3.10+ is only needed for `--install-data` / `--check-data`)
+### Display settings
+
+The player uses the monitor refresh rate when available. To choose a cap, close the game, back up `User/HP.ini` and set `FrameRateLimit` in its existing `[Engine.GameEngine]` section. Use a value such as `60`, `120` or `144`, or `0` for no software cap. Set `UseVSync=True` or `UseVSync=False` under `[WgpuDrv.WgpuRenderDevice]`. Add that section if absent. Restart the player to apply the settings.
+
+### System requirements
+
+- **Linux x86-64** with a Vulkan driver, X11 or Xwayland, GTK 3, libX11, libudev, PulseAudio and ALSA libraries.
+- **glibc 2.35** for the tested portable build. A build linked against a newer system can require a newer glibc.
+- **Python 3.10 or newer** for installation and data checks. Running the extracted player with prepared data does not require Python.
 
 ---
 
 ## Building from Source
 
-This repository distributes the HP1 porting patch and original port files cleanly separated from upstream engine history.
+The repository contains a patch against a pinned upstream commit and the additional HP1 source files.
 
 ### 1. Assemble the Engine Tree
 
@@ -62,7 +67,7 @@ cd ../hp1-engine
 
 ### 2. Prepare Retail Data & Build
 
-Follow `Docs/BUILDING.md` in the assembled tree for Rust/CMake toolchain setup, then run:
+Follow `Docs/BUILDING.md` in the assembled tree for Rust and CMake setup. From that tree, run
 
 ```sh
 disc=/path/to/mounted/disc
@@ -77,38 +82,54 @@ ctest --test-dir out/hp1-managed --no-tests=error -R '^hp1_data_admission$'
 out/hp1-managed/hp1-reference/release/hp2_game_rust -datadir="$PWD/HarryPotter1/Unreal"
 ```
 
-To create the standalone distributable Linux tarball (with `./play`, `tools/prepare_hp1_data.py`, licenses, and `SHA256SUMS`):
+To package the player, install GNU `readelf` and run
 
 ```sh
 cmake --build out/hp1-managed --target hp1_linux_preview
 ```
 
-See **Build a local HP1 preview** in `Docs/OPERATIONS.md` inside the assembled tree for glibc sysroot linking and archive verification.
+The build prints the archive path under `out/hp1-managed/hp1-preview/`. It includes the launcher, installer, licenses and checksums. See **Build a local HP1 preview** in the assembled tree's `Docs/OPERATIONS.md` for glibc sysroot linking and archive verification.
 
 ---
 
 ## Status & Verification
 
-![60% of port milestones verified. All 30 campaign maps reached (29 from New Game). 70 of 73 saves matched across NVIDIA and Intel.](Docs/progress.svg)
+![Seven of ten milestones verified. All 30 campaign maps reached from New Game. All 73 saves matched between NVIDIA and Intel.](Docs/progress.svg)
 
-All **30 campaign maps** (every `Lev*.unr` through `Snapes_Office.unr`), **all 41 maps** in the retail data set, the **Mirror of Erised boss fight**, **storybook ending**, **credits**, and **return to title** run natively on Linux. Independent NVIDIA, Intel, and 269-file disc-installation chains have now verified **70 of 73 saves from New Game** (29 of 30 campaign maps, through `potion_book` in `Lev5_Final.unr`) with **70/73 byte-identical saves (140 files)** across NVIDIA and Intel—leaving only the final 3 saves (`quirrell_book`, `mirror_book`, `office`) and credits to close the end-to-end New Game chain.
+Three independent [New Game campaigns](Docs/HP1_PORT_STATUS.md#new-game-through-the-credits) passed all 73 saves, the office reload, the full credits scroll and the return to title. The player used the normal menu, gameplay inputs and occupied save slot. Each checkpoint links back to the previous one. The test starts fresh player processes to verify that the game can resume.
 
-### Verified Capabilities
+The NVIDIA and Intel runs using the same data matched **all 146 files byte for byte**. The third run used the 269-file US English disc installation. The 30 campaign maps are a subset of the 41 maps covered by a separate rendering sweep.
 
-- **Retail data & loader:** Rust package loader and independent verifier agree across all 242 US retail packages and all 269 installed disc files.
-- **Full campaign & saves:** Opening menu through lessons, challenges, Quidditch matches, dungeons, stealth, library, Fluffy, Devil's Snare, Flying Keys, Wizard's Chess, final chambers, Mirror fight, office autosave, and credits. Death/reload recovery and slot switching preserve inventory, stars, and house points.
-- **Rendering & performance:** Bit-exact rendering verified across NVIDIA and Intel (`hp1_render_compare`), 41/41 map sweep, dual-format P8/DXT1 texture and mipmap pipeline, surface lighting, and 155–504 FPS live frame pacing from 1080p to 4K on a Quadro T1000 Max-Q.
-- **Widescreen & high-refresh determinism:** Hor+ projection, menu/HUD alignment, mouse clicks, spell targeting, cutscene framing, audio timing, and 60 Hz physics match across 4:3–32:9 and 30–240 Hz.
-- **Audio & Linux compatibility:** Title music, dialogue, and ambient effects verified offline and over PulseAudio; glibc 2.35 preview package verified on both Arch Linux and Ubuntu 22.04 Jammy runtime.
+### Performance
 
-### Current Limitations & Remaining Work
+Uncapped averages and 1% lows on a Quadro T1000 Max-Q laptop GPU, measured on virtual displays. Actual rates depend on the hardware and scene.
 
-- **Interpreter build only (for now):** The player currently runs HP1 UnrealScript via the reference VM interpreter rather than ahead-of-time compiled scripts (which requires an offline `.NET` script-export pass).
-- **Original Windows saves:** Cross-compatibility with save files created by the 2001 Windows executable has not yet been tested.
-- **Physical high-refresh display:** High-FPS pacing (up to 240 FPS) has been measured on virtual displays; physical >60 Hz monitor scanout remains to be tested.
-- **Stock network packages:** HP1 is single-player, and full loading of Epic's unused stock multiplayer/web packages (`IpDrv`, `IpServer`, `UBrowser`, `UWeb`) still stops at `IpDrv.InternetLink.Validate`.
-- **Direct launch of `Lev3_Quid2`:** Launching the second Quidditch map directly from the command line (bypassing campaign play) starts below the pitch due to original league-mode map script behavior; playing it normally in the campaign works properly.
-- **HP2 regression testing:** HP2 retains its own default player and data root; full HP2 retail/prototype qualification is outside this HP1-only workspace.
+| Resolution | Quidditch average / 1% low | Dungeon average / 1% low |
+| --- | ---: | ---: |
+| 1920 × 1080 | 200.57 / 114.75 FPS | 504.49 / 273.91 FPS |
+| 2560 × 1440 | 183.92 / 109.78 FPS | 483.26 / 268.43 FPS |
+| 3840 × 2160 | 155.35 / 97.19 FPS | 299.59 / 214.01 FPS |
+
+With a 240 FPS cap at 1080p the dungeon reached 240.00 FPS and Quidditch averaged 200.66 FPS. The optimized renderer matched the previous version in all 30 frame and state comparisons on each GPU. That test compares two builds on the same GPU.
+
+### Release checklist
+
+The standalone Linux build is being checked with a clean disc installation, a full campaign on the packaged executable, save and reload tests, and an audit of the files and notices in the archive. It uses the same interpreter as the verified campaigns.
+
+The graphic tracks the broader engine project. Seven of its ten milestones have passed. The last three remain open for that project and fall outside the standalone Linux release.
+
+- [x] US retail data preparation and agreement between the Rust loader and independent reader on all 242 packages.
+- [x] Title menu and all 41 maps.
+- [x] Rendering and audio, including a live PulseAudio stream to a virtual output.
+- [x] Widescreen projection, UI alignment, mouse input and spell targeting.
+- [x] Gameplay timing, including the first campaign match at seven render rates and five aspect ratios.
+- [x] Saving, restoring and switching slots.
+- [x] Complete campaign from New Game through credits.
+- [ ] **Native bindings.** Loading `IpDrv`, `IpServer`, `UBrowser` and `UWeb` still stops at `IpDrv.InternetLink.Validate`.
+- [ ] **Original saves.** Test saves produced by the 2001 Windows game.
+- [ ] **Shared engine release.** Produce and verify compiled HP1 scripts, test physical high-refresh output and finish HP2 regression checks with the required game data. The offline .NET exporter and its source files are absent.
+
+Launching `Lev3_Quid2` directly starts below the pitch. The normal campaign entry works. See the [port report](Docs/HP1_PORT_STATUS.md) for hardware limits, failed checks and reproduction steps.
 
 ---
 
@@ -119,7 +140,7 @@ Full technical history, failure investigations, hardware measurements, and repro
 
 ### Key CTest Targets
 
-Run individual integration tests from a configured build directory (use `env -u WAYLAND_DISPLAY` or your headless display wrapper if running offscreen):
+Select one test at a time in a configured build. On a headless host, wrap the outer CTest command once with the host display helper. For example, on a desktop with a display available, run
 
 ```sh
 ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_smoke$'
@@ -128,11 +149,13 @@ ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_s
 | Test Group | Coverage |
 | --- | --- |
 | `hp1_data_admission`, `hp1_preview_install`, `hp1_preview_launch` | 269-file disc installation, SHA-256 verification, clean user profile launch |
-| `hp1_smoke`, `hp1_extended_smoke`, `hp1_desktop_sweep`, `hp1_render_compare` | Boot, 41-map sweep, bit-exact GPU rendering comparison, surface lighting |
+| `hp1_smoke`, `hp1_extended_smoke`, `hp1_desktop_sweep`, `hp1_timeline_sweep`, `hp1_render_compare`, `hp1_surface_lighting` | Boot, 41-map presentation, frame and state comparison on the same GPU, surface lighting |
 | `hp1_menu_input`, `hp1_audio`, `hp1_save_roundtrip`, `hp1_slot_switch` | Stock menus, audio mixer, save/reload, multi-slot switching |
 | `hp1_widescreen_projection`, `hp1_ui_alignment`, `hp1_mouse_accuracy`, `hp1_spell_projection`, `hp1_wide_lesson`, `hp1_wide_cutscene`, `hp1_wide_effects`, `hp1_match_aspect` | Hor+ framing, HUD/menu layout, mouse/spell aiming, cutscenes, and Quidditch across 4:3–32:9 |
 | `hp1_high_refresh`, `hp1_frame_independence`, `hp1_gameplay_timing`, `hp1_jump_timing`, `hp1_save_timing`, `hp1_audio_timing`, `hp1_realtime_quidditch`, `hp1_realtime_gameplay` | Fixed 60 Hz determinism (30–240 Hz) and live 1080p/1440p/4K/21:9 frame pacing |
-| `hp1_campaign_chain`, `hp1_campaign_resume`, `hp1_campaign_ending`, `hp1_chain_compare` | Cryptographically chained New Game progression through all 73 saves, cross-GPU byte-identical save verification, and credits |
+| `hp1_campaign_chain`, `hp1_campaign_resume`, `hp1_campaign_ending`, `hp1_chain_compare`, `hp1_chain_match_timing` | Linked New Game progression, save comparisons, first-match timing, final fight, credits and title return |
+
+For fast checks, use the nearest verified checkpoint from the same player and installation. The data-only `hp1_chain_compare` verifies two existing histories and compares both files at every stage. Reserve a fresh `hp1_campaign_chain` for a changed player or a release check. The assembled tree's `Docs/OPERATIONS.md` lists the checkpoint settings.
 
 ### Campaign Coverage
 
@@ -147,4 +170,4 @@ ctest --test-dir out/hp1-managed --no-tests=error --output-on-failure -R '^hp1_s
 
 ## License & Attribution
 
-The shared Rust engine and HP1 porting code are MIT licensed; see [LICENSE](LICENSE). All original *Harry Potter* game assets, scripts, and trademarks belong to their respective owners.
+The shared Rust engine and HP1 porting code use the [MIT license](LICENSE). All original *Harry Potter* game assets, scripts, and trademarks belong to their respective owners.

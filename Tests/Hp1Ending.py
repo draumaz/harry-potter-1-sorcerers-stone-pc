@@ -22,27 +22,27 @@ def mirror_route():
         "hold Right 340\nidle 14\nhold Left 137\nidle 153\n"
         "hold LeftMouse 36\nidle 285\n"
         "hold Right 260\nidle 110\nhold Left 102\nidle 37\n"
-        "hold Up 24\nidle 179\nhold LeftMouse 42\nidle 80\n"
+        "hold Up 24\nidle 179\nhold LeftMouse 42\nidle 56\n"
     )
     # Turn the Mirror. Put distance between Harry and each tracking
     # projectile, then line up the return shot from behind the glass.
     first = (
         "hold Up 81\nidle 9\nhold LeftMouse 50\nidle 8\n"
-        "hold Left 248\nidle 4\nhold Down 178\nidle 34\n"
-        "hold Up 115\nidle 10\nhold LeftMouse 49\nidle 7\nhold Right 160\n"
+        "hold Left 248\nidle 4\nhold Down 178\nidle 46\n"
+        "hold Up 115\nidle 10\nhold LeftMouse 49\nidle 7\nhold Right 162\n"
     )
     second = (
-        "idle 194\nhold Down 66\nidle 4\nhold Right 47\nidle 16\n"
+        "idle 166\nhold Down 66\nidle 4\nhold Right 47\nidle 16\n"
         "hold Left 267\nidle 3\nhold Down 145\nidle 77\n"
-        "hold Up 113\nidle 10\nhold LeftMouse 49\nidle 7\nhold Right 164\n"
+        "hold Up 113\nidle 10\nhold LeftMouse 49\nidle 7\nhold Right 180\n"
     )
     third = (
-        "idle 136\nhold Down 66\nidle 4\nhold Right 56\nidle 24\n"
+        "idle 150\nhold Down 66\nidle 4\nhold Right 56\nidle 24\n"
         "hold Left 267\nidle 3\nhold Down 145\nidle 77\n"
         "hold Up 113\nidle 10\nhold LeftMouse 49\nidle 7\nhold Right 164\n"
     )
     fourth = (
-        "idle 132\nhold Down 68\nidle 4\nhold Right 68\nidle 24\n"
+        "idle 156\nhold Down 68\nidle 4\nhold Right 68\nidle 24\n"
         "hold Left 267\nidle 3\nhold Down 145\nidle 77\n"
         "hold Up 113\nidle 10\nhold LeftMouse 49\nidle 7\nhold Right 164\n"
     )
@@ -55,20 +55,24 @@ def mirror_route():
 
 def check_hits(work, text):
     labels = {"-": "None", "M": "save0.MirrorInnerBoxObj0"}
-    expected = "-4-------3-----2-------1-M-M----M---M---M--"
+    expected = "-4------3-------2---------1M-M----M---M---M--"
     names = [labels.get(ch, f"save0.Hub5Column{ch}") for ch in expected]
     if re.findall(r"^The Target is (\S+)", text, re.M) != names:
         raise RuntimeError(f"Unexpected column or Mirror targets in {work}")
     turns = re.findall(r"^Mirror start pt (\d+), target pt (\d+)", text, re.M)
     if turns != [("16384", "43597"), ("43597", "21751")] + [("21749", "21751")] * 3:
         raise RuntimeError(f"Unexpected Mirror orientation changes in {work}")
-    if len(re.findall(r"^reflected ", text, re.M)) != 7:
-        raise RuntimeError(f"Unexpected reflected volley in {work}")
+    # The first turn sets up the glass. Each subsequent turn reflects
+    # two spells. A high total alone can hide a missed return.
+    volleys = [len(re.findall(r"^reflected ", part, re.M))
+               for part in re.split(r"^Mirror start pt ", text, flags=re.M)]
+    if volleys != [0, 0, 2, 2, 2, 2]:
+        raise RuntimeError(f"Unexpected reflected volleys {volleys} in {work}")
 
 
 def check_columns(samples, work):
-    for index, wobble, fall, impact in ((4, 3832, 3880, 3928), (3, 4728, 4856, 4904),
-                                       (2, 5765, 5864, 5909), (1, 6854, 6899, 6953)):
+    for index, wobble, fall, impact in ((4, 3844, 3880, 3928), (3, 4756, 4856, 4904),
+                                       (2, 5765, 5864, 5909), (1, 6854, 6908, 6953)):
         name = f"save0.Hub5Column{index}"
         if (samples[wobble][name]["state"] != "Wobbling"
                 or samples[fall][name]["state"] != "isFalling"
@@ -82,10 +86,10 @@ def check_columns(samples, work):
 
 def check_returns(samples, work):
     for index, (dodge, impact, location) in enumerate((
-        (7440, 8010, (796, -3378, -4)),
-        (8690, 9140, (815, -3366, -4)),
-        (9790, 10270, (832, -3354, -4)),
-        (10844, 11388, (818, -3365, -4)),
+        (7440, 8010, (814, -3367, -4)),
+        (8690, 9140, (823, -3372, -3)),
+        (9790, 10304, (834, -3354, -3)),
+        (10910, 11472, (843, -3366, -4)),
     )):
         before, after = samples[dodge], samples[impact]
         tracking = f"save0.spellVoldemortTracking{index}"
@@ -163,17 +167,17 @@ def check_credits(work, text, base, *, reloaded):
 def office_save(binary, root, files, *, uninterrupted=False):
     offset = 2124
     route, drag = mirror_route()
-    steps = [3690, 3832, 3880, 3928, 4728, 4856, 4904, 5765, 5864, 5909, 6854, 6899, 6953,
-             7440, 8010, 8690, 9140, 9790, 10270, 10844, 11388, 11520, 11760, 12700,
-             13200, 14700, 16900, 19300, 19900, 20500, 21400, 23200, 24500]
+    steps = [3690, 3844, 3880, 3928, 4756, 4856, 4904, 5765, 5864, 5909, 6854, 6908, 6953,
+             7440, 8010, 8690, 9140, 9790, 10304, 10910, 11472, 11596, 11760, 12772,
+             13272, 14700, 16900, 19300, 19972, 20572, 21472, 23272, 24500]
     ticks = [offset + step for step in steps]
     # The office scene is still fading out at 23400. Wait for the
     # endgame folio to finish opening before sending Escape.
     tail = "idle 13600\n"
     stop = offset + 24600
     if uninterrupted:
-        # The fight ends 11163 input frames after the title selection.
-        tail = "idle 13337\n" + credit_roll()
+        # The fight uses 11179 input frames after the title selection.
+        tail = "idle 13321\n" + credit_roll()
         base = offset + 24500
         ticks.extend(base + step for step in credit_steps())
         stop = base + 15810
@@ -198,12 +202,12 @@ def office_save(binary, root, files, *, uninterrupted=False):
                for r in checkpoints(work, ticks)}
     check_columns(samples, work)
     check_returns(samples, work)
-    for step, state in ((11520, "CutIdleing"), (11760, "CutMovingTo"), (12700, "CutAnimating"),
-                        (13200, "PlayerWalking"), (19900, "PlayerWalking")):
+    for step, state in ((11596, "CutIdleing"), (11760, "CutMovingTo"), (12772, "CutAnimating"),
+                        (13272, "PlayerWalking"), (19972, "PlayerWalking")):
         if (samples[step]["save0.BossQuirrel0"]["state"] != "stateDead"
                 or samples[step]["save0.Harry1"]["state"] != state):
             raise RuntimeError(f"Missing defeat sequence at {step} in {work}")
-    for step, state in ((20500, "CutAnimating"), (21400, "CutMovingTo"), (23200, "CutIdle")):
+    for step, state in ((20572, "CutAnimating"), (21472, "CutMovingTo"), (23272, "CutIdle")):
         actors = samples[step]
         if (any(n.startswith("save0.") for n in actors)
                 or actors["Snapes_Office.Harry0"]["state"] != "CutIdleing"

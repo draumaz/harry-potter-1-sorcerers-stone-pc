@@ -7,21 +7,19 @@ successive runs, including the first failures and later fixes.
 
 ## Current result
 
-[New Game](#stones-from-new-game) reached the fourth dungeon book and
-verified recovery after defeat. Separate campaign saves progressed
-through [stealth](#tower-and-return), [Fluffy](#fluffy-and-devils-snare-entrance),
-[Devil's Snare](#devils-snare), [Flying Keys](#flying-keys) and
-[Chess](#wizards-chess-and-the-final-chamber). After the [potion puzzle](#final-potion-puzzle)
-and [block chamber](#quirrell-and-the-third-book), the [Mirror fight](#from-the-mirror-to-the-endgame-folio)
-ended with the storybook and an autosave in Snapes_Office. The
-[office reload](#office-reload-and-credits) played the scene again,
-scrolled the credits and returned to the title screen.
+The [linked campaign](#new-game-through-the-credits) now completes
+all **30 campaign maps and 73 saves** from New Game through the Mirror,
+storybook, office reload, credits and return to title. The NVIDIA and
+Intel histories matched byte for byte on both files at every save.
+An independent installation using only the 269 English disc files
+completed the same route. The game used the original menu, spells,
+combat, pickups and level transitions.
 
-The [linked run](#linked-campaign-through-the-levitation-lesson)
-checks each predecessor back to New Game. Full qualification remains
-in progress. A [smaller local Linux build](#local-linux-player)
-presented 120 frames on each of the 41 maps. The [live frame measurements](#local-player-frame-pacing)
-cover 1080p through 4K.
+The [Linux preview](#linux-preview-with-glibc-235) uses the experimental
+reference interpreter. See [release readiness](#linux-release-readiness)
+for what remains before v1.0.0. The earlier sections below preserve
+the development history, including failed checks and the first results
+from individual checkpoints.
 
 The reference build boots the US data profile with the shared interpreter.
 The latest X11 timeline sweep presented 240 frames per map across all
@@ -138,8 +136,8 @@ Omit `-nosound` to enable experimental audio. The offline mixer has
 passed title music and level sound tests. The opt-in Linux test also
 verified a live PulseAudio stream. Speaker audibility remains unverified.
 The opening autosave and a Lev_Tut2 round trip passed offline.
-Original Windows save compatibility, campaign completion and
-compiled HP1 scripts remain open. No promotion is requested.
+The complete linked campaign now passes. Original Windows saves and
+compiled HP1 scripts are still open. No promotion is requested.
 
 ## Baseline and Phase 0
 
@@ -11480,11 +11478,219 @@ or 1–8 unit rigid-position offsets (`Hp1Gargoyles`, `Hp1LumosExit`,
 `Hp1Weights`), with every gameplay, combat, inventory, star, door, and save
 contract preserved intact.
 
-Save 71 (`quirrell_book` via `Hp1Final.potion_puzzle`) is the next remaining
-stage: `MagicPotionBottle0` shuffled to the middle back row `(-1039, 1753)` on
-round 1 behind `DummyPotionBottle2 (-1041, 1846)`, leaving saves 71–73
-(`quirrell_book`, `mirror_book`, `office`) and the credits as the final
-campaign segments to link from New Game.
+At this checkpoint, save 71 (`quirrell_book` via
+`Hp1Final.potion_puzzle`) was next. The first shuffle placed
+`MagicPotionBottle0` in the middle of the back row at `(-1039, 1753)`,
+behind `DummyPotionBottle2` at `(-1041, 1846)`. Saves 71–73 and the
+credits were the last segments left to link from New Game.
+
+## New Game through the credits
+
+Linux x86-64, `data-hp1`, Vulkan, shared reference interpreter. The three
+resumed campaigns below completed the full ordered route. The check
+validates the player, data manifest, predecessor digest and both slot
+files at every stage back to a New Game with no predecessor. The
+verification driver uses ordinary menu and gameplay inputs. It keeps
+the death and recovery checks in the route.
+
+| Build | GPU | Player | Manifest | Last campaign invocation | Result |
+| --- | --- | --- | --- | --- | ---: |
+| hp1-route | Quadro T1000 Max-Q | 2ccc8c57 | 45603978f395 | 2ccc8c57-41, from save 70 | 654.01 s |
+| hp1-preview | Intel UHD Graphics | fe6a1cd8 | 45603978f395 | fe6a1cd8-intel-33, from save 71 | 553.66 s |
+| hp1-client | Quadro T1000 Max-Q | be7a9e54 | d9580d052e05 | be7a9e54-18, from save 71 | 539.10 s |
+
+The durations cover only the last invocation. Each complete campaign used
+80 player launches through the office and one more for credits. Each
+history spans 30 campaign maps. The separate 41-map presentation sweep
+includes maps outside that route. The final campaign logs are in each
+build's `Testing/HP2/plan-baseline/Artifacts/hp1_campaign_chain-<label>.log`.
+Retained verification inputs and outputs are private.
+
+| Build | 71 quirrell_book | 72 mirror_book | 73 office |
+| --- | --- | --- | --- |
+| hp1-route | `checkpoint-_xv3ivr_` | `checkpoint-q__446mg` | `checkpoint-_jrul5jc` |
+| hp1-preview | `checkpoint-3yemqm57` | `checkpoint-d_bbxlr2` | `checkpoint-mpwn_g04` |
+| hp1-client | `checkpoint-561w3tbf` | `checkpoint-9v092qwt` | `checkpoint-1ckj0oct` |
+
+A separate read-only audit checked the successful segment log for every
+receipt. It found the selected adapter on each launch, 974,743 offscreen
+draws including credits per campaign and the exact on-disk slot pair for
+all 73 receipts. The final office reload left both files intact. The
+credits test sampled 19 frames, followed the opening line through its
+scroll and restart, checked distinct text frames and verified the return
+to the main menu. No save was written during the credits.
+
+The 297-file NVIDIA and Intel builds produced **73 matching pairs**
+of `Save0.usa` and `GameSaveInfo0`, totaling 240,665,782 bytes per
+history. The two files were compared independently at each stop. A
+second comparison with the registered `hp1_chain_compare` test took
+4.03 seconds and reproduced the report exactly. Its name under
+`Testing/HP2/hp1_chain_compare/Artifacts` is
+`comparison-fa2984fb1b19-4b5828f94bcb.txt`, SHA-256
+`9fcb932a8f2fb6dd3f8e1410c62f5717612194331d6228502d11525a0d664109`.
+Keep the 269-file English installation separate. It has a different
+manifest and its player includes the fix for render-dependent model flags.
+
+### The last three saves
+
+The linked slot starts with a different random sequence from the stand-alone
+routes. The first failed potion replay (NVIDIA run 40) put the first
+magic bottle behind a decoy. Both the Intel and English disc runs then
+reached save 71 but failed the block chamber (runs 32 and 17). Those
+failed logs remain with their respective builds. The fixes change menu
+timing, movement and aim in the input replays. The engine, random stream,
+slot bytes and retail packages were left alone.
+
+* **71, quirrell_book.** Move right for the first two rounds, return to
+  the center, then line up the fifth shot from farther right. Four vertical
+  sweeps and one stationary cast lock onto the real bottle. The test now
+  also checks all five actual impacts. An apparent lock followed by a
+  collision with a decoy fails. The second book disappears at step 11410.
+* **72, mirror_book.** Confirm the occupied slot ten ticks earlier, moving
+  that wait to the other side of confirmation. Jump the four gaps, push
+  both blocks to the required cells and climb to the upper ledge. The
+  checks include 28 aiming positions, the complete target sequence,
+  the final three mounts, recovery of three frogs and collection of the book at
+  step 10681. Quirrell interrupts two casts after lock. The checks count
+  the 26 releases separately from the 28 locks.
+* **73, office.** Enter the Mirror phase 24 ticks earlier after the last
+  column and adjust the running arcs between volleys. Verify four wobbling,
+  falling and removed columns, then four flying tracking spells, five
+  Mirror turns and four distinct hits. The linked fight reflects two
+  spells on each return. The check rejects a missing pair even if stray
+  reflections make up the total. The previous stand-alone route had
+  seven reflections. Quirrell is dead at step 11472. Ten narration
+  clips play before the office sequence. Slot zero has 49 beans, three
+  stars, 277 points for both Harry and Gryffindor and all four ingredients.
+
+### First campaign match
+
+The linked NVIDIA test used the save at cave_return with TITLE_PAUSE
+set to 20. Each case compared 26 checkpoints over 13,180 simulation
+steps, 400 random samples and the final count of 11,365,807 random
+calls. Both saved files matched across all eleven cases. At each render rate, 12
+aligned 4:3 captures stayed within the allowed mean absolute channel
+difference of 1. The largest was 0.5541.
+
+* 640 by 480 at 30, 60, 90, 120, 144, 165 and 240 render frames per second.
+* 768, 854, 1120 and 1706 by 480 at 60 render frames per second.
+
+The test took 1999.30 seconds. The private report is
+`hp1_chain_match_timing/Artifacts/campaign-timing.json` under the route
+build's `Testing/HP2` directory. Its SHA-256 starts with `47c1f0a2a7bf`.
+These are fixed replay rates. See the separate live measurements above
+for real frame pacing.
+
+### Uninterrupted ending on the installed game
+
+The 269-file disc client also passed `hp1_campaign_ending` from the new
+Mirror receipt in **324.16 seconds**. This separate run stayed in one
+player process from the last book through the return to the title,
+including all ten story clips, the office autosave and the entire credits
+scroll. It recorded 42,437 offscreen draws and 21,234,102 nonzero audio
+frames. Both files of the final slot matched the linked campaign exactly.
+
+The first attempt ended with SIGTERM before CTest produced a result.
+Its 7,839 logged map, sound, targeting, impact and Mirror events matched
+the beginning of the successful office replay. The cause of the signal
+is unknown. The second run used the same inputs and assertions, with the
+NVIDIA display sweep finished first. Both logs are retained in the client
+build as `hp1_campaign_ending-be7a9e54-uninterrupted-01.log` and
+`hp1_campaign_ending-be7a9e54-uninterrupted-02.log`.
+
+### Reproducing the campaign checks
+
+Use an isolated configured build for each player and retail root.
+For a new campaign leave the chain checkpoint empty. To resume after
+an interruption, set it to the last verified receipt in that same build
+and keep its entire history. A new player needs a new campaign. Use
+the host display wrapper once around each graphical CTest on headless
+systems. The following example uses the Kuznya wrapper.
+
+```sh
+cmake -S . -B "$b" -DHP1_TEST_CHAIN_CHECKPOINT="${chain_receipt:-}"
+~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_chain$'
+cmake -S . -B "$b" -DHP1_TEST_ENDING_CHECKPOINT="$mirror_receipt"
+~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R '^hp1_campaign_ending$'
+cmake -S . -B "$b" -DHP1_TEST_HIGH_REFRESH=ON -DHP1_TEST_MATCH_CHAIN="$cave_return_receipt"
+~/.local/bin/game-headless -- ctest --test-dir "$b" --no-tests=error -V -R '^hp1_chain_match_timing$'
+```
+
+The quick comparison reads two histories without starting the player.
+Both must use the same retail manifest. Use the absolute paths to the
+two office receipts and the executable that produced the other history.
+
+```sh
+cmake -S . -B "$b" -DHP1_TEST_CHAIN_CHECKPOINT="$office" \
+  -DHP1_TEST_PEER_CHAIN="$peer_office" -DHP1_TEST_PEER_PLAYER="$peer_player"
+ctest --test-dir "$b" --no-tests=error -V -R '^hp1_chain_compare$'
+```
+
+All paths in these examples are local. See the campaign instructions
+in `Docs/OPERATIONS.md` in the assembled engine tree for setup.
+
+## Linux release readiness
+
+**The interpreter has passed campaign qualification.** On 2026-12-28 the
+project owner accepted a standalone Linux x86-64 release using this
+interpreter. The v1.0.0 scope is offline single-player with the US English
+retail data and saves written by the Linux player. Qualify the packaged
+executable, installer, launcher, saves and archive together before tagging.
+
+Seven of the ten broader engine milestones have passed. Full native
+bindings, Windows save compatibility and the shared engine shipping
+build remain open. The HP2 compiled-script policy and defaults are
+unchanged. The shared engine still marks `hp1_reference` experimental
+and disabled by default. The standalone package opts in explicitly.
+
+### Packaged player checks
+
+The local Linux x86-64 preview contains 16 files. The player's SHA-256 is
+`d8a9258ce6d0091392495c497039b55576604e5c7bdc6f80d1679bb21a3dabfe`.
+The archive SHA-256 is
+`e42290e836cfb7990c23a40a009daf3ac728057c4d84d1de510561fb63d14bf3`.
+The extracted files passed checksum verification and repacking produced
+identical archive bytes. The launcher, installer, notices and player
+are separate from the private data installation.
+
+The earlier retail result counted 30 successful invocations, including
+the archive test under its archive digest and the rendering check on two
+GPUs. Follow-up checks passed `hp1_preview_package`, `hp1_render_rng`,
+`hp1_mover_resume`, `hp1_save_isolation`, `hp1_slot_metadata`,
+`hp1_slot_palette`, `hp1_title_music`, `hp1_level_audio`,
+`hp1_release_aim` and `hp1_live_audio`. The last test sent 957,528
+nonzero stereo frames at 48 kHz to an isolated PulseAudio 17 null sink.
+The first local audio server could not locate its modules. Correcting
+the module search path allowed the audio test to run. Physical speaker
+output remains unverified.
+
+The renderer comparison checks the old and new players on each adapter
+separately. All 30 RGBA frame and state pairs matched on each of the two
+GPUs, covering Quidditch at 960 by 720 and 1680 by 720 and the dungeon
+at 1280 by 720. The earlier NVIDIA failure and the correction to the
+verification clock are recorded above. The first Gamescope launches
+for each pacing test had a read-only CTest log directory. The measured
+values come from the successful second runs with writable output.
+
+The Ubuntu 22.04 check uses Jammy runtime libraries and the host NVIDIA
+driver on Kuznya. The packaged player also passed
+`hp1_timeline_sweep` in 340.08 seconds in `out/hp1-compat`.
+All 41 fresh reports show 240 presented frames, 120 requested simulation
+steps and zero occluded, outdated or failed frames per map. That is
+9,840 presentations on a virtual display.
+
+### Work outside the standalone Linux release
+
+| Requirement | Evidence and remaining work |
+| --- | --- |
+| Native bindings | Reconciliation recorded 1,501 bound declarations, 104 in packages that failed to load and 25 outside the script root. Full layout still fails on `IpDrv.InternetLink.Validate`. This blocks `IpDrv`, `IpServer`, `UBrowser` and `UWeb`. The single-player route does not exercise this native function. |
+| Original saves | Neither prepared HP1 data set contains an original Windows save package. Test authentic 2001 Windows slots with their metadata. Engine-written saves and synthetic fixtures only cover their own formats. |
+| Compiled scripts | Kuznya lacks `dotnet` and the generalized `RetailExport.dll`. The pinned engine also lacks `Program.cs`, `Hp2Branch.cs`, `AuditExport.cs` and `RetailExport.csproj` for that producer. The recovery step in `Build/script_port.py` needs the exporter, producer sources and a reconciled inventory. No HP1 shipping catalog was generated. HP2's frozen inputs are unchanged. |
+| Physical display | The only connected output reports 1920 by 1080 at 60.003 and 48.004 Hz. Verify scanout on a physical high-refresh display. Virtual frame pacing and fixed replay rates measure different properties. |
+| HP2 regressions | No runnable HP2 retail or prototype packages are available. The source tree lacks the required System and Maps directories. The earlier NVIDIA world-scale alpha discrepancy and skeletal collision mismatches also occurred on the pinned upstream baseline. Keep those failures open and run the data-backed suite when the proper inputs are available. |
+
+No public archive, proprietary data, saves, extracted scripts, screenshots or game
+audio are part of this source update. There is no v1.0.0 tag.
 
 ## Changed files
 

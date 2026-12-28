@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" role="img" aria-labelledby="title desc">
-  <title id="title">60% of port milestones verified. Campaign runs reached 30 of 30 maps. Two runs matched at 70 of 73 saves.</title>
-  <desc id="desc">Six of ten milestones passed. New Game reached 29 of 30 campaign maps (through Lev5_Final) and campaign checkpoints completed the Mirror fight, final office save and credits. Intel and NVIDIA runs produced byte-identical files at 70 of 73 saves from New Game.</desc>
+  <title id="title">70% of port milestones verified. All 30 campaign maps and 73 matching saves.</title>
+  <desc id="desc">Seven of ten milestones passed. The campaign reached all 30 maps from New Game, played the credits and returned to the title. NVIDIA and Intel produced identical world and metadata files for all 73 saves.</desc>
   <rect width="1000" height="460" rx="18" fill="#151929"/>
   <g font-family="DejaVu Sans, sans-serif" fill="#f8f5eb" font-weight="bold">
-    <text x="30" y="65" font-size="56" fill="#ffcf62">60%</text>
-    <text x="970" y="56" text-anchor="end" font-size="28">6 of 10 port milestones verified</text>
+    <text x="30" y="65" font-size="56" fill="#ffcf62">70%</text>
+    <text x="970" y="56" text-anchor="end" font-size="28">7 of 10 port milestones verified</text>
     <g fill="none" stroke-width="32">
       <path d="M30 102H970" stroke="#444e67"/>
-      <path d="M30 102H594" stroke="#ffcf62"/>
+      <path d="M30 102H688" stroke="#ffcf62"/>
     </g>
     <path d="M124 86v32 M218 86v32 M312 86v32 M406 86v32 M500 86v32 M594 86v32 M688 86v32 M782 86v32 M876 86v32" stroke="#151929" stroke-width="6"/>
     <g font-size="20" fill="#c8cfe5">
@@ -17,23 +17,16 @@
     </g>
     <path d="M30 170H970" stroke="#394157" stroke-width="2"/>
     <text x="30" y="224" font-size="43">30 / 30</text>
-    <text x="970" y="221" text-anchor="end" font-size="28">Campaign maps reached</text>
-    <!-- One unit per map. Segments reflect the strongest evidence for each map. -->
+    <text x="970" y="221" text-anchor="end" font-size="28">Campaign maps from New Game</text>
+    <!-- One unit per map. -->
     <g transform="translate(30 243) scale(31.3333333 1)">
-      <rect width="29" height="24" fill="#ffcf62"/>
-      <rect x="29" width="1" height="24" fill="#62d8d0"/>
+      <rect width="30" height="24" fill="#ffcf62"/>
       <path d="M1 0v24 M2 0v24 M3 0v24 M4 0v24 M5 0v24 M6 0v24 M7 0v24 M8 0v24 M9 0v24 M10 0v24 M11 0v24 M12 0v24 M13 0v24 M14 0v24 M15 0v24 M16 0v24 M17 0v24 M18 0v24 M19 0v24 M20 0v24 M21 0v24 M22 0v24 M23 0v24 M24 0v24 M25 0v24 M26 0v24 M27 0v24 M28 0v24 M29 0v24" stroke="#151929" stroke-width="0.12"/>
     </g>
-    <g font-size="22">
-      <rect x="30" y="293" width="17" height="17" rx="3" fill="#ffcf62"/>
-      <text x="60" y="310">29 New Game</text>
-      <rect x="693" y="293" width="17" height="17" rx="3" fill="#62d8d0"/>
-      <text x="723" y="310">1 from saves</text>
-    </g>
+    <text x="30" y="310" font-size="22" fill="#c8cfe5">Ending, credits and return to title verified</text>
     <!-- Matching saves -->
-    <text x="30" y="383" font-size="43">70 / 73</text>
-    <text x="970" y="378" text-anchor="end" font-size="28">Matching saves from New Game</text>
-    <rect x="30" y="402" width="940" height="24" rx="3" fill="#444e67"/>
-    <rect x="30" y="402" width="901.370" height="24" rx="3" fill="#62d8d0"/>
+    <text x="30" y="383" font-size="43">73 / 73</text>
+    <text x="970" y="378" text-anchor="end" font-size="28">Byte-identical saves on NVIDIA and Intel</text>
+    <rect x="30" y="402" width="940" height="24" rx="3" fill="#62d8d0"/>
   </g>
 </svg>

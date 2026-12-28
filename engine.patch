@@ -831,10 +831,10 @@ index 7ddf7ca..f552b4c 100644
  set_tests_properties(command_line_load
      compact_index fstring_archive ftime_archive dxt1_codec eaxa_decoder
 diff --git a/Build/feature-gates.json b/Build/feature-gates.json
-index 8404d9d..19629a6 100644
+index 8404d9d..344e386 100644
 --- a/Build/feature-gates.json
 +++ b/Build/feature-gates.json
-@@ -2,6 +2,74 @@
+@@ -2,6 +2,76 @@
    "format": "hp2-feature-gates",
    "schema_version": 1,
    "gates": {
@@ -842,13 +842,15 @@ index 8404d9d..19629a6 100644
 +      "state": "experimental",
 +      "default_enabled": false,
 +      "promotion_evidence": [
-+        "Linux data-hp1 hp1_render_compare passed 100% bit-exact on both NVIDIA and Intel for glibc 2.35 candidate d8a9258c (strip upload + mipmap optimization); 30/30 retail CTests on 269-file English disc, 5/5 Ubuntu 22.04 Jammy runtime checks, and uncontended Quadro T1000 live benchmarks (200.66 FPS Quidditch / 504.49 FPS dungeon at 1080p; 155.35 / 299.59 FPS at 4K) passed.",
-+        "Linux data-hp1 hp1_campaign_chain advanced NVIDIA, Intel, and 269-file disc-installation chains from New Game through 70 of 73 saves (potion_book in Lev5_Final, 29/30 campaign maps from New Game) with 70/73 byte-identical saves (140 files) matched between NVIDIA and Intel.",
++        "Linux x86-64 data-hp1 hp1_campaign_chain passed from New Game through all 30 campaign maps and 73 linked saves on NVIDIA and Intel and on the 269-file English disc installation. Each run reloaded the office, scrolled the credits through a full cycle and returned to the title without changing the final slot.",
++        "Linux data-hp1 hp1_chain_compare compared 146 distinct world and metadata files from the NVIDIA 2ccc8c57 and Intel fe6a1cd8 runs. All 73 stages matched byte for byte (240,665,782 bytes per run).",
++        "Linux data-hp1 hp1_chain_match_timing with TITLE_PAUSE=20 passed all eleven cases spanning seven render rates and five aspect ratios. State, random draws and both files matched over 13,180 simulation steps.",
++        "Linux data-hp1 hp1_render_compare matched all 30 frame and state pairs per GPU between be7a9e54 and d8a9258c on NVIDIA and on Intel. The glibc 2.35 archive e42290e8 passed five Jammy runtime checks. Uncapped live averages on a virtual display with the Quadro T1000 Max-Q were 200.57 FPS in Quidditch and 504.49 FPS in the dungeon at 1080p, and 155.35 and 299.59 FPS respectively at 4K.",
 +        "Linux data-hp1 hp1_tcp_link checked all nine TCP method signatures, exchanged text and binary data on loopback and released the listener on actor destruction. Full IpDrv loading still stops at InternetLink.Validate.",
 +        "Linux data-hp1 hp1_preview_launch started the local interpreter archive through its launcher for 180 Startup frames and created a clean user profile.",
 +        "Linux data-hp1 hp1_broom_timing verified 21 flight checkpoints, the random stream and save bytes at seven replay rates from 30 to 240 Hz on Intel.",
 +        "Linux data-hp1 hp1_web_requests checked nine UWeb argument chains and exercised request values and response substitutions. Full UWeb loading still stops at InternetLink.Validate.",
-+        "Linux data-hp1 hp1_campaign_ending completed the Mirror, storybook, office, credits and title return in one process. A separate office reload passed hp1_campaign_resume without changing the slot.",
++        "Linux data-hp1 hp1_campaign_ending completed the Mirror fight, storybook, office, credits and title return in one process from the linked 269-file disc save. Both office files matched the campaign run. A separate office reload passed hp1_campaign_resume without changing the slot.",
 +        "Linux data-hp1 hp1_campaign_resume verified four column hits, four reflected hits, ten narration clips and the office autosave with 277 points. Both files matched the 30 Hz exploratory replay.",
 +        "Linux data-hp1 hp1_campaign_resume passed five potion shuffles, the four jumps and the block chamber to the third Lev5_Final book. Both saved files matched a separate replay.",
 +        "Linux data-hp1 hp1_realtime_gameplay passed all eleven Intel virtual-display cases through 3840x2160 with less than 17 ms clock difference.",
@@ -903,7 +905,7 @@ index 8404d9d..19629a6 100644
 +        "Linux data-hp1 verified Hor+ through 3840x2160, menu alignment and clicks at five aspect ratios. Walking checkpoints matched across seven render rates on a 60 Hz simulation timeline. Native pacing was measured on a 59.88 Hz display. First-round spell grading, offline audio, animation and 516-actor save checkpoints passed at 30, 60 and 240 Hz. Untargeted projectile paths matched at five aspect ratios. The Linux X11 timeline sweep presented 240 frames on each of 41 maps.",
 +        "Linux data-hp1 linked 1174 classes and 327 native declarations. The reference VM built local polygons with all ten retail Editor.u builders. Full layout still fails in IpDrv.",
 +        "Linux x86_64 data-hp1 offline contracts verified 242 package tables and binding in four base packages",
-+        "Linux X11 presented 120 frames on each of 41 maps, including Entry with a camera. Menu, broom input, wand, Quidditch path and cutscene replays passed. Offline audio tests verified MPEG Layer II exports, title music and Lev_Tut2 dialogue. The opening replay reached a Lev_Tut1 autosave. Lev_Tut2 restored an engine-written v76 snapshot. A live Linux PulseAudio stream accepted nonzero title music. The tutorial returned control to the player and responded to stock movement aliases. Listening quality, full campaign, Windows save compatibility, network packages and compiled scripts remain unqualified."
++        "Linux X11 presented 120 frames on each of 41 maps, including Entry with a camera. Menu, broom input, wand, Quidditch path and cutscene replays passed. Offline audio tests verified MPEG Layer II exports, title music and Lev_Tut2 dialogue. The opening replay reached a Lev_Tut1 autosave. Lev_Tut2 restored an engine-written v76 snapshot. A live Linux PulseAudio stream accepted nonzero title music. The tutorial returned control to the player and responded to stock movement aliases. At this earlier stage, listening quality, the full campaign, Windows save compatibility, network packages and compiled scripts were unqualified."
 +      ]
 +    },
      "native_text": {
