@@ -42,11 +42,17 @@ Once the check confirms **269 files**, you can unmount the disc. Run **`./play`*
 
 ## Performance and display
 
-The game defaults to borderless fullscreen at your desktop resolution. The game simulation runs at 60 Hz, so higher frame rates won’t speed up gameplay.
+The game defaults to borderless fullscreen at your desktop resolution. In **Options**, choose an **FPS cap** of 30, 60, 120, 144 or Uncapped. Turn on **Show FPS** for the built-in counter. The simulation runs at 60 Hz, so higher frame rates won’t speed up gameplay.
 
 In Quidditch, a Quadro T1000 Max-Q laptop GPU averaged about **200 FPS at 1080p** and **155 FPS at 4K** on a virtual display with the frame cap off. Performance varies by scene and hardware.
 
-To change the frame cap, close the game and edit `User/HP.ini`. Under `[Engine.GameEngine]`, set `FrameRateLimit=60` for 60 FPS or `FrameRateLimit=0` to remove the cap. You can also set `UseVSync=True` or `UseVSync=False` under `[WgpuDrv.WgpuRenderDevice]`.
+For a one-session limit, run `HP1_FPS_CAP=60 ./play`. The padlock in Options means the launcher controls the limit. Your saved preference returns on the next normal launch.
+
+## Menus and subtitles
+
+Menus and dialogue use scalable text out of the box. For **Cinzel** headings and **Source Sans 3** dialogue, run `python3 Build/install_hp1_fonts.py` once from the cloned HP1 repository. It downloads the two open fonts and their licenses. Restart the game to use them.
+
+The game uses your disc artwork by default. See [customizing the menus](Docs/HP1_PORT_STATUS.md#menus-and-subtitles) for optional local images. To use the original menus and lettering, run `HP1_STOCK_MENUS=1 HP1_BITMAP_TEXT=1 ./play`.
 
 ## Saves and upgrades
 

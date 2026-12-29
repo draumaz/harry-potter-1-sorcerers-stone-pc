@@ -1,5 +1,5 @@
 diff --git a/Build/CMake/HP2Targets.cmake b/Build/CMake/HP2Targets.cmake
-index 7ddf7ca..ffb2715 100644
+index 7ddf7ca..57778e2 100644
 --- a/Build/CMake/HP2Targets.cmake
 +++ b/Build/CMake/HP2Targets.cmake
 @@ -1,3 +1,7 @@
@@ -371,7 +371,7 @@ index 7ddf7ca..ffb2715 100644
 +        )
 +        set_tests_properties(hp1_render_compare PROPERTIES LABELS "integration;data-hp1;renderer" RUN_SERIAL TRUE TIMEOUT 2100)
 +    endif()
-+    set(_hp1_displays widescreen_projection ui_alignment mouse_accuracy options_scale frame_independence gameplay_timing jump_timing)
++    set(_hp1_displays widescreen_projection ui_alignment mouse_accuracy options_scale fps_menu frame_independence gameplay_timing jump_timing)
 +    if(HP1_TEST_HIGH_REFRESH AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
 +        hp2_add_behavior_test(hp1_deferred_scene_gpu "${CMAKE_COMMAND}" -E env
 +            "CARGO_HOME=${HP2_CARGO_HOME}"
@@ -450,7 +450,7 @@ index 7ddf7ca..ffb2715 100644
 +        set_tests_properties(hp1_live_audio PROPERTIES LABELS "integration;data-hp1" RUN_SERIAL TRUE TIMEOUT 260)
 +    endif()
 +    foreach(_hp1_campaign IN ITEMS pawn_visibility alohomora alohomora_timing chest_collision savepoint pickup
-+                                    wingardium wingardium_timing challenge_save climb courtyard mover_resume first_travel release_aim)
++                                    wingardium wingardium_timing challenge_save climb courtyard mover_resume first_travel release_aim death_before_book)
 +        hp2_add_behavior_test(hp1_${_hp1_campaign} "${Python3_EXECUTABLE}" -B
 +            "${PROJECT_SOURCE_DIR}/Tests/Hp1Campaign.py" "${HP1_REFERENCE_PLAYER}" "${HP1_TEST_DATA_ROOT}" "${_hp1_campaign}"
 +        )
@@ -1736,6 +1736,46 @@ index 6870a22..b7e704e 100755
  def generate(repo: Path,data: Path) -> dict[str,object]:
      catalog=Catalog(data);maps=[];records=[]
      for path,rel in game_test._enumerate_maps(data):entry,found=audit_map(path,rel,catalog);maps.append(entry);records.extend(found)
+diff --git a/Cargo.lock b/Cargo.lock
+index bbc1059..adcfb06 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -938,6 +938,7 @@ dependencies = [
+ name = "hp2-engine"
+ version = "0.1.0"
+ dependencies = [
++ "ab_glyph",
+  "hp2-abi",
+  "hp2-audio",
+  "hp2-bootstrap-paths",
+@@ -951,6 +952,7 @@ dependencies = [
+  "hp2-script-aot",
+  "hp2-ui",
+  "hp2-wgpu",
++ "image",
+  "libc",
+  "wgpu",
+ ]
+@@ -1273,6 +1275,7 @@ dependencies = [
+  "byteorder-lite",
+  "moxcms",
+  "num-traits",
++ "png",
+ ]
+ 
+ [[package]]
+diff --git a/Cargo.toml b/Cargo.toml
+index 0d1e9f1..db07052 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -31,6 +31,7 @@ hp2-engine = { path = "crates/hp2-engine", default-features = false }
+ hp2-core = { path = "crates/hp2-core" }
+ hp2-script-aot = { path = "crates/hp2-script-aot" }
+ wgpu = "=30.0.1"
++ab_glyph = "=0.2.32"
+ glam = { version = "=0.34.1", features = ["bytemuck"] }
+ bytemuck = { version = "=1.25.2", features = ["derive"] }
+ naga = "=30.0.1"
 diff --git a/Docs/ARCHITECTURE.md b/Docs/ARCHITECTURE.md
 index 6dc9953..e47ccb9 100644
 --- a/Docs/ARCHITECTURE.md
@@ -2838,7 +2878,7 @@ index 323a59d..b2c6c69 100644
 +#[cfg(feature = "embedded-music")]
 +mod embedded_music;
 diff --git a/crates/hp2-audio/src/linux_output.rs b/crates/hp2-audio/src/linux_output.rs
-index 00b7706..d66adc5 100644
+index 00b7706..f8cb59c 100644
 --- a/crates/hp2-audio/src/linux_output.rs
 +++ b/crates/hp2-audio/src/linux_output.rs
 @@ -84,7 +84,8 @@ impl Pulse {
@@ -2920,6 +2960,72 @@ index 00b7706..d66adc5 100644
                  Ok(())
              };
              if let Err(error) = run() {
+@@ -392,6 +423,43 @@ fn alsa_default_layout(count: u32) -> Option<SpeakerLayout> {
+     };
+     SpeakerLayout::new(speakers)
+ }
++// ALSA's plug PCM can accept 7.1 on a stereo laptop without advertising a
++// channel map. Its default route copies only the first two channels. A mono
++// speaker in front of the listener then disappears into an absent center.
++// Respect explicit speaker maps in alsa_output and fixed layouts here.
++fn unmapped_layout(supports: impl Fn(u32) -> bool) -> Option<SpeakerLayout> {
++    let preference = if cfg!(feature = "hp1-reference") {
++        [2, 8, 7, 6, 4, 1]
++    } else {
++        [8, 7, 6, 4, 2, 1]
++    };
++    preference.into_iter().find(|&count| supports(count)).and_then(alsa_default_layout)
++}
++
++#[cfg(all(test, feature = "hp1-reference"))]
++#[test]
++fn unmapped_plug_keeps_centered_dialogue_in_both_laptop_speakers() {
++    use crate::mixer::{PcmFormat, VoiceParams, mixer};
++
++    let stereo = unmapped_layout(|_| true).expect("converting PCM");
++    assert_eq!(stereo.speakers(), &[Speaker::FrontLeft, Speaker::FrontRight]);
++    assert_eq!(unmapped_layout(|n| n == 6).expect("fixed surround").channels(), 6);
++    assert_eq!(unmapped_layout(|n| n == 1).expect("mono").channels(), 1);
++    assert!(unmapped_layout(|_| false).is_none());
++
++    let (mut control, mut signal) = mixer(48_000, 1, 1, 8).expect("mixer");
++    signal.set_layout(stereo).expect("layout");
++    let voice = control.voice(0).expect("voice");
++    let params = VoiceParams { position: [0.0, 0.0, -1.0], ..VoiceParams::default() };
++    control.set_voice(voice, params).expect("parameters");
++    let clip = control.clip(PcmFormat::Mono8, 48_000, &[255]).expect("clip");
++    control.queue(voice, &clip).expect("queue");
++    control.play(voice).expect("play");
++    let mut frame = [0.0; 2];
++    signal.render_interleaved(&mut frame);
++    assert!(frame[0] > 0.6 && frame[1] > 0.6, "centered voice: {frame:?}");
++}
++
+ fn alsa_default_supported_layout(pcm: &Alsa) -> Result<SpeakerLayout, String> {
+     let mut params = ptr::null_mut();
+     // SAFETY: ALSA initializes the parameter object and all calls use the open PCM.
+@@ -405,9 +473,7 @@ fn alsa_default_supported_layout(pcm: &Alsa) -> Result<SpeakerLayout, String> {
+             if status < 0 { return Err(alsa_error(status)); }
+             let status = snd_pcm_hw_params_set_format(pcm.0, params, if cfg!(target_endian = "little") { 14 } else { 15 });
+             if status < 0 { return Err(alsa_error(status)); }
+-            [8, 7, 6, 4, 2, 1].into_iter()
+-                .find(|count| snd_pcm_hw_params_test_channels(pcm.0, params, *count) >= 0)
+-                .and_then(alsa_default_layout)
++            unmapped_layout(|count| snd_pcm_hw_params_test_channels(pcm.0, params, count) >= 0)
+                 .ok_or_else(|| "ALSA default PCM has no supported channel count".to_owned())
+         })();
+         snd_pcm_hw_params_free(params);
+@@ -469,6 +535,10 @@ fn alsa_output<C>(
+         }.ok_or_else(|| "ALSA default PCM has an unsupported active channel map".to_owned())?
+     };
+     if layout.channels() != selected.channels() { return Err("ALSA changed the configured channel count".into()); }
++    #[cfg(feature = "hp1-reference")]
++    if std::env::var_os("HP2_VERIFY_AUDIO_STATS").as_deref() == Some(std::ffi::OsStr::new("1")) {
++        eprintln!("<HP1_ALSA> rate={rate} channels={} mapped={have_maps}", layout.channels());
++    }
+     let hrtf = output_route::hrtf_for_route(None)?;
+     let (mut signal, control) = create(rate, layout, hrtf)?;
+     signal.set_layout(layout).map_err(|error| format!("cannot configure ALSA speaker layout: {error}"))?;
 diff --git a/crates/hp2-audio/src/subsystem.rs b/crates/hp2-audio/src/subsystem.rs
 index a1678c4..95b4371 100644
 --- a/crates/hp2-audio/src/subsystem.rs
@@ -3724,10 +3830,10 @@ index 01ba4c1..1896a7d 100644
              }
              if (MIN_CONVERSION..MAX_CONVERSION).contains(&expr) {
 diff --git a/crates/hp2-core/src/localize.rs b/crates/hp2-core/src/localize.rs
-index aba49d0..9425589 100644
+index aba49d0..3962d10 100644
 --- a/crates/hp2-core/src/localize.rs
 +++ b/crates/hp2-core/src/localize.rs
-@@ -451,8 +451,10 @@ impl crate::core_access::CoreAccess<'_> {
+@@ -451,9 +451,18 @@ impl crate::core_access::CoreAccess<'_> {
              .unwrap_or(active_language);
          let mut selected_language = requested_language.clone();
          loop {
@@ -3738,8 +3844,44 @@ index aba49d0..9425589 100644
 +            let path = if self.is_hp1() { crate::core_config::resolve_localization_path(path)? } else { path };
 +            let filename = path_text(&path);
              if let Some(value) = unsafe { &mut *config }.get(Some(&filename), section, key)? {
++                // HP1 draws the tooltip one word at a time. Replace only the
++                // English help entry before wrapping, keeping the button,
++                // translated strings and the installed files untouched.
++                #[cfg(feature = "hp1-reference")]
++                if self.is_hp1() && hp1_exit_help(package, section, key, &selected_language, &value) {
++                    return Ok("Exit the game".bytes().map(u32::from).collect());
++                }
                  return Ok(value.into_iter().take(1023).collect());
              }
+             if !ascii_equal(&selected_language, &[105, 110, 116]) {
+@@ -523,6 +532,27 @@ impl crate::core_access::CoreAccess<'_> {
+     }
+ }
+ 
++#[cfg(feature = "hp1-reference")]
++fn hp1_exit_help(package: &[u32], section: &[u32], key: &[u32], language: &[u32], value: &[u32]) -> bool {
++    ascii_equal(key, crate::lit!("main_menu_06"))
++        && ascii_equal(section, crate::lit!("help"))
++        && ascii_equal(package, crate::lit!("HPMenu"))
++        && ascii_equal(language, crate::lit!("int"))
++        && ascii_equal(value, crate::lit!("Exit to Windows"))
++}
++
++#[cfg(all(feature = "hp1-reference", test))]
++#[test]
++fn hp1_exit_help_preserves_button_and_custom_strings() {
++    let matches = |section: &[u32], language: &[u32], value: &[u32]| {
++        hp1_exit_help(crate::lit!("hpmenu"), section, crate::lit!("MAIN_MENU_06"), language, value)
++    };
++    assert!(matches(crate::lit!("Help"), crate::lit!("int"), crate::lit!("Exit to Windows")));
++    assert!(!matches(crate::lit!("text"), crate::lit!("int"), crate::lit!("Exit")));
++    assert!(!matches(crate::lit!("help"), crate::lit!("frt"), crate::lit!("Quitter")));
++    assert!(!matches(crate::lit!("help"), crate::lit!("int"), crate::lit!("Quit")));
++}
++
+ fn ascii_equal(a: &[u32], b: &[u32]) -> bool {
+     a.iter().copied().take_while(|&unit| unit != 0)
+         .map(lower_ascii_unit)
 diff --git a/crates/hp2-core/src/native_runtime_init.rs b/crates/hp2-core/src/native_runtime_init.rs
 index 9c80c77..6f49a4c 100644
 --- a/crates/hp2-core/src/native_runtime_init.rs
@@ -4093,14 +4235,30 @@ index f092545..c78e18a 100644
          if digest != package.sha256() {
              return Err(RuntimeError::new("Executable package differs from the frozen retail profile")
 diff --git a/crates/hp2-engine/Cargo.toml b/crates/hp2-engine/Cargo.toml
-index d8d1546..eddd0e0 100644
+index d8d1546..763c342 100644
 --- a/crates/hp2-engine/Cargo.toml
 +++ b/crates/hp2-engine/Cargo.toml
-@@ -31,6 +31,8 @@ hp2-launcher.workspace = true
+@@ -9,6 +9,7 @@ publish.workspace = true
+ name = "hp2_engine"
+ 
+ [dependencies]
++ab_glyph = { workspace = true, optional = true }
+ hp2-abi.workspace = true
+ hp2-core.workspace = true
+ hp2-bootstrap-paths.workspace = true
+@@ -21,6 +22,7 @@ hp2-wgpu = { workspace = true, optional = true }
+ hp2-render.workspace = true
+ hp2-ui.workspace = true
+ hp2-fire.workspace = true
++image = { workspace = true, optional = true, features = ["png"] }
+ libc.workspace = true
+ 
+ [dev-dependencies]
+@@ -31,6 +33,8 @@ hp2-launcher.workspace = true
  [features]
  # Player entry points and UCC install the generated Rust script catalog.
  default = ["compiled-script-catalog"]
-+hp1-reference = ["hp2-audio/hp1-reference", "hp2-codecs/layer2", "hp1-metadata", "script-reference", "hp2-core/hp1-reference", "hp2-wgpu?/hp1-reference"]
++hp1-reference = ["hp2-audio/hp1-reference", "hp2-codecs/layer2", "hp1-metadata", "script-reference", "hp2-core/hp1-reference", "hp2-wgpu?/hp1-reference", "dep:image", "dep:ab_glyph"]
 +hp1-metadata = ["hp2-core/hp1-metadata"]
  compiled-script-catalog = ["dep:hp2-script-aot"]
  # Runtime resource owners are enabled by the shipping game profile.
@@ -4560,7 +4718,7 @@ index 84a211a..e226317 100644
                              let mut file = std::fs::File::create(path).map_err(|_| RuntimeError::new("Unable to create saved snap"))?;
                              write_padded_bmp_pixels(&mut file, width, height, source_width, source_height, pixels)?;
 diff --git a/crates/hp2-engine/src/canvas_owner.rs b/crates/hp2-engine/src/canvas_owner.rs
-index eb5ad4b..1ecb97f 100644
+index eb5ad4b..2e3030a 100644
 --- a/crates/hp2-engine/src/canvas_owner.rs
 +++ b/crates/hp2-engine/src/canvas_owner.rs
 @@ -298,6 +298,35 @@ impl CanonicalTextHost<'_> {
@@ -4599,7 +4757,38 @@ index eb5ad4b..1ecb97f 100644
      fn font(font: Font) -> *mut UFont {
          font.0.cast()
      }
-@@ -318,6 +347,20 @@ impl CanvasTextHost for CanonicalTextHost<'_> {
+@@ -310,7 +339,30 @@ impl CanonicalTextHost<'_> {
+     }
+ }
+ 
++#[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++impl crate::hp1_menu::TextHost for CanonicalTextHost<'_> {
++    fn typeset(&mut self, text: crate::hp1_menu::Text<'_>) -> bool {
++        // SAFETY: the text host is scoped to a draw on this live canvas.
++        let (viewport, frame) = unsafe { ((*self.canvas).viewport, (*self.canvas).frame) };
++        if viewport.is_null() || frame.is_null() { return false; }
++        match unsafe { crate::render_device_owner::hp1_menu_art(
++            self.access, viewport.cast(), frame.cast(), crate::hp1_menu::Paint::Type(text),
++        ) } {
++            Ok(drawn) => drawn,
++            Err(error) => { self.fail(error); false }
++        }
++    }
++}
++
+ impl CanvasTextHost for CanonicalTextHost<'_> {
++    #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++    fn hp1_line(&mut self, view: &Hp2CanvasView, args: &canvas_text::DrawStringArgs, text: &[u16], scale: f32, space: i32) -> Option<i32> {
++        if !self.access.is_hp1() { return None; }
++        // DrawString has already checked this live UFont and its page count.
++        let name = crate::ui_host::name_of(self.access, args.font.0.cast());
++        crate::hp1_menu::ink_line(self, &name, view, args, text, scale, space)
++    }
++
+     fn ui_scale(&mut self) -> f32 {
+         let viewport = unsafe { ptr::addr_of!((*self.canvas).viewport).read_unaligned().cast::<UViewport>() };
+         if viewport.is_null() { return 1.0; }
+@@ -318,6 +370,20 @@ impl CanvasTextHost for CanonicalTextHost<'_> {
          if client.is_null() { 1.0 } else { unsafe { ptr::addr_of!((*client).ui_scale).read_unaligned() } }
      }
  
@@ -4620,11 +4809,66 @@ index eb5ad4b..1ecb97f 100644
      fn language_is_int(&mut self) -> bool {
          match self.access.language_text() {
              Ok(language) => language.iter().take_while(|&&unit| unit != 0)
+@@ -562,10 +628,41 @@ pub(crate) unsafe fn draw_string(access: CoreAccess<'_>, canvas: *mut UCanvas, a
+     Ok(advance)
+ }
+ 
++/// Paint the actual HP1 dialogue request, then advance the game's bitmap
++/// cursor by its normal amount. The caller has checked CR=false and HP1.
++#[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++pub(crate) unsafe fn hp1_caption(access: CoreAccess<'_>, canvas: *mut UCanvas, text: &[u16]) -> RuntimeResult<bool> {
++    use crate::hp1_menu::{Text, TextHost};
++    let mut view = canvas_view(canvas)?;
++    if view.font.is_null() || view.has_frame == 0 || view.style == canvas_text::STY_NONE
++        || view.frame_x <= 0 || view.frame_y <= 0 || std::env::var_os("HP1_BITMAP_TEXT").is_some()
++    {
++        return Ok(false);
++    }
++    let value = String::from_utf16_lossy(text.strip_suffix(&[0]).unwrap_or(text));
++    let mut host = CanonicalTextHost { access, canvas, slots: [ptr::null_mut(); canvas_text::TEXT_SLOTS], infos: unsafe { std::mem::zeroed() }, error: None };
++    let drawn = host.typeset(Text::Subtitle {
++        value: &value, area: [view.frame_fx, view.frame_fy], top: view.org_y + view.cur_y,
++    });
++    host.take_error()?;
++    if !drawn { return Ok(false); }
++    let (font, center) = (view.font, view.center != 0);
++    let (width, height) = canvas_text::wrapped_print(&mut host, &mut view, font, canvas_text::STY_NONE, center, text, 0);
++    for slot in 0..canvas_text::TEXT_SLOTS { host.slot_unlock(slot); }
++    host.take_error()?;
++    view.cur_x += width as f32;
++    view.cur_yl = view.cur_yl.max(height as f32);
++    // SAFETY: this native invocation owns the canonical canvas until return.
++    unsafe { write_canvas_view(canvas, &view); }
++    Ok(true)
++}
++
+ /// Implements `execDrawText` state, wrapping, and cursor behavior on a canonical Canvas.
+ pub(crate) unsafe fn draw_text(access: CoreAccess<'_>, canvas: *mut UCanvas, text: &[u16], cr: bool, num_chars: i32) -> RuntimeResult<()> {
+     let mut view = canvas_view(canvas)?;
+     let mut host = CanonicalTextHost { access, canvas, slots: [ptr::null_mut(); canvas_text::TEXT_SLOTS], infos: unsafe { std::mem::zeroed() }, error: None };
++    #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++    unsafe { crate::hp1_menu::paint_backdrop(access, canvas, &view)?; }
+     canvas_text::native_draw_text(&mut host, &mut view, text, cr, num_chars);
+     for slot in 0..canvas_text::TEXT_SLOTS { host.slot_unlock(slot); }
+     host.take_error()?;
+@@ -577,6 +674,12 @@ pub(crate) unsafe fn draw_text(access: CoreAccess<'_>, canvas: *mut UCanvas, tex
+ pub(crate) unsafe fn draw_text_clipped(access: CoreAccess<'_>, canvas: *mut UCanvas, text: &[u16], check_hotkey: bool) -> RuntimeResult<()> {
+     let mut view = canvas_view(canvas)?;
+     let mut host = CanonicalTextHost { access, canvas, slots: [ptr::null_mut(); canvas_text::TEXT_SLOTS], infos: unsafe { std::mem::zeroed() }, error: None };
++    #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++    {
++        unsafe { crate::hp1_menu::paint_backdrop(access, canvas, &view)?; }
++        crate::hp1_menu::draw_clipped(&mut host, &mut view, text, check_hotkey);
++    }
++    #[cfg(not(all(feature = "hp1-reference", feature = "renderer-wgpu")))]
+     canvas_text::native_draw_text_clipped(&mut host, &mut view, text, check_hotkey);
+     for slot in 0..canvas_text::TEXT_SLOTS { host.slot_unlock(slot); }
+     host.take_error()?;
 diff --git a/crates/hp2-engine/src/canvas_text.rs b/crates/hp2-engine/src/canvas_text.rs
-index 24d8c5b..11de468 100644
+index 24d8c5b..1108bc0 100644
 --- a/crates/hp2-engine/src/canvas_text.rs
 +++ b/crates/hp2-engine/src/canvas_text.rs
-@@ -195,6 +195,10 @@ pub struct Hp2CanvasPatternArgs {
+@@ -195,6 +195,16 @@ pub struct Hp2CanvasPatternArgs {
  pub trait CanvasTextHost {
      /// `GetOuterUClient()->GetUIScale()`, or 1.0 when there is no client.
      fn ui_scale(&mut self) -> f32;
@@ -4632,10 +4876,16 @@ index 24d8c5b..11de468 100644
 +    fn console_bitmap_scale(&mut self, _font: Font, scale: f32) -> f32 {
 +        scale
 +    }
++    /// Optional HP1 artwork for a line whose breaks have already been
++    /// computed with the game's bitmap metrics. Return the original advance.
++    #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++    fn hp1_line(&mut self, _view: &Hp2CanvasView, _args: &DrawStringArgs, _text: &[u16], _scale: f32, _space: i32) -> Option<i32> {
++        None
++    }
      /// `appStricmp(GetLanguage(), "INT") == 0`.
      fn language_is_int(&mut self) -> bool;
      /// `Canvas->Viewport->DrawString(flags, Font, X, Y, Text, Color)`.
-@@ -378,6 +382,14 @@ pub fn text_scale<H: CanvasTextHost + ?Sized>(h: &mut H, cv: &Hp2CanvasView) ->
+@@ -378,6 +388,14 @@ pub fn text_scale<H: CanvasTextHost + ?Sized>(h: &mut H, cv: &Hp2CanvasView) ->
      text_scale_from(cv, ui)
  }
  
@@ -4650,15 +4900,20 @@ index 24d8c5b..11de468 100644
  /// `HasSafeCanvasTextRequestFloats` given the text scale.
  pub fn has_safe_request_floats(cv: &Hp2CanvasView, text_scale: f32) -> bool {
      is_safe_float(text_scale)
-@@ -595,6 +607,7 @@ pub fn draw_string<H: CanvasTextHost + ?Sized>(
+@@ -595,7 +613,12 @@ pub fn draw_string<H: CanvasTextHost + ?Sized>(
      if cpp <= 0 {
          return 0;
      }
 +    let ts = bitmap_scale(h, a.font, ts);
      let scaled_space_x = app_round(cv.space_x * ts);
++    #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++    if let Some(advance) = h.hp1_line(cv, a, text, ts, scaled_space_x) {
++        return advance;
++    }
      h.slot_reset();
  
-@@ -807,6 +820,7 @@ pub fn wrapped_print<H: CanvasTextHost + ?Sized>(
+     let mut line_x: i32 = 0;
+@@ -807,6 +830,7 @@ pub fn wrapped_print<H: CanvasTextHost + ?Sized>(
          return ((x as f32 - cv.cur_x) as i32, (y as f32 - cv.cur_y) as i32);
      }
  
@@ -4667,15 +4922,30 @@ index 24d8c5b..11de468 100644
      let scaled_space_y = app_round(cv.space_y * ts);
      let mut xl = 0;
 diff --git a/crates/hp2-engine/src/canvas_vm_native.rs b/crates/hp2-engine/src/canvas_vm_native.rs
-index 0948e42..20ab727 100644
+index 0948e42..e0e686b 100644
 --- a/crates/hp2-engine/src/canvas_vm_native.rs
 +++ b/crates/hp2-engine/src/canvas_vm_native.rs
-@@ -108,7 +108,7 @@ unsafe fn draw_text(access: CoreAccess<'_>, object: *mut UObject, call: &mut Nat
+@@ -108,7 +108,22 @@ unsafe fn draw_text(access: CoreAccess<'_>, object: *mut UObject, call: &mut Nat
      if object.is_null() { return Err(RuntimeError::new("Null canonical UCanvas")); }
      let units = text_units_argument(call, 0, usize::MAX)?;
      let cr = optional_boolean(call, 1, true)?;
 -    let num_chars = optional_int(call, 2, 0)?;
 +    let num_chars = if access.is_hp1() { 0 } else { optional_int(call, 2, 0)? };
++    #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++    if access.is_hp1() && !cr
++        && let Some(caller) = call.caller()
++        && !caller.node.is_null() && !caller.object.is_null()
++    {
++        // SAFETY: the current native call borrows a live script node with
++        // the UObject prefix. Never infer dialogue from text or a font name.
++        let name = i32::from_ne_bytes(unsafe { (*caller.node.cast::<UObject>()).name });
++        if access.name_equals_ascii(name, "DrawIconMessages")?
++            && crate::ui_host::class_name_of(access, caller.object) == "HPHud"
++            && unsafe { crate::canvas_owner::hp1_caption(access, object.cast(), &units)? }
++        {
++            return Ok(());
++        }
++    }
      // The cursor flag is part of the source ABI even though this native ignores it.
      unsafe { crate::canvas_owner::draw_text(access, object.cast(), &units, cr, num_chars) }
  }
@@ -4794,13 +5064,15 @@ index c6e9cf2..0c7b506 100644
      }
  }
 diff --git a/crates/hp2-engine/src/core_owner.rs b/crates/hp2-engine/src/core_owner.rs
-index 0da1690..7901fbc 100644
+index 0da1690..a2af888 100644
 --- a/crates/hp2-engine/src/core_owner.rs
 +++ b/crates/hp2-engine/src/core_owner.rs
-@@ -170,6 +170,32 @@ pub(crate) struct EngineState {
+@@ -170,6 +170,36 @@ pub(crate) struct EngineState {
      pub(crate) bitmap_client: Cell<Option<NonNull<UClient>>>,
      pub(crate) texture_lod_cache: Cell<Option<[i32; 8]>>,
      pub(crate) stock_fps_menu: RefCell<crate::stock_fps_menu::State>,
++    #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++    pub(crate) hp1_menu_art: Option<crate::hp1_menu::Assets>,
 +    #[cfg(feature = "hp1-reference")]
 +    pub(crate) hp1_catch_up: Cell<bool>,
 +    #[cfg(feature = "hp1-reference")]
@@ -4811,6 +5083,8 @@ index 0da1690..7901fbc 100644
 +    pub(crate) hp1_wide_scene: Cell<bool>,
 +    #[cfg(feature = "hp1-reference")]
 +    pub(crate) hp1_step_credit: Cell<Option<f64>>,
++    #[cfg(feature = "hp1-reference")]
++    pub(crate) hp1_frame_limit_pinned: Cell<bool>,
 +    #[cfg(feature = "hp1-reference")]
 +    pub(crate) hp1_awaiting_level_tick: Cell<bool>,
 +    #[cfg(feature = "hp1-reference")]
@@ -4830,7 +5104,7 @@ index 0da1690..7901fbc 100644
      pub(crate) sound_audio: Cell<Option<AudioBinding>>,
      pub(crate) platform: Rc<crate::platform_owner::PlatformOwnerState>,
      pub(crate) audio_resources: Rc<crate::audio_owner::AudioOwnerState>,
-@@ -201,7 +227,42 @@ pub(crate) struct EngineState {
+@@ -201,7 +231,42 @@ pub(crate) struct EngineState {
      pub(crate) memory: hp2_core::mem_owner::MemStackOwner,
  }
  
@@ -4873,10 +5147,12 @@ index 0da1690..7901fbc 100644
      fn new(fire_trace_observer: Option<FireTraceObserver>, flipendo_tuning: crate::gameplay::flipendo::FlipendoTuning) -> RuntimeResult<Self> {
          Ok(Self {
              flipendo_tuning,
-@@ -215,6 +276,32 @@ impl EngineState {
+@@ -215,6 +280,36 @@ impl EngineState {
              bitmap_client: Cell::new(None),
              texture_lod_cache: Cell::new(None),
              stock_fps_menu: RefCell::new(crate::stock_fps_menu::State::default()),
++            #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++            hp1_menu_art: None,
 +            #[cfg(feature = "hp1-metadata")]
 +            brush_build: RefCell::default(),
 +            #[cfg(feature = "hp1-metadata")]
@@ -4900,13 +5176,15 @@ index 0da1690..7901fbc 100644
 +            #[cfg(feature = "hp1-reference")]
 +            hp1_step_credit: Cell::new(None),
 +            #[cfg(feature = "hp1-reference")]
++            hp1_frame_limit_pinned: Cell::new(false),
++            #[cfg(feature = "hp1-reference")]
 +            hp1_awaiting_level_tick: Cell::new(false),
 +            #[cfg(feature = "hp1-reference")]
 +            hp1_music: RefCell::default(),
              sound_audio: Cell::new(None),
              platform: Rc::new(crate::platform_owner::PlatformOwnerState::default()),
              audio_resources: Rc::default(),
-@@ -345,6 +432,21 @@ static NATIVE_CLASSES: &[NativeClassSpec] = &[
+@@ -345,6 +440,21 @@ static NATIVE_CLASSES: &[NativeClassSpec] = &[
      crate::level_summary::NATIVE_CLASSES[0],
  ];
  
@@ -4928,7 +5206,7 @@ index 0da1690..7901fbc 100644
  /// Owns Core and the implemented canonical Engine resource/metadata classes.
  ///
  /// This is an object/package owner, not a world, renderer or editor runtime.
-@@ -362,6 +464,10 @@ enum ScriptMode {
+@@ -362,6 +472,10 @@ enum ScriptMode {
      #[cfg(any(test, feature = "script-reference"))]
      Reference,
      MetadataOnly,
@@ -4939,7 +5217,7 @@ index 0da1690..7901fbc 100644
      #[cfg(any(test, feature = "script-reference"))]
      SyntheticFixtures,
  }
-@@ -433,6 +539,18 @@ impl EngineOwner {
+@@ -433,6 +547,18 @@ impl EngineOwner {
          Self::initialize(options, observer, ScriptMode::RetailBytecode, tuning)
      }
  
@@ -4958,7 +5236,19 @@ index 0da1690..7901fbc 100644
      /// Initializes canonical metadata with script execution forbidden through teardown.
      ///
      /// # Errors
-@@ -491,6 +609,10 @@ impl EngineOwner {
+@@ -478,6 +604,11 @@ impl EngineOwner {
+         // Rust ClassOps. Every object/reference belongs to the same CoreOwner.
+         let core = unsafe {
+             let context = EngineState::new(observer, tuning)?;
++            #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++            let context = EngineState {
++                hp1_menu_art: options.user_ini.parent().map(crate::hp1_menu::Assets::new),
++                ..context
++            };
+             match mode {
+                 #[cfg(feature = "compiled-script-catalog")]
+                 ScriptMode::Production => CoreOwner::with_native_classes_context_and_scripts(
+@@ -491,6 +622,10 @@ impl EngineOwner {
                  }
                  #[cfg(any(test, feature = "script-reference"))]
                  ScriptMode::Reference => CoreOwner::new_for_script_reference(options, NATIVE_CLASSES, Some(Box::new(context)))?,
@@ -4969,7 +5259,7 @@ index 0da1690..7901fbc 100644
                  ScriptMode::MetadataOnly => CoreOwner::with_native_classes_and_context_for_metadata(options, NATIVE_CLASSES, context)?,
                  #[cfg(any(test, feature = "script-reference"))]
                  ScriptMode::SyntheticFixtures => CoreOwner::new_for_script_fixtures(options, NATIVE_CLASSES, Some(Box::new(context)))?,
-@@ -505,6 +627,12 @@ impl EngineOwner {
+@@ -505,6 +640,12 @@ impl EngineOwner {
          for catalog in crate::engine_vm_native::ENGINE_FRAME_FREE_CATALOGS {
              access.register_frame_free_natives(catalog)?;
          }
@@ -4982,10 +5272,27 @@ index 0da1690..7901fbc 100644
          access.register_frame_free_references(&crate::engine_vm_native::ENGINE_FRAME_FREE_REFERENCES)?;
          access.system()?;
          Ok(Self { core })
-@@ -515,6 +643,20 @@ impl EngineOwner {
+@@ -515,6 +656,37 @@ impl EngineOwner {
          self.core.access()
      }
  
++    /// A launcher may pin presentation for interactive play without changing
++    /// HP.ini. Replays and fixed-delta tests retain their own clock and input.
++    #[cfg(feature = "hp1-reference")]
++    pub fn hp1_launcher_limit(&self, interactive: bool) -> Option<i32> {
++        let access = self.access();
++        let state = access.owner_context::<EngineState>()?;
++        let rate = if interactive && access.is_hp1() {
++            std::env::var("HP1_FPS_CAP").ok()
++                .and_then(|value| value.parse::<i32>().ok())
++                .filter(|rate| (10..=1000).contains(rate))
++        } else {
++            None
++        };
++        state.hp1_frame_limit_pinned.set(rate.is_some());
++        rate
++    }
++
 +    /// Enable the 60 Hz simulation for HP1 interactive play or an explicit
 +    /// 60 Hz input timeline. Legacy test ticks and replay clocks stay one-to-one.
 +    #[cfg(feature = "hp1-reference")]
@@ -5004,7 +5311,7 @@ index 0da1690..7901fbc 100644
      ///
      /// # Errors
 diff --git a/crates/hp2-engine/src/game_draw_owner.rs b/crates/hp2-engine/src/game_draw_owner.rs
-index 877f605..db97550 100644
+index 877f605..85f5072 100644
 --- a/crates/hp2-engine/src/game_draw_owner.rs
 +++ b/crates/hp2-engine/src/game_draw_owner.rs
 @@ -516,6 +516,11 @@ impl crate::game_tick::draw::DrawOps for CoreDrawOps<'_> {
@@ -5038,7 +5345,23 @@ index 877f605..db97550 100644
          crate::canvas_text::with_hud_text_scale(scale, || unsafe {
              actor_canvas_event(self.access, actor.cast(), canvas.cast(), "PostRender")?;
              crate::ui_hud::draw_save_notification(self.access, canvas.cast())
-@@ -726,6 +743,26 @@ pub unsafe fn draw(
+@@ -596,9 +613,14 @@ impl crate::game_tick::draw::DrawOps for CoreDrawOps<'_> {
+         let frame = frame.cast::<hp2_abi::engine::generated::FSceneNode>();
+         let user_scale = unsafe { viewport_ui_scale(viewport.cast())? };
+         let scale = unsafe { crate::game_tick::get_console_ui_scale((*frame).fx, (*frame).fy, user_scale) };
++        #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++        let _hp1_page = unsafe { crate::hp1_menu::begin(self.access, console.cast(), canvas, scale)? };
+         crate::canvas_text::with_console_text_scale(scale, || unsafe {
+             crate::console_owner::event_post_render(self.access, console.cast(), canvas)
+-        })
++        })?;
++        #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++        unsafe { crate::hp1_menu::finish(self.access, canvas)? };
++        Ok(())
+     }
+ 
+     unsafe fn replay_replaying(&self, engine: *mut std::ffi::c_void) -> RuntimeResult<i32> {
+@@ -726,6 +748,26 @@ pub unsafe fn draw(
      }
      unsafe { (*game).g_is_drawing = true };
      let _drawing = DrawingFlag(game);
@@ -5398,10 +5721,10 @@ index dd54c0e..860038f 100644
      unsafe { crate::game_tick::tick::tick_with(&ops, engine.cast(), delta_seconds) }
  }
 diff --git a/crates/hp2-engine/src/game_travel_owner.rs b/crates/hp2-engine/src/game_travel_owner.rs
-index 18af7da..992d78a 100644
+index 18af7da..8288d99 100644
 --- a/crates/hp2-engine/src/game_travel_owner.rs
 +++ b/crates/hp2-engine/src/game_travel_owner.rs
-@@ -162,6 +162,19 @@ impl<'a, 'd> CoreTravelOps<'a, 'd> {
+@@ -162,6 +162,63 @@ impl<'a, 'd> CoreTravelOps<'a, 'd> {
          self.set_error(&output)
      }
  
@@ -5418,20 +5741,69 @@ index 18af7da..992d78a 100644
 +        }
 +    }
 +
++    // A direct map launch uses temporary slot 99. Dying before its first
++    // book issues OPEN save99.usa even on a brand new profile. Restart the
++    // current map only for that script path. Explicit loads, numbered slots,
++    // unreadable files, links and incomplete existing saves must still fail.
++    //
++    // SAFETY: the Browse context owns the engine's active level, client and
++    // viewport for this synchronous call, before LoadMap changes any of them.
++    unsafe fn hp1_dead_before_book(&self) -> RuntimeResult<bool> {
++        for leaf in ["Save99.usa", "GameSaveInfo99", "Save99.bmp"] {
++            match self.slot_file(leaf)?.symlink_metadata() {
++                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
++                _ => return Ok(false),
++            }
++        }
++        let c = self.context;
++        // SAFETY: check the optional graph before each read. The viewport owns
++        // its player until Browse starts tearing down the old level.
++        unsafe {
++            let client = (*c.engine).client.cast::<UClient>();
++            let level = (*c.engine).g_level.cast::<ULevel>();
++            if client.is_null() || level.is_null() || level == (*c.engine).g_entry.cast() {
++                return Ok(false);
++            }
++            let views = &(*client).viewports;
++            if views.num != 1 || views.data.is_null() {
++                return Ok(false);
++            }
++            let vp = views.data.cast::<*mut UViewport>().read_unaligned();
++            if vp.is_null() || (*vp).actor.is_null() {
++                return Ok(false);
++            }
++            let state = c.access.get_state_name((*vp).actor.cast())?;
++            if state == 0 || state != c.access.intern_str("stateDead", FindName::Find)? {
++                return Ok(false);
++            }
++            let last = ptr::addr_of!((*c.engine).last_url);
++            let map = units(ptr::addr_of!((*last).map));
++            Ok(!map.is_empty() && Self::hp1_local_slot(map).is_none()
++                && map == units(ptr::addr_of!((*level).base.url.map))
++                && UrlOwner::is_local_internal(c.access, self.defaults, last.cast_mut())?
++                && !UrlOwner::has_option(c.access, self.defaults, last.cast_mut(), LOAD.as_ptr())?)
++        }
++    }
++
      fn slot_file(&self, filename: &str) -> RuntimeResult<PathBuf> {
          Ok(crate::game_init_owner::system_path(self.context.access, true)?.join(filename))
      }
-@@ -277,7 +290,25 @@ impl TravelOps for CoreTravelOps<'_, '_> {
+@@ -277,7 +334,30 @@ impl TravelOps for CoreTravelOps<'_, '_> {
                  Op::SetRepairPending => { crate::game_tick_owner::set_repair_save_pending(access, 1)?; 0 }
                  Op::LastLevelUrl => { UrlOwner::assign_copy(access, ptr::addr_of_mut!((*c.engine).last_url), ptr::addr_of!((*(*c.engine).g_level.cast::<ULevel>()).base.url))?; 0 }
                  Op::IsLocal => usize::from(UrlOwner::is_local_internal(access, self.defaults, c.url)?),
 -                Op::LoadLocal => crate::game_load_map_owner::load_map(access, c.engine, c.url, ptr::null_mut(), c.travel_info, c.error)? as usize,
 +                Op::LoadLocal => {
-+                    let slot = if access.is_hp1() {
++                    let mut slot = if access.is_hp1() {
 +                        Self::hp1_local_slot(units(ptr::addr_of!((*c.url).map)))
 +                    } else {
 +                        None
 +                    };
++                    if slot == Some(99) && self.hp1_dead_before_book()? {
++                        self.call(Op::Restart, 0, 0)?;
++                        slot = None;
++                        eprintln!("HP1: restarting current map after death before first temporary save");
++                    }
 +                    let travel = if let Some(index) = slot {
 +                        crate::game_save_owner::hp1_slot(access, index, false)?;
 +                        UrlOwner::add_option(access, self.defaults, c.url, LOAD.as_ptr())?;
@@ -5448,7 +5820,7 @@ index 18af7da..992d78a 100644
                  Op::IsInternal => usize::from(UrlOwner::is_internal(access, self.defaults, c.url)?),
                  Op::IsClient => usize::from(access.process_mode().is_client),
                  Op::CancelPending => { crate::network_owner::cancel_game_pending(access, c.engine)?; 0 }
-@@ -341,7 +372,11 @@ impl TravelOps for CoreTravelOps<'_, '_> {
+@@ -341,7 +421,11 @@ impl TravelOps for CoreTravelOps<'_, '_> {
                  }
                  12 => {
                      let slot = arg as i32;
@@ -5791,10 +6163,19 @@ index a8b20f3..e083f1d 100644
 +    Ok(actor)
 +}
 diff --git a/crates/hp2-engine/src/lib.rs b/crates/hp2-engine/src/lib.rs
-index e83e06b..a7709e7 100644
+index e83e06b..3bd7dd9 100644
 --- a/crates/hp2-engine/src/lib.rs
 +++ b/crates/hp2-engine/src/lib.rs
-@@ -179,6 +179,12 @@ mod actor_rpc_owner;
+@@ -129,6 +129,8 @@ pub mod display_options;
+ mod stock_input_menu;
+ mod ui_accessibility;
+ mod ui_host;
++#[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++mod hp1_menu;
+ mod ui_hud;
+ mod ui_console_views;
+ mod ui_mirror;
+@@ -179,6 +181,12 @@ mod actor_rpc_owner;
  mod actor_tick_owner;
  mod animation_owner;
  pub mod brush_owner;
@@ -6973,7 +7354,7 @@ index 9359ca3..e4b8cce 100644
              1 => {
                  let class = self.access.native_class("Engine.PlayerPawn")?;
 diff --git a/crates/hp2-engine/src/render_device_owner.rs b/crates/hp2-engine/src/render_device_owner.rs
-index 344090a..790f780 100644
+index 344090a..9c6f905 100644
 --- a/crates/hp2-engine/src/render_device_owner.rs
 +++ b/crates/hp2-engine/src/render_device_owner.rs
 @@ -1107,7 +1107,12 @@ pub unsafe fn read_pixels(
@@ -6990,7 +7371,50 @@ index 344090a..790f780 100644
              .ok_or_else(|| RuntimeError::new("Canonical WGPU frame readback is unavailable"))?;
          let source_count = usize::try_from(pixel_width).ok()
              .and_then(|width| usize::try_from(pixel_height).ok().and_then(|height| width.checked_mul(height)))
-@@ -3479,6 +3484,12 @@ impl CorePolicy<'_> {
+@@ -1492,6 +1497,42 @@ color: FPlane, _fog: FPlane, poly_flags: u32,) -> RuntimeResult<()> {
+     }
+ }
+ 
++/// Queue original menu artwork in the same pass as the retail canvas.
++///
++/// # Safety
++/// The borrowed viewport and frame must belong to the active draw interval.
++#[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++pub(crate) unsafe fn hp1_menu_art(
++    access: CoreAccess<'_>,
++    viewport: *mut UViewport,
++    frame: *mut FSceneNode,
++    item: crate::hp1_menu::Paint<'_>,
++) -> RuntimeResult<bool> {
++    if viewport.is_null() || frame.is_null() {
++        return Err(RuntimeError::new("Missing HP1 menu render graph"));
++    }
++    // SAFETY: both objects remain live until the end of the console draw.
++    let (device, center) = unsafe { ((*viewport).ren_dev, [(*frame).fx2, (*frame).fy2]) };
++    if device.is_null() {
++        return Err(RuntimeError::new("Missing HP1 menu device"));
++    }
++    let adapter = policy(access, device.cast(), viewport.cast(), 1, 1)?;
++    adapter.with_resources(|resources| {
++        let gpu = resources.created.as_ref()
++            .ok_or_else(|| RuntimeError::new("HP1 menu GPU is unavailable"))?;
++        let assets = access.owner_context::<crate::core_owner::EngineState>()
++            .and_then(|state| state.hp1_menu_art.as_ref());
++        match item {
++            crate::hp1_menu::Paint::Backdrop(menu) => {
++                crate::hp1_menu::paint(&mut resources.loop_state, gpu, center, menu, assets);
++                Ok(true)
++            }
++            crate::hp1_menu::Paint::Type(text) => Ok(assets.is_some_and(|art|
++                text.draw(&mut resources.loop_state, gpu, center, art))),
++        }
++    })
++}
++
+ /// Uploads a locked canonical texture through the shared WGPU upload policy.
+ ///
+ /// # Safety
+@@ -3479,6 +3520,12 @@ impl CorePolicy<'_> {
      fn alloc_mips(&self, count: usize) -> RuntimeResult<()> {
          if count > 12 { return Err(RuntimeError::new("Canonical compressed texture mip count exceeds FTextureInfo")); }
          self.call.borrow_mut().raw_mips = vec![RawMip::default(); count];
@@ -7003,7 +7427,7 @@ index 344090a..790f780 100644
          Ok(())
      }
      fn write_mip(&self, index: usize, byte_count: usize) -> RuntimeResult<()> {
-@@ -3532,6 +3543,11 @@ impl CorePolicy<'_> {
+@@ -3532,6 +3579,11 @@ impl CorePolicy<'_> {
              ))
          })?;
          if !uploaded { return Err(RuntimeError::new("Canonical compressed texture upload failed")); }
@@ -7015,7 +7439,7 @@ index 344090a..790f780 100644
          Ok(true)
      }
      fn upload_uncompressed(&self, byte_count: usize, masked: bool) -> RuntimeResult<()> {
-@@ -3621,6 +3637,11 @@ impl CorePolicy<'_> {
+@@ -3621,6 +3673,11 @@ impl CorePolicy<'_> {
              let created=resources.created.as_ref().ok_or_else(|| RuntimeError::new("Canonical WGPU device is unavailable"))?;
              resources.loop_state.upload_texture(created,cache_id,width as u32,height as u32,&rgba,
                  hp2_wgpu::texture::TextureOptions { srgb, sampler_key:hp2_wgpu::texture::SamplerKey::from_bits(flags) });
@@ -7027,7 +7451,7 @@ index 344090a..790f780 100644
              Ok(())
          })
      }
-@@ -3746,6 +3767,18 @@ impl CorePolicy<'_> {
+@@ -3746,6 +3803,18 @@ impl CorePolicy<'_> {
                  hp2_wgpu::create_device_sync(backend, Some(create_surface))
              };
              let Some(created) = created else { return Ok(false); };
@@ -7046,7 +7470,7 @@ index 344090a..790f780 100644
              self.with_resources(|resources| {
                  resources.created = Some(created);
                  Ok(true)
-@@ -4479,7 +4512,12 @@ impl CorePolicy<'_> {
+@@ -4479,7 +4548,12 @@ impl CorePolicy<'_> {
                  }
              };
              if !resources.persisted_world_scale_loaded { resources.startup_requested_scale = Some(requested); }
@@ -7060,7 +7484,7 @@ index 344090a..790f780 100644
                  hp2_wgpu::lock_capture_only_frame_rgba(
                      created, &mut resources.loop_state, width.max(1) as u32, height.max(1) as u32,
                      self.screen_clear,
-@@ -4530,6 +4568,16 @@ impl CorePolicy<'_> {
+@@ -4530,6 +4604,16 @@ impl CorePolicy<'_> {
      fn unlock_frame(&self) -> RuntimeResult<bool> {
          self.with_resources(|resources| {
              let Some(created) = resources.created.as_ref() else { return Err(RuntimeError::new("Canonical WGPU device is unavailable")); };
@@ -7831,6 +8255,19 @@ index 993628b..02e2041 100644
      unsafe fn is_ps2(&mut self, sound: *mut USound) -> RuntimeResult<bool> {
          if sound.is_null() {
              return Err(error("Canonical Sound data has no owner"));
+diff --git a/crates/hp2-engine/src/stock_graphics_menu.rs b/crates/hp2-engine/src/stock_graphics_menu.rs
+index 13a5718..9b6aeb2 100644
+--- a/crates/hp2-engine/src/stock_graphics_menu.rs
++++ b/crates/hp2-engine/src/stock_graphics_menu.rs
+@@ -137,7 +137,7 @@ pub(crate) unsafe fn text(a: CoreAccess<'_>, combo: *mut UObject) -> RuntimeResu
+     if units.last()!=Some(&0) || units[..units.len()-1].contains(&0) { return Err(RuntimeError::new("Graphics menu invalid text")); }
+     units[..units.len()-1].iter().copied().map(char::from_u32).collect::<Option<_>>().ok_or_else(||RuntimeError::new("Graphics menu invalid Unicode"))
+ }
+-unsafe fn objects(a: CoreAccess<'_>, page:*mut UObject) -> RuntimeResult<(*mut UGameEngine,*mut USDLClient)> {
++pub(crate) unsafe fn objects(a: CoreAccess<'_>, page:*mut UObject) -> RuntimeResult<(*mut UGameEngine,*mut USDLClient)> {
+     let root=unsafe {object(a,page,"Root")?}; if !live(a,root) {return Err(RuntimeError::new("Graphics menu root unavailable"));}
+     let console=unsafe {object(a,root,"Console")?}; if !unsafe {is_a(a,console,a.native_class("Engine.Console")?)} {return Err(RuntimeError::new("Graphics menu console unavailable"));}
+     let vp=unsafe {(*console.cast::<UConsole>()).viewport.cast::<UViewport>()};
 diff --git a/crates/hp2-engine/src/texture_image_owner.rs b/crates/hp2-engine/src/texture_image_owner.rs
 index a2fb461..d72f38c 100644
 --- a/crates/hp2-engine/src/texture_image_owner.rs
@@ -7846,6 +8283,19 @@ index a2fb461..d72f38c 100644
      let path = PathBuf::from(text);
      Ok(if path.is_absolute() {
          path
+diff --git a/crates/hp2-engine/src/ui_mirror.rs b/crates/hp2-engine/src/ui_mirror.rs
+index 248494a..bb59064 100644
+--- a/crates/hp2-engine/src/ui_mirror.rs
++++ b/crates/hp2-engine/src/ui_mirror.rs
+@@ -822,6 +822,8 @@ fn with_mirror(a: CoreAccess<'_>, receiver: *mut UObject, change: impl FnOnce(&m
+ /// Console input precedes the stock book/focus routing, which need not call Page.KeyDown.
+ /// Native capture and page-level Escape remain with the book; releases keep their input cleanup.
+ pub(crate) unsafe fn key_event(a: CoreAccess<'_>, console: *mut UObject, code: i32, action: i32) -> RuntimeResult<bool> {
++    #[cfg(all(feature = "hp1-reference", feature = "renderer-wgpu"))]
++    if unsafe { crate::hp1_menu::key_event(a, console, code, action)? } { return Ok(true); }
+     let Some(key) = crate::ui_host::key_from_code(code) else { return Ok(false) };
+     if !enabled() || action != crate::input::IST_PRESS || !live(a, console) { return Ok(false); }
+     let book_field = unsafe { a.find_field((*console).class.cast(), a.intern_str("menuBook", FindName::Find)?, a.native_class("Core.ObjectProperty")?) };
 diff --git a/crates/hp2-engine/src/url_owner.rs b/crates/hp2-engine/src/url_owner.rs
 index 9527837..955a90d 100644
 --- a/crates/hp2-engine/src/url_owner.rs
@@ -8363,7 +8813,7 @@ index 275c185..395ddad 100644
      };
      let mut host = Box::new(BootHost::new(args));
 diff --git a/crates/hp2-game/src/main_loop_services.rs b/crates/hp2-game/src/main_loop_services.rs
-index d39af57..5c800a1 100644
+index d39af57..74fc40c 100644
 --- a/crates/hp2-game/src/main_loop_services.rs
 +++ b/crates/hp2-game/src/main_loop_services.rs
 @@ -18,6 +18,8 @@ struct Context {
@@ -8375,7 +8825,7 @@ index d39af57..5c800a1 100644
      second_start_time: i64,
      new_time: i64,
      trace_tick: u64,
-@@ -190,10 +192,37 @@ fn speed_summary(clock: &[(f64, f64)]) -> Vec<String> {
+@@ -190,10 +192,42 @@ fn speed_summary(clock: &[(f64, f64)]) -> Vec<String> {
  }
  
  pub(super) fn run(boot: *mut BootHost, test_ticks: i32, fixed_delta: f32) -> RuntimeResult<()> {
@@ -8393,13 +8843,18 @@ index d39af57..5c800a1 100644
 +                owner.enable_hp1_fixed_simulation()?;
 +            }
 +            let units = |s: &str| s.chars().map(u32::from).collect::<Vec<_>>();
-+            if access.is_hp1() && !host.engine.is_null()
-+                && access.config_get_units(&units("Engine.GameEngine"), &units("FrameRateLimit"))?.is_none()
-+            {
-+                let refresh = hp2_platform::native_window::windows().iter()
-+                    .find_map(|window| window.current_monitor()?.refresh_rate_millihertz());
-+                if let Some(rate) = refresh.filter(|rate| *rate > 0) {
-+                    unsafe { (*host.engine).frame_rate_limit = rate as f32 / 1000.0; }
++            if access.is_hp1() && !host.engine.is_null() {
++                if let Some(rate) = owner.hp1_launcher_limit(interactive) {
++                    // SAFETY: the live boot owner holds this initialized engine
++                    // until the loop exits. Its presentation setting is transient.
++                    unsafe { (*host.engine).frame_rate_limit = rate as f32; }
++                    eprintln!("HP1: launcher frame limit {rate} FPS");
++                } else if access.config_get_units(&units("Engine.GameEngine"), &units("FrameRateLimit"))?.is_none() {
++                    let refresh = hp2_platform::native_window::windows().iter()
++                        .find_map(|window| window.current_monitor()?.refresh_rate_millihertz());
++                    if let Some(rate) = refresh.filter(|rate| *rate > 0) {
++                        unsafe { (*host.engine).frame_rate_limit = rate as f32 / 1000.0; }
++                    }
 +                }
 +            }
 +        }
@@ -8413,7 +8868,7 @@ index d39af57..5c800a1 100644
          second_start_time: 0,
          new_time: 0,
          trace_tick: 0,
-@@ -225,6 +254,18 @@ pub(super) fn run(boot: *mut BootHost, test_ticks: i32, fixed_delta: f32) -> Run
+@@ -225,6 +259,18 @@ pub(super) fn run(boot: *mut BootHost, test_ticks: i32, fixed_delta: f32) -> Run
          }
          let _ = log_resolution_record(boot, summary("tick", &timing.tick_ms).as_bytes());
          let _ = log_resolution_record(boot, summary("interval", &timing.interval_ms).as_bytes());
@@ -8432,7 +8887,7 @@ index d39af57..5c800a1 100644
          for line in speed_summary(&timing.clock) {
              let _ = log_resolution_record(boot, line.as_bytes());
          }
-@@ -525,17 +566,42 @@ fn call_leaf(
+@@ -525,17 +571,42 @@ fn call_leaf(
                  .owner
                  .as_ref()
                  .ok_or_else(|| RuntimeError::new("EngineOwner is unavailable"))?;

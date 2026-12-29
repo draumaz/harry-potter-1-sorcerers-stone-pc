@@ -969,6 +969,30 @@ def release_aim(binary, root):
     compare_rates(replay)
 
 
+def death_before_book(binary, root):
+    # With no menu slot or book, the temporary slot is absent. Reach the
+    # pit with the normal forward key and let the death script finish.
+    ticks = [75, 125, 270, 553]
+    script = "tick 0.016666667\nidle 90\nhold Up 156\nidle 325\n"
+    work, text = run(binary, root, "Lev3_DungeonB", script, 560, size=(800, 600),
+                     checkpoints=ticks, audio=True, progress_frames=5)
+    if (text.count("SavePointStuff: Load From slot:99") != 1
+            or text.count("LoadMap: Lev3_DungeonB.unr?") != 2
+            or text.count("Possessed PlayerPawn: Harry Lev3_DungeonB.harry0") != 2
+            or any((work / "Home").rglob("*.usa"))):
+        raise RuntimeError(f"Expected a clean map restart without a temporary save in {work}")
+    actors = []
+    for point in checkpoints(work, ticks):
+        player, = (a for a in point["actors"]["value"] if a["id"] == "Lev3_DungeonB.harry0")
+        actors.append(player)
+    start, walking, dead, back = actors
+    if ([a["state"] for a in actors] != ["PlayerWalking", "PlayerWalking", "stateDead", "PlayerWalking"]
+            or not any(walking["velocity"]) or any(back["velocity"])
+            or dead["location"][2] >= start["location"][2]
+            or back["location"] != start["location"]):
+        raise RuntimeError(f"Unexpected death or respawn state in {work}: {actors}")
+
+
 if __name__ == "__main__":
     checks = {"pawn_visibility": pawn_visibility, "alohomora": alohomora,
               "alohomora_timing": alohomora_timing, "chest_collision": chest_collision,
@@ -978,5 +1002,5 @@ if __name__ == "__main__":
               "courtyard": courtyard,
               "mover_resume": mover_resume,
               "first_travel": first_travel,
-              "release_aim": release_aim}
+              "release_aim": release_aim, "death_before_book": death_before_book}
     checks[sys.argv[3]](Path(sys.argv[1]), Path(sys.argv[2]))

@@ -1,4 +1,5 @@
 Build/import_hp1_save.py
+Build/install_hp1_fonts.py
 Build/package_hp1.py
 Docs/HP1_PORT_STATUS.md
 Tests/Hp1Admission.py
@@ -77,6 +78,9 @@ crates/hp2-core/tests/snapshot_forwarding.rs
 crates/hp2-engine/src/actcol/sparse.rs
 crates/hp2-engine/src/audio_owner/hp1.rs
 crates/hp2-engine/src/brush_builder.rs
+crates/hp2-engine/src/hp1_menu.rs
+crates/hp2-engine/src/hp1_menu/art.rs
+crates/hp2-engine/src/hp1_menu/typography.rs
 crates/hp2-engine/src/hp1_web.rs
 crates/hp2-engine/src/hp1_web/include.rs
 crates/hp2-engine/src/internet_link.rs

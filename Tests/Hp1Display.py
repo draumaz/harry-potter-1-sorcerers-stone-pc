@@ -48,7 +48,8 @@ ASPECTS = [(960, 720), (1280, 720), (1152, 720), (1680, 720), (2560, 720)]
 
 
 def play(binary, root, level, size, ticks, *, replay=None, capture=(), rate=0,
-         vsync=False, live=False, dt=None, checkpoints=(), timeline=False, deterministic=False):
+         vsync=False, live=False, dt=None, checkpoints=(), timeline=False, deterministic=False,
+         menu_art=None):
     width, height = size
     work = Path(tempfile.mkdtemp(prefix=f"{level}-{width}x{height}-{rate}-",
                                  dir=os.environ["HP2_ARTIFACT_DIR"]))
@@ -58,6 +59,11 @@ def play(binary, root, level, size, ticks, *, replay=None, capture=(), rate=0,
     user = (home / "Library/Application Support/Harry Potter 1/User"
             if sys.platform == "darwin" else data / "harry-potter-1/User")
     user.mkdir(parents=True)
+    if menu_art:
+        folder = user / "MenuArt"
+        folder.mkdir()
+        for name, payload in menu_art.items():
+            (folder / name).write_bytes(payload)
     default = (root / "System/Default.ini").read_bytes()
     section = b"[Engine.GameEngine]"
     if default.count(section) != 1:
@@ -259,6 +265,72 @@ def options_labels(frame):
         w, h = (max(xs) - min(xs) + 1) / scale, (max(ys) - min(ys) + 1) / scale
         if not (min_width <= w <= max_width and 6 <= h <= 13):
             raise RuntimeError(f"Unexpected {name} extent {w:g} by {h:g} at {frame.size}")
+
+
+def fps_menu(binary, root):
+    # Click the newly exposed left edge of Options, then step down, up
+    # and down again. A temporary profile makes persistence observable.
+    script = ("tick 0.05\nidle 320\nmouse 510 591\nidle 2\npress LeftMouse\nidle 27\n"
+              "mouse 481 97\nidle 3\npress LeftMouse\nidle 25\n"
+              "mouse 535 97\nidle 3\npress LeftMouse\nidle 25\n"
+              "mouse 481 97\nidle 3\npress LeftMouse\nidle 35\n")
+    work, text = play(binary, root, "startup", (1280, 720), 440, replay=script, rate=60,
+                      capture=[315, 374, 402, 432], dt=0.05, deterministic=True)
+    if (text.count("ChangePage Transient.FEOptionsPage") != 1
+            or re.findall(r"^HP1: saved frame limit (\d+) FPS$", text, re.M) != ["30", "60", "30"]):
+        raise RuntimeError(f"FPS cap controls did not step in both directions in {work}")
+    ini, = (work / "Home").rglob("HP.ini")
+    if re.findall(r"^FrameRateLimit=(.*)$", ini.read_text(encoding="latin1"), re.M) != ["30"]:
+        raise RuntimeError(f"The final FPS limit did not persist in {ini}")
+    # The digits occupy the center of the control. Capture at rest after
+    # each change, far from the pointer, arrows and diagnostic counters.
+    digits = [image(work, n).crop((511, 85, 552, 109)).tobytes() for n in (374, 402, 432)]
+    if digits[0] != digits[2] or digits[0] == digits[1]:
+        raise RuntimeError(f"The displayed FPS value did not follow the setting in {work}")
+    for n in (315, 432):
+        frame = image(work, n)
+        if not all(frame.crop((x, 0, x + 144, 660)).getbbox() for x in (0, 1136)):
+            raise RuntimeError(f"Missing widescreen artwork at frame {n} in {work}")
+
+    # Exercise the private override path with synthetic pixels only. A bad
+    # title should fall back independently of a good Options background.
+    from io import BytesIO
+    from PIL import Image
+    paper = BytesIO()
+    Image.new("RGB", (640, 360), (0, 255, 0)).save(paper, format="BMP")
+    # Use plain synthetic cards to exercise the real splash order and the
+    # entire viewport. The timeout and the subsequent clicks are unchanged.
+    cards = {}
+    for name, color in [("ea.png", (255, 0, 0)), ("wb.png", (0, 0, 255))]:
+        buf = BytesIO()
+        Image.new("RGBA", (640, 360), (*color, 255)).save(buf, format="PNG")
+        cards[name] = buf.getvalue()
+    toggle = ("tick 0.05\nidle 320\nmouse 510 591\nidle 2\npress LeftMouse\nidle 27\n"
+              "mouse 938 97\nidle 3\npress LeftMouse\nidle 31\npress LeftMouse\n"
+              "idle 31\npress LeftMouse\nidle 35\n")
+    art, log = play(binary, root, "startup", (1280, 720), 448, replay=toggle, rate=60,
+                    capture=[30, 171, 315, 345, 375, 408, 440], dt=0.05, deterministic=True,
+                    menu_art={**cards, "title.bmp": b"BM", "options.bmp": paper.getvalue()})
+    for tick, color in [(30, (255, 0, 0)), (171, (0, 0, 255))]:
+        frame = image(art, tick)
+        if any(frame.getpixel(xy) != color for xy in ((1, 1), (640, 360), (1278, 670))):
+            raise RuntimeError(f"Opening image missing or out of order at {tick} in {art}")
+    if image(art, 315).crop((0, 0, 1280, 640)).tobytes() != image(work, 315).crop((0, 0, 1280, 640)).tobytes():
+        raise RuntimeError(f"Malformed artwork changed the title in {art}")
+    options = image(art, 345)
+    if (options.getpixel((60, 50)) != (0, 255, 0)
+            or any(options.getpixel(p) == (0, 255, 0) for p in [(543, 140), (798, 144), (431, 375)])):
+        raise RuntimeError(f"Missing paper, value fields or slider track in {art}")
+    if re.findall(r"^HP1: saved FPS counter (\w+)$", log, re.M) != ["true", "false", "true"]:
+        raise RuntimeError(f"FPS counter didn't respond to all three clicks in {art}")
+    ini, = (art / "Home").rglob("HP.ini")
+    if re.findall(r"^ShowFPS=(.*)$", ini.read_text(encoding="latin1"), re.M) != ["True"]:
+        raise RuntimeError(f"FPS counter didn't persist in {ini}")
+    region = (1216, 6, 1280, 41)
+    off = options.crop(region).tobytes()
+    for tick, visible in [(375, True), (408, False), (440, True)]:
+        if (image(art, tick).crop(region).tobytes() != off) != visible:
+            raise RuntimeError(f"FPS counter visibility mismatch at frame {tick} in {art}")
 
 
 def options_scale(binary, root):
@@ -470,6 +542,8 @@ if __name__ == "__main__":
         high_refresh(binary, root)
     elif mode == "options_scale":
         options_scale(binary, root)
+    elif mode == "fps_menu":
+        fps_menu(binary, root)
     elif mode in ("ui_alignment", "mouse_accuracy"):
         menu(binary, root, mode == "mouse_accuracy")
     else:

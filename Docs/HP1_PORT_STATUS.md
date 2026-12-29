@@ -21,6 +21,9 @@ It runs the disc scripts with the reference interpreter. The candidate
 matched the earlier campaign through seven saves and completed a separate
 [upgrade from the Mirror](#save-import-and-upgrades). See [release readiness](#linux-release-readiness)
 for the package checks and remaining shared engine work.
+The [menu and subtitle update](#menus-and-subtitles) has a separate
+[preview check](#linux-menu-and-audio-checks). The linked campaign results
+below belong to the earlier builds. No release has been published.
 The earlier sections preserve the development history, including failed
 checks and the first results from individual checkpoints.
 
@@ -116,18 +119,108 @@ environments and no HP2 retail or prototype qualification. See the
 [final preset evidence](#final-linux-preset-evidence) and
 [changed files](#changed-files). This remains an experimental interpreter port.
 
+## Menus and subtitles
+
+The player keeps the original game scripts in charge of startup order,
+clicks, travel, dialogue timing and saves. The title, Options, report and
+card pages use the full viewport. Scalable text covers headings, controls,
+dialogue and the common ink fonts. Text measurements passed back to the game
+stay in its original units. Unsupported glyphs retain the game's own drawing
+path. Art containing lettering and special symbol fonts remain intact.
+
+Choose **Options → FPS cap** to step through 30, 60, 120, 144 and Uncapped.
+**Show FPS** toggles the built-in counter. A positive integer from 10 through
+1000 in `HP1_FPS_CAP` locks interactive playback to that limit for one session
+and shows a padlock. This leaves the saved cap and replay clocks alone.
+
+The player includes Liberation Sans. For the heading and dialogue faces
+used during the playtest, run `python3 Build/install_hp1_fonts.py` from the
+source checkout. This optional operation downloads [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel)
+and [Source Sans 3](https://github.com/google/fonts/tree/main/ofl/sourcesans3)
+with their SIL Open Font License notices. It checks the pinned files before
+installation and refuses to overwrite custom files. It runs independently
+of the offline build and launcher.
+
+Optional files live in `~/.local/share/harry-potter-1/User/MenuArt/`, or
+`$XDG_DATA_HOME/harry-potter-1/User/MenuArt/` for an absolute data home.
+Restart the player after making changes. Use artwork you have permission to use
+and keep game assets private.
+
+| File | Use |
+| --- | --- |
+| `Cinzel.ttf`, `SourceSans3.ttf` | Headings and body text, respectively |
+| `ea.png`, `wb.png` | Publisher and legal notices, each shown in full |
+| `title.bmp` | Title background with the logo in the middle three quarters |
+| `options.bmp` | Blank Options background, with controls drawn by the game |
+
+Use opaque 8-bit RGB or RGBA images at 16:9, 640×360 through 4096×2304,
+up to 32 MiB per file. Each missing or invalid image falls back independently.
+No art goes in the game packages. Set `HP1_BITMAP_TEXT=1` for legacy lettering
+or `HP1_STOCK_MENUS=1` to disable the new menu presentation and controls.
+Combine both for the original presentation.
+
+## Linux menu and audio checks
+
+The December 29 playtest used the 269-file US English installation with
+manifest SHA-256 `d9580d052e05803c321a3aeb8892f9b016fbbc583c0bda4eff5cb6335999a60b`.
+The development player is `53611e273920ed6104b77b16817f13416f41afc8c957291d64a36ad273cebdb1`.
+The local stripped preview player is `7441ba150391a7f03909b3c13f28b9e06c1d10d26257e0d0c34b2b2c438ebe96`.
+Its 16-file archive `c011a220629051712dc3890a0302af8243a9702b8f786a0ac2e9820e6c0adcca`
+repacked byte for byte. The highest required glibc symbol was 2.35.
+The extracted launcher installed and rechecked the disc, then rendered 180
+offscreen startup frames on Intel. A separate 440-frame run using Ubuntu
+22.04 libraries on NVIDIA changed the cap in both directions and saved the
+counter preference. The public package contains no custom art or game data.
+
+The first Lumos caption ran below the short-caption band. After the line
+fit changed, the widest viewport differed by one color level at 40 pixels.
+The current renderer rasterizes a caption at physical resolution and reuses
+its coverage mask. The original five-width check now passes with byte-identical
+caption pixels from 4:3 through 32:9. The five-width title comparison also
+matched exactly. Separate private checks used 1920×1080 opening cards and
+2688×1512 menu backgrounds, including narrow and ultrawide viewports. The
+copied slot replay preserved both files while entering the report and folio.
+
+The new Linux fallback prefers stereo on an unmapped ALSA plug that accepts
+both stereo and surround. This fixed missing speech on the test laptop.
+Explicit channel maps remain authoritative. With the visible external
+overlay the 60 Hz panel switched buffers about 30 times per second. It
+switched 300 times in five seconds with the overlay removed. This is one
+hybrid GPU system. It does not qualify other compositors or high-refresh
+scanout. The owner confirmed audible speech and smoother gameplay.
+
+Run each retail check individually from the assembled engine using an
+isolated display and the configured retail test tree. All 11 selected checks
+passed on NVIDIA. These were `hp1_fps_menu`, `hp1_menu_input`,
+`hp1_ui_alignment`, `hp1_mouse_accuracy`, `hp1_options_scale`, `hp1_slot_palette`,
+`hp1_wide_cutscene`, `hp1_wide_lesson`, `hp1_audio`, `hp1_tutorial` and
+`hp1_death_before_book`. The last check walks into a pit before the first
+temporary save and verifies a clean restart. Existing or incomplete saves
+retain their load checks. The separate HP2 prototype canvas test remains
+unavailable without its required data.
+
+The label checks passed at 1280×960, 1920×960, 1920×1080, 2560×1440 and
+3840×2160. Both GPUs ran the extracted preview with the optional fonts and
+disc art. Each opened Options, returned to the title, cancelled Exit and
+closed cleanly. Intel needed Gamescope because bare Xvfb lacked DRI3.
+On NVIDIA, the first pointer script assumed a 1920×1080 surface and missed
+Options. Using the actual 1280×1024 window coordinates passed. One earlier
+nested Gamescope session returned 139 after the game had exited normally.
+The plain NVIDIA run and Intel Gamescope session both returned zero.
+
 ## Current launch path
 
-Use the separate US reference player from the checkout root. This is a
-Linux X11 launch with sound disabled. The stock HP1 menu is the default.
-Put a specific map before the switches to request it directly.
+For normal play use the [player guide](../README.md). For an isolated
+development launch, build the separate US reference player from the checkout
+root. These examples disable sound. A map name before the switches starts
+that map directly.
 
 ```sh
 CARGO_TARGET_DIR="$PWD/out/hp1-reference" cargo build --release --locked --offline -p hp2-game --no-default-features --features hp1-reference -j 6
 bin="$PWD/out/hp1-reference/release/hp2_game_rust"
 root="$PWD/HarryPotter1/Unreal"
-env -u WAYLAND_DISPLAY "$bin" -datadir="$root" -window -nosound
-env -u WAYLAND_DISPLAY "$bin" Lev_Tut1 -datadir="$root" -window -nosound
+~/.local/bin/game-headless -- "$bin" -datadir="$root" -window -nosound
+~/.local/bin/game-headless -- "$bin" Lev_Tut1 -datadir="$root" -window -nosound
 ```
 
 The separate output directory keeps the HP2 compiled player intact.
@@ -135,9 +228,9 @@ A populated US data root and initialized offline Cargo cache are required.
 For verification set `HP1_REFERENCE_PLAYER` on the normal CMake preset.
 The out/hp1-contracts and out/hp1-runtime harnesses mentioned below are
 local diagnostics. They are unnecessary on a fresh configured preset.
-Omit `-nosound` to enable experimental audio. The offline mixer has
-passed title music and level sound tests. The opt-in Linux test also
-verified a live PulseAudio stream. Speaker audibility remains unverified.
+Omit `-nosound` to enable audio. The offline mixer passed title music
+and level sound tests. The opt-in Linux test also verified a live
+PulseAudio stream. The headless helper above belongs to the test host.
 The opening autosave and a Lev_Tut2 round trip passed offline.
 The complete linked campaign now passes. Original Windows saves and
 compiled HP1 scripts are still open. No promotion is requested.
@@ -12048,11 +12141,14 @@ Build/check_native_free.py
 Build/feature-gates.json
 Build/hp2_state.py
 Build/import_hp1_save.py
+Build/install_hp1_fonts.py
 Build/package_hp1.py
 Build/prepare_hp1_data.py
 Build/run_wgpu_smoke.py
 Build/smoke_maps.py
 Build/spell_interaction_audit.py
+Cargo.lock
+Cargo.toml
 Docs/ARCHITECTURE.md
 Docs/BEHAVIOR_MATRIX.md
 Docs/HP1_PORT_STATUS.md
@@ -12189,6 +12285,9 @@ crates/hp2-engine/src/game_load_map_owner.rs
 crates/hp2-engine/src/game_save_owner.rs
 crates/hp2-engine/src/game_tick_owner.rs
 crates/hp2-engine/src/game_travel_owner.rs
+crates/hp2-engine/src/hp1_menu.rs
+crates/hp2-engine/src/hp1_menu/art.rs
+crates/hp2-engine/src/hp1_menu/typography.rs
 crates/hp2-engine/src/hp1_web.rs
 crates/hp2-engine/src/hp1_web/include.rs
 crates/hp2-engine/src/internet_link.rs
@@ -12231,7 +12330,9 @@ crates/hp2-engine/src/render_world_owner.rs
 crates/hp2-engine/src/script_console_owner.rs
 crates/hp2-engine/src/script_layout.rs
 crates/hp2-engine/src/sound_owner.rs
+crates/hp2-engine/src/stock_graphics_menu.rs
 crates/hp2-engine/src/texture_image_owner.rs
+crates/hp2-engine/src/ui_mirror.rs
 crates/hp2-engine/src/url_owner.rs
 crates/hp2-engine/src/wind.rs
 crates/hp2-engine/src/wind_owner.rs

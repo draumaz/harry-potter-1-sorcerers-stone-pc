@@ -191,6 +191,10 @@ English template from System/0. It uses $XDG_DATA_HOME/harry-potter-1/Unreal
 or ~/.local/share/harry-potter-1/Unreal and refuses to overwrite an
 existing directory. Run ./play to use your configured display mode.
 
+Use Options to change the FPS cap or turn on Show FPS. A padlock means
+the launcher has set HP1_FPS_CAP for this session. To try the original
+menus and lettering, run HP1_STOCK_MENUS=1 HP1_BITMAP_TEXT=1 ./play.
+
 Already have prepared data elsewhere? Run ./play "/path/to/Unreal"
 directly. This leaves the default installation alone. Python is needed
 only for installation and data checks.
@@ -241,8 +245,10 @@ User/Save holds your slots. Back up the entire User directory before
 upgrading. Keep the files for each slot together. Start a new game or
 use this port's saves. Original Windows save imports are unsupported.
 
-To adjust the frame cap, quit and edit FrameRateLimit in the existing
-[Engine.GameEngine] section of User/HP.ini. Use 0 for uncapped rendering.
+In Options, choose 30, 60, 120, 144 FPS or Uncapped. Show FPS toggles
+the counter. A padlock means HP1_FPS_CAP is set for this session.
+Run HP1_STOCK_MENUS=1 HP1_BITMAP_TEXT=1 ./play for the original menus
+and lettering.
 Run ./play -window if full screen fails. If a data check fails, keep
 User safe and install from the original disc into a fresh data home.
 
