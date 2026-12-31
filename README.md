@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **This repository is archived.** Please use [artemnikonov/hpengine](https://github.com/artemnikonov/hpengine) instead.
+
 # Harry Potter and the Sorcerer's Stone for Linux
 
 Play the full 2001 PC campaign on Linux, from New Game through the credits. This unofficial port runs natively with Vulkan and supports widescreen and ultrawide displays. No Wine or Proton required.
